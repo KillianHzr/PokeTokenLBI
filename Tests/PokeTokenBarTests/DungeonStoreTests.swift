@@ -610,6 +610,37 @@ final class DungeonStoreTests: XCTestCase {
         return balls
     }
 
+    /// Issue #206: the odds the automatic throws catch a beaten boss, ball by ball as they take them (a legendary 12% a
+    /// throw, an Ultra Ball ×2).
+    func testTheCatchOddsFollowTheAutomaticThrows() {
+        let mewtwo = ExpeditionBoss(speciesID: 150, form: nil, isShiny: false)
+        XCTAssertEqual(ExpeditionEngine.automaticCatchOdds(mewtwo, keepsMasterBall: false, held: [.ultraBall: 3]),
+                       1 - pow(0.76, 3), accuracy: 1e-9, "three Ultra Balls: 56%")
+        XCTAssertEqual(ExpeditionEngine.automaticCatchOdds(mewtwo, keepsMasterBall: false, held: [.ultraBall: 3, .masterBall: 1]),
+                       1, accuracy: 1e-9, "the Master Ball first")
+        XCTAssertEqual(ExpeditionEngine.automaticCatchOdds(mewtwo, keepsMasterBall: true, held: [.ultraBall: 3, .masterBall: 1]),
+                       1 - pow(0.76, 3), accuracy: 1e-9, "the Master Ball kept home")
+        XCTAssertEqual(ExpeditionEngine.automaticCatchOdds(mewtwo, keepsMasterBall: false, held: [.ultraBall: 2]),
+                       1 - 0.76 * 0.76 * 0.88, accuracy: 1e-9, "two Ultra Balls, then the free Poké Ball")
+    }
+
+    /// Issue #206: the team screen's odds of catching the boss, over the estimate's runs: a lost run counts 0, a won
+    /// one its boss met with the Bag's balls and those its floors gave (they serve the boss since 2026-12-01); none
+    /// where no throw follows the boss, and 0 at a legendary whose egg was won (the loot only).
+    func testTheCatchOddsCountTheBagAndTheFloorsBalls() throws {
+        let mewtwo = ExpeditionBoss(speciesID: 150, form: nil, isShiny: false)
+        let odds = DungeonTeamBuilder.Odds(reach: 1, win: 0.5, runs: 4,
+                                           wonRuns: [.init(boss: mewtwo, foundBalls: [:]),
+                                                     .init(boss: mewtwo, foundBalls: [.ultraBall: 1])])
+        let s = try store(dex: strong, inventory: [.ultraBall: 2])
+        let expected = ((1 - 0.76 * 0.76 * 0.88) + (1 - pow(0.76, 3))) / 4
+        XCTAssertEqual(try XCTUnwrap(s.catchOdds(odds, in: .ceruleanCave, keepsMasterBall: false)), expected, accuracy: 1e-9)
+        XCTAssertNil(s.catchOdds(odds, in: .daily, keepsMasterBall: false), "a challenge: its form is won as it falls")
+        XCTAssertNil(s.catchOdds(odds, in: .rocketHideout, keepsMasterBall: false), "a hideout: no capture")
+        let eggWon = try store(dex: strong, inventory: [.ultraBall: 2]) { $0.dungeons.legendaryEggsWon = [150] }
+        XCTAssertEqual(eggWon.catchOdds(odds, in: .ceruleanCave, keepsMasterBall: false), 0, "the loot only, no throw")
+    }
+
     /// The throws go by themselves (the owner, 2026-11-04), each with the best ball left: Ultra, Great, then the free
     /// Poké Ball.
     func testTheThrowsTakeTheBestBallFirst() throws {

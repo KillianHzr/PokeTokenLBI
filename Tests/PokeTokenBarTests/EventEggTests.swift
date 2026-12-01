@@ -39,17 +39,22 @@ final class EventEggTests: XCTestCase {
 
     // MARK: When
 
-    /// During the event and the two weeks after it, then gone; once claimed, gone for the year.
+    /// During the event and the two weeks after it, then gone; once claimed, gone for the year. The Christmas Egg never
+    /// waits on its own: it is the Advent calendar's box 24 (2026-12-01).
     func testAnEggWaitsTwoWeeksAfterItsEvent() {
         XCTAssertEqual(waiting(at(2026, 12, 19)), ["autumn@2026"], "the season's egg alone")
-        XCTAssertEqual(waiting(at(2026, 12, 20, hour: 0)), ["autumn@2026", "christmas@2026"], "the earliest event first")
-        XCTAssertEqual(waiting(at(2026, 12, 22)), ["christmas@2026", "winter@2026"])
-        XCTAssertTrue(EventEgg.christmas.isOn(year: 2026, now: at(2026, 12, 26, hour: 23), firstCatch: nil, calendar: utc))
-        XCTAssertFalse(EventEgg.christmas.isOn(year: 2026, now: at(2026, 12, 27, hour: 0), firstCatch: nil, calendar: utc))
-        XCTAssertTrue(waiting(at(2027, 1, 9, hour: 23)).contains("christmas@2026"), "December 27 plus two weeks")
-        XCTAssertFalse(waiting(at(2027, 1, 10, hour: 0)).contains("christmas@2026"))
-        XCTAssertFalse(waiting(at(2026, 12, 22), claimed: ["christmas@2026"]).contains("christmas@2026"))
-        XCTAssertTrue(waiting(at(2027, 12, 22), claimed: ["christmas@2026"]).contains("christmas@2027"), "every year")
+        XCTAssertEqual(waiting(at(2026, 12, 20, hour: 0)), ["autumn@2026"], "no Christmas Egg on its own")
+        XCTAssertEqual(waiting(at(2026, 12, 24)), ["winter@2026"])
+        XCTAssertTrue(EventEgg.christmas.isOn(year: 2026, now: at(2026, 12, 24, hour: 23), firstCatch: nil, calendar: utc))
+        XCTAssertFalse(EventEgg.christmas.isOn(year: 2026, now: at(2026, 12, 25, hour: 0), firstCatch: nil, calendar: utc))
+        XCTAssertTrue(waiting(at(2027, 1, 2)).contains("newYear@2027"))
+        XCTAssertTrue(waiting(at(2027, 1, 17, hour: 23)).contains("newYear@2027"), "January 4 plus two weeks")
+        XCTAssertFalse(waiting(at(2027, 1, 18, hour: 0)).contains("newYear@2027"))
+        XCTAssertFalse(waiting(at(2027, 1, 2), claimed: ["newYear@2027"]).contains("newYear@2027"))
+        XCTAssertTrue(waiting(at(2028, 1, 2), claimed: ["newYear@2027"]).contains("newYear@2028"), "every year")
+        XCTAssertFalse((2026...2027).contains { year in
+            (1...31).contains { day in waiting(at(year, 12, day)).contains { $0.hasPrefix("christmas") } }
+        }, "never the Christmas Egg")
     }
 
     /// A season's egg waits the whole season, once: 2026's autumn one came for three days and was gone before the
@@ -147,18 +152,19 @@ final class EventEggTests: XCTestCase {
 
     /// Taken once for its year, kept by the save, announced once.
     func testAnEggIsTakenOncePerYear() throws {
-        let s = try store()
-        XCTAssertEqual(s.eventEggs.map(\.egg), [.christmas, .winter])
-        XCTAssertTrue(s.isEventOn(.christmas, year: 2026))
-        XCTAssertTrue(s.claimEventEgg(.christmas))
-        XCTAssertEqual(s.itemCount(.christmasEgg), 1)
+        let newYear = try XCTUnwrap(Calendar.current.date(from: DateComponents(year: 2027, month: 1, day: 1, hour: 12)))
+        let s = try store(now: newYear)
+        XCTAssertEqual(s.eventEggs.map(\.egg), [.winter, .newYear])
+        XCTAssertTrue(s.isEventOn(.newYear, year: 2027))
+        XCTAssertTrue(s.claimEventEgg(.newYear))
+        XCTAssertEqual(s.itemCount(.newYearEgg), 1)
         XCTAssertEqual(s.eventEggs.map(\.egg), [.winter])
-        XCTAssertFalse(s.claimEventEgg(.christmas), "once a year")
-        XCTAssertEqual(s.itemCount(.christmasEgg), 1)
+        XCTAssertFalse(s.claimEventEgg(.newYear), "once a year")
+        XCTAssertEqual(s.itemCount(.newYearEgg), 1)
         let kept = try JSONDecoder().decode(CompanionState.self, from: JSONEncoder().encode(s.state))
-        XCTAssertEqual(kept.claimedEventEggs, ["christmas@2026"])
+        XCTAssertEqual(kept.claimedEventEggs, ["newYear@2027"])
 
-        s.update(todayTokensByProvider: [:], todayDate: "2026-12-21", monthTotal: 0, burnTier: .idle,
+        s.update(todayTokensByProvider: [:], todayDate: "2027-01-01", monthTotal: 0, burnTier: .idle,
                  limitWarning: false, hasUsageData: false)
         XCTAssertEqual(s.state.eventEggsNotified, ["winter@2026"], "the egg taken needs no notification")
     }

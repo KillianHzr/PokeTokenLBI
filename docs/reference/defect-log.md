@@ -1537,6 +1537,16 @@ read_when:
 
 ## 표시·UI
 
+- **A row of a fixed count of cards is as wide as its widest content allows.** A six-place dungeon's team screen ran
+  past both edges of the popover with six members of two types each (issue #205): `TeamMemberRow` laid its cards in an
+  `HStack` that cannot shrink below its children, and each card's two type badges were `.fixedSize()` side by side,
+  54 pt where a sixth of the row is 49 (six cards 341 pt for 316). The cards' `maxWidth: 64` gave a false sense of a
+  cap. **Why it was missed:** the screen was reviewed with three or four members, and nothing measured the row at its
+  largest data. A card's badges now stack when they do not fit beside (`ViewThatFits`), and every card takes the
+  tallest one's height. Guard: `TeamMemberRowWidthTests.testSixDualTypeCardsFitThePopover` asks the row's size for
+  the popover's width (`NSHostingController.sizeThatFits`); fault: the side by side layout alone, 341 > 316. Sweep:
+  the expedition's team HUD is a three-column grid that wraps; the replay's badges stand one per line.
+
 - **One individual's shiny is not a family's.** A shiny Eevee's Pokédex page drew every Eeveelution shiny, none of
   them caught shiny (the owner, 2026-11-17): `EvoLineView` took one `shiny` flag, right for an individual's own path
   (the catch log's line, every stage that individual went through), and the page passed it for the species' whole

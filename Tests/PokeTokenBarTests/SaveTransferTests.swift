@@ -694,6 +694,8 @@ final class SaveTransferTests: XCTestCase {
                                      // The event egg in incubation, and the events' eggs already taken or announced:
                                      // moving the save never brings an event's egg twice the same year.
                                      "eggEvent", "claimedEventEggs", "eventEggsNotified", "eggEventKey", "eventEggHatches",
+                                     // The Advent calendar's boxes opened: moving the save never opens a box twice.
+                                     "advent",
                                      // The Fossil Egg in incubation, how many hatched, and the fossil lines had
                                      // before the digs: the digs follow the save.
                                      "eggFromFossilEgg", "fossilEggsHatched", "fossilLinesBeforeDigs",

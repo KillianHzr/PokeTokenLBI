@@ -672,34 +672,33 @@ extension CompanionStore {
         }
     }
 
-    /// The ball a throw takes (issue #197, the owner's pick of 2026-11-16): the Master Ball at a legendary boss, unless
-    /// the player kept it out of this expedition at the departure; else the cheapest ball the Bag has that catches the
-    /// boss `automaticBallOdds` of the time over the three throws (the free Poké Ball, nil, for a common boss, a Great
-    /// Ball for an uncommon one, an Ultra Ball for a rare one); else the best one it has. An Ultra Ball went at every
-    /// boss before, a common one the Poké Ball catches 94% of the time.
+    /// The ball a throw takes (`ExpeditionEngine.automaticBall`, issue #197): from the balls held now, at the boss
+    /// being caught (the Origin trio's one after Arceus).
     func automaticBall(for e: Expedition) -> ItemKind? {
         let boss = e.secret?.capturing == true ? (e.secret?.boss ?? e.boss) : e.boss
-        if SpeciesInfo.lineRarity(of: boss.speciesID) == .legendary, e.keepsMasterBall != true, ballsHeld(.masterBall, in: e) > 0 {
-            return .masterBall
+        let left = if case .capture(let left) = e.phase { left } else { 0 }
+        return ExpeditionEngine.automaticBall(at: boss, throwsLeft: left, keepsMasterBall: e.keepsMasterBall == true) {
+            ballsHeld($0, in: e)
         }
-        let held: [ItemKind?] = [nil] + [ItemKind.greatBall, .ultraBall].filter { ballsHeld($0, in: e) > 0 }
-        let throwsCount = Double(ExpeditionEngine.captureThrows)
-        let pick = held.first(where: { 1 - pow(1 - ExpeditionEngine.throwOdds(boss, ball: $0), throwsCount) >= Self.automaticBallOdds })
-            ?? (held.last ?? nil)
-        // The last throw, the two before missed: one ball up, the Great Ball after Poké Balls, the Ultra Ball after Great
-        // Balls, else the best held (the owner, 2026-11-16: a Butterfree got away from three Poké Balls, a Great Ball in
-        // the Bag).
-        guard case .capture(let left) = e.phase, left == 1 else { return pick }
-        let ladder: [ItemKind?] = [nil, .greatBall, .ultraBall]
-        guard let rung = ladder.firstIndex(of: pick), rung + 1 < ladder.count else { return pick }
-        return held.first { ball in (ladder.firstIndex(of: ball) ?? 0) > rung } ?? pick
     }
 
     /// The balls of a kind a throw may take: the Bag's, bought during the expedition too, and those its floors gave.
     func ballsHeld(_ kind: ItemKind, in e: Expedition) -> Int { itemCount(kind) + e.found(kind) }
 
-    /// What a ball must reach over the three throws for the throws to take it rather than a dearer one.
-    static let automaticBallOdds = 0.9
+    /// Issue #206: the share of the team screen's estimated runs that beat the boss and then catch it, each won run's
+    /// boss met by the automatic throws with the Bag's balls and those its floors gave. Nil where no throw follows the
+    /// boss: a challenge (its form is won as it falls) and a hideout. A legendary whose egg was won gives the loot only,
+    /// with no throw: a run that drew it counts as no catch.
+    func catchOdds(_ odds: DungeonTeamBuilder.Odds, in id: DungeonID, keepsMasterBall: Bool) -> Double? {
+        guard !id.isChallenge, !id.isHideout, odds.runs > 0 else { return nil }
+        let bag = Dictionary(uniqueKeysWithValues: DungeonTeamBuilder.Odds.balls.map { ($0, itemCount($0)) })
+        let caught = odds.wonRuns.reduce(0.0) { sum, run in
+            guard bossReward(run.boss.speciesID) != .lootOnly else { return sum }
+            let held = bag.merging(run.foundBalls, uniquingKeysWith: +)
+            return sum + ExpeditionEngine.automaticCatchOdds(run.boss, keepsMasterBall: keepsMasterBall, held: held)
+        }
+        return caught / Double(odds.runs)
+    }
 
     /// Whether this dungeon's boss may be legendary: what the Master Ball box of the team screen is for. A challenge's
     /// boss is the one shown.

@@ -50,6 +50,8 @@ struct ExpeditionCard: View {
         ExpeditionFloorCards(store: store, e: e)
         progress(e)
         ExpeditionTeamHUD(store: store, team: e.team)
+        // What the floors gave so far, in one line (issue #226): it was only read line by line in the journal.
+        if !e.loot.isEmpty { ExpeditionLootStrip(store: store, e: e) }
         let recent = e.log.suffix(2).reversed()
         if !recent.isEmpty {
             VStack(alignment: .leading, spacing: 6) {
@@ -233,7 +235,7 @@ struct ExpeditionLogRow: View {
             battleLine(battle)
         case .chest(let loot):
             line("shippingbox.fill", loot.isEmpty ? l.dungeonLogEmptyChest : l.dungeonLogChest)
-            ExpeditionLootIcons(loot: loot)
+            ExpeditionLootIcons(loot: loot, l: l, language: store.language)
         case .trap(let percent, let item):
             line("exclamationmark.triangle", item.flatMap(ItemKind.init(rawValue:)).map { l.dungeonLogTrapItem(l.itemName($0)) }
                  ?? l.dungeonLogTrap(percent: percent))
@@ -244,14 +246,14 @@ struct ExpeditionLogRow: View {
         case .lost(let species, let percent, let loot):
             sprite(species)
             line(nil, l.dungeonLogLost(percent: percent))
-            ExpeditionLootIcons(loot: loot)
+            ExpeditionLootIcons(loot: loot, l: l, language: store.language)
         case .shiny(let species, let caught):
             sprite(species, shiny: true)
             line("sparkles", l.dungeonLogShiny(caught: caught))
         case .secretPassage(let skipped, let loot):
             line("door.left.hand.open", skipped ? l.dungeonLogSecretSkip(entry.floor + 1) : l.dungeonLogSecretRoom)
                 .hoverTip(l.dungeonSecretRule)
-            if let loot { ExpeditionLootIcons(loot: loot) }
+            if let loot { ExpeditionLootIcons(loot: loot, l: l, language: store.language) }
         case .branch(let roll, let risky):
             // Rolled at the end of a floor, it holds for the next three, the boss's floor apart.
             line(risky ? "dice.fill" : "dice",
@@ -341,10 +343,12 @@ struct ExpeditionLogRow: View {
     }
 }
 
-/// Loot as small icons with their counts: candies, items, eggs.
+/// Loot as small icons with their counts: candies, items, eggs; each one's name on hover (the owner, 2026-12-01).
 @MainActor
 struct ExpeditionLootIcons: View {
     let loot: ExpeditionLoot
+    let l: L
+    let language: AppLanguage
 
     var body: some View {
         HStack(spacing: 4) {
@@ -354,6 +358,7 @@ struct ExpeditionLootIcons: View {
             }
             ForEach(loot.eggs) { egg in
                 SpriteView(speciesID: nil, size: 16, egg: egg.eggKind)
+                    .hoverTip(DungeonEggTitle.text(egg.baseID, l: l, language: language, secret: egg.isSecret == true))
             }
         }
     }
@@ -363,6 +368,94 @@ struct ExpeditionLootIcons: View {
             ItemIconView(kind: kind, size: 16)
             if count > 1 { Text("×\(count)").font(.caption2).monospacedDigit().foregroundStyle(.secondary) }
         }
+        .hoverTip(l.itemName(kind))
+    }
+}
+
+/// What the floors gave so far (issue #226, the owner's pick of 2026-12-01, "la bande du sac"): it was only read line
+/// by line in the journal. The bag and its count, then a chip per item, what the floor just crossed gave ringed in
+/// blue with a sparkle (never the color alone). What served on the way is no longer in it; the rest goes to the Bag at
+/// the end.
+@MainActor
+struct ExpeditionLootStrip: View {
+    let store: CompanionStore
+    let e: Expedition
+
+    private var l: L { store.l }
+
+    /// The floor just crossed, and what it gave.
+    private var lastFloor: (floor: Int, loot: ExpeditionLoot)? {
+        guard e.floor > 1 else { return nil }
+        let floor = e.floor - 1
+        var loot = ExpeditionLoot()
+        for entry in e.log where entry.floor == floor {
+            switch entry.kind {
+            case .chest(let found), .lost(_, _, let found), .secretPassage(_, let found?): loot.add(found)
+            default: break
+            }
+        }
+        return loot.isEmpty ? nil : (floor, loot)
+    }
+
+    var body: some View {
+        let fresh = lastFloor
+        let total = e.loot.candies + e.loot.items.values.reduce(0) { $0 + max(0, $1) } + e.loot.eggs.count
+        HStack(alignment: .top, spacing: 8) {
+            VStack(spacing: 1) {
+                Image(systemName: "bag.fill").font(.system(size: 15, weight: .bold))
+                Text("\(total)").font(.system(size: 10, weight: .heavy)).monospacedDigit()
+            }
+            .foregroundStyle(.secondary).frame(width: 26).padding(.top, 3)
+            .hoverTip(l.dungeonLootSoFarHint)
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel("\(l.dungeonLootSoFar), \(total)")
+            WrappingHStack(spacing: 5, lineSpacing: 5) {
+                if e.loot.candies > 0 {
+                    chip(name: l.itemName(.rareCandy), count: e.loot.candies, fresh: fresh.flatMap { $0.loot.candies > 0 ? $0.floor : nil }) {
+                        ItemIconView(kind: .rareCandy, size: 20)
+                    }
+                }
+                ForEach(items, id: \.0) { kind, count in
+                    chip(name: l.itemName(kind), count: count,
+                         fresh: fresh.flatMap { ($0.loot.items[kind.rawValue] ?? 0) > 0 ? $0.floor : nil }) {
+                        ItemIconView(kind: kind, size: 20)
+                    }
+                }
+                ForEach(e.loot.eggs) { egg in
+                    chip(name: DungeonEggTitle.text(egg.baseID, l: l, language: store.language, secret: egg.isSecret == true), count: 1,
+                         fresh: fresh.flatMap { $0.loot.eggs.contains(egg) ? $0.floor : nil }) {
+                        SpriteView(speciesID: nil, size: 20, egg: egg.eggKind)
+                    }
+                }
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(6)
+        .background(RoundedRectangle(cornerRadius: 10).fill(Color.black.opacity(0.10)))
+    }
+
+    private var items: [(ItemKind, Int)] {
+        e.loot.items.filter { $0.value > 0 }.compactMap { key, count in ItemKind(rawValue: key).map { ($0, count) } }
+            .sorted { CompanionStore.bagOrdered($0.0, $1.0) }
+    }
+
+    /// `fresh`: the floor just crossed, when it gave this one.
+    private func chip<Icon: View>(name: String, count: Int, fresh: Int?, @ViewBuilder icon: () -> Icon) -> some View {
+        HStack(spacing: 2) {
+            icon()
+            Text("×\(count)").font(.system(size: 10, weight: .bold)).monospacedDigit()
+            if fresh != nil {
+                Image(systemName: "sparkle").font(.system(size: 8, weight: .heavy)).foregroundStyle(Design.actionColor)
+            }
+        }
+        .padding(.horizontal, 6).padding(.vertical, 2)
+        .background(RoundedRectangle(cornerRadius: 11, style: .continuous).fill(Color.black.opacity(0.18)))
+        .overlay(RoundedRectangle(cornerRadius: 11, style: .continuous)
+            .strokeBorder(fresh != nil ? Design.actionColor : .clear, lineWidth: 1))
+        .fixedSize()
+        .hoverTip(fresh.map { "\(name) · \(l.dungeonFloor($0))" } ?? name)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(fresh.map { "\(name) ×\(count), \(l.dungeonFloor($0))" } ?? "\(name) ×\(count)")
     }
 }
 

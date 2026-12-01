@@ -67,6 +67,44 @@ enum Changelog {
 
     static let days: [ChangelogDay] = [
         ChangelogDay(date: "2026-12-01", entries: [
+            .new("2026-12-01-advent-calendar") { l in
+                let egg = l.itemName(.christmasEgg)
+                return l.t("어드벤트 캘린더가 왔어요: 12월 24일까지 하루에 한 칸씩, 트리에 달린 장식을 열어요. 탭 위의 소식이나 이벤트 달력에서 열 수 있어요. 12월 25일 전에 앱을 켰다면 놓친 칸은 1월 15일까지 기다려요. 24번 칸에서 \(egg)을 받고, 이제 따로 오지 않아요.",
+                           "The Advent calendar is here: one box a day until December 24, baubles on a tree. Open it from the news above the tabs or from the events' calendar. A box missed waits until January 15 if the app ran before December 25. Box 24 holds the \(egg), which no longer comes on its own.",
+                           "アドベントカレンダーが登場：12月24日まで1日1マス、ツリーの飾りを開けます。タブの上のお知らせやイベントカレンダーから開けます。12月25日より前にアプリを開いていれば、逃したマスは1月15日まで待ちます。24番のマスには\(egg)が入っていて、もう単独では届きません。",
+                           "Llega el Calendario de Adviento: una casilla al día hasta el 24 de diciembre, adornos en un árbol. Ábrelo desde las noticias sobre las pestañas o desde el calendario de eventos. Una casilla perdida espera hasta el 15 de enero si abriste la app antes del 25 de diciembre. La casilla 24 guarda el \(egg), que ya no llega por separado.",
+                           "Le calendrier de l'Avent est là : une case par jour jusqu'au 24 décembre, en boules sur un sapin. Il s'ouvre depuis les nouvelles au-dessus des onglets ou depuis le calendrier des événements. Une case manquée t'attend jusqu'au 15 janvier si l'app a tourné avant le 25 décembre. La case 24 cache l'\(egg), qui n'arrive plus tout seul.",
+                           "Chegou o Calendário do Advento: uma janela por dia até 24 de dezembro, enfeites numa árvore. Abra pelas notícias acima das abas ou pelo calendário de eventos. Uma janela perdida espera até 15 de janeiro se o app rodou antes de 25 de dezembro. A janela 24 guarda o \(egg), que não chega mais sozinho.",
+                           "Der Adventskalender ist da: ein Türchen pro Tag bis zum 24. Dezember, als Kugeln an einem Baum. Er öffnet sich über die Neuigkeiten über den Tabs oder über den Eventkalender. Ein verpasstes Türchen wartet bis zum 15. Januar, wenn die App vor dem 25. Dezember lief. Im Türchen 24 steckt das \(egg), das nicht mehr allein kommt.",
+                           "Пришёл адвент-календарь: по окошку в день до 24 декабря, шарики на ёлке. Он открывается из новостей над вкладками или из календаря событий. Пропущенное окошко ждёт до 15 января, если приложение работало до 25 декабря. В окошке 24 лежит \(egg), которое больше не приходит само.")
+            },
+            .improved("2026-12-01-expedition-loot-so-far", { $0.t(
+                "던전을 탐험하는 동안 카드에 지금까지 찾은 전리품이 띠 하나로 모여 보이고, 방금 지난 층에서 찾은 것에는 반짝임이 붙어요. 아이템에 마우스를 올리면 이름이 보여요.",
+                "While a team explores, its card gathers all the loot found so far in one strip, a sparkle on what the last floor gave. Hover an item to see its name.",
+                "探検中のカードに、これまでに見つけた戦利品が1本の帯にまとまり、直前の階で見つけたものにはきらめきが付きます。アイテムにカーソルを合わせると名前が出ます。",
+                "Mientras el equipo explora, su tarjeta reúne en una franja todo el botín encontrado hasta ahora, con un destello en lo que dio el último piso. Pasa el cursor por un objeto para ver su nombre.",
+                "Pendant un donjon, sa carte réunit dans un bandeau tout le butin trouvé jusqu'ici, avec une étincelle sur ce que le dernier étage a donné. Survole un objet pour voir son nom.",
+                "Enquanto a equipe explora, o cartão reúne numa faixa todo o espólio encontrado até agora, com um brilho no que o último andar deu. Passe o cursor sobre um item para ver o nome.",
+                "Während ein Team erkundet, sammelt seine Karte die bisher gefundene Beute in einem Streifen, mit einem Funkeln an dem, was die letzte Etage gab. Fahr über einen Gegenstand, um seinen Namen zu sehen.",
+                "Пока команда исследует подземелье, её карточка собирает всю найденную добычу в одну полосу, а найденное на последнем этаже отмечено искоркой. Наведи на предмет, чтобы увидеть название.") }),
+            .improved("2026-12-01-boss-catch-odds", { $0.t(
+                "던전 팀 화면이 이제 보스를 이길 확률과 잡을 확률을 보여 줘요. 잡을 확률은 가방의 볼과 가는 길에 찾을 수 있는 볼로 계산해요.",
+                "A dungeon's team screen now shows the odds of beating the boss and of catching it, with the balls in your Bag and those found on the way.",
+                "ダンジョンのチーム画面に、ボスに勝つ確率と捕まえる確率が表示されるようになりました。捕まえる確率はバッグのボールと途中で見つかるボールで計算します。",
+                "La pantalla de equipo de una mazmorra muestra ahora la probabilidad de vencer al jefe y la de capturarlo, con las Balls de tu Bolsa y las encontradas por el camino.",
+                "L'écran d'équipe d'un donjon donne maintenant les chances de battre le boss et celles de le capturer, avec les balls de ton Sac et celles trouvées en route.",
+                "A tela de equipe de uma masmorra agora mostra a chance de vencer o chefe e a de capturá-lo, com as bolas da sua Bolsa e as encontradas no caminho.",
+                "Der Team-Bildschirm eines Dungeons zeigt jetzt die Chance, den Boss zu besiegen, und die, ihn zu fangen, mit den Bällen in deinem Beutel und den unterwegs gefundenen.",
+                "Экран команды подземелья теперь показывает шанс победить босса и шанс поймать его: с болами из сумки и найденными по пути.") }),
+            .fixed("2026-12-01-team-cards-fit", { $0.t(
+                "두 타입을 가진 포켓몬 여섯 마리로도 던전 팀 화면이 더 이상 메뉴 밖으로 넘치지 않아요: 타입이 카드 위에 세로로 쌓여요.",
+                "With six Pokémon of two types each, a dungeon's team screen no longer spills past the menu: their types stack on their cards.",
+                "2タイプのポケモン6匹でも、ダンジョンのチーム画面がメニューからはみ出さなくなりました：タイプがカードに縦に並びます。",
+                "Con seis Pokémon de dos tipos, la pantalla de equipo de una mazmorra ya no se sale del menú: sus tipos se apilan en su tarjeta.",
+                "Avec six Pokémon à deux types, l'écran d'équipe d'un donjon ne dépasse plus du menu : leurs types s'empilent sur leur carte.",
+                "Com seis Pokémon de dois tipos, a tela de equipe de uma masmorra não passa mais das bordas do menu: os tipos se empilham no cartão.",
+                "Mit sechs Pokémon mit je zwei Typen ragt der Team-Bildschirm eines Dungeons nicht mehr über das Menü hinaus: Ihre Typen stapeln sich auf der Karte.",
+                "С шестью покемонами двух типов экран команды подземелья больше не выходит за края меню: типы складываются на карточке столбиком.") }),
             .improved("2026-12-01-dungeon-loot-used", { $0.t(
                 "던전에서 찾은 것은 이제 그 던전에서 필요할 때 바로 써요: 도중에 찾은 볼로 보스를 잡을 수 있고, 찾은 열매와 기절 회복 아이템도 전투에서 쓰여요. 남은 것은 끝나면 그대로 가방에 들어가요.",
                 "What your team finds in a dungeon is now used in that same dungeon when needed: a ball found on the way can catch its boss, and the berries and revival items found help in battle. What is left still goes to your Bag at the end.",

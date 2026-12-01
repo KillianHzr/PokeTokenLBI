@@ -335,6 +335,21 @@ extension L {
 
     var dungeonBossesTitle: String { t("보스", "Bosses", "ボス", "Jefes", "Boss", "Chefes", "Bosse", "Боссы") }
     var dungeonLootTitle: String { t("전리품", "Loot", "戦利品", "Botín", "Butin", "Espólio", "Beute", "Добыча") }
+    /// What the floors gave so far, on the expedition's card (issue #226).
+    var dungeonLootSoFar: String {
+        t("지금까지의 전리품", "Loot so far", "これまでの戦利品", "Botín hasta ahora", "Butin jusqu'ici", "Espólio até agora",
+          "Beute bisher", "Добыча на данный момент")
+    }
+    var dungeonLootSoFarHint: String {
+        t("출발 후 층에서 찾은 것이에요. 도중에 쓴 것은 빠지고, 남은 것은 끝날 때 가방에 들어가요.",
+          "What the floors gave since the departure. What served on the way is taken off; the rest goes to your Bag at the end.",
+          "出発してから各階で見つけたものです。途中で使ったものは除かれ、残りは最後にバッグに入ります。",
+          "Lo que dieron los pisos desde la salida. Lo usado por el camino se descuenta; el resto va a tu bolsa al final.",
+          "Ce que les étages ont donné depuis le départ. Ce qui a servi en route est retiré ; le reste va dans ton Sac à la fin.",
+          "O que os andares deram desde a partida. O que foi usado no caminho sai; o resto vai para a sua bolsa no final.",
+          "Was die Etagen seit dem Aufbruch gaben. Was unterwegs benutzt wurde, fällt weg; der Rest kommt am Ende in deinen Beutel.",
+          "То, что дали этажи с начала. Использованное по пути вычитается, остальное в конце попадёт в сумку.")
+    }
     var dungeonFloorsTitle: String { t("층", "Floors", "階", "Pisos", "Étages", "Andares", "Ebenen", "Этажи") }
     var dungeonYourRuns: String {
         t("내 탐험", "Your expeditions", "あなたの探検", "Tus expediciones", "Tes expéditions", "Suas expedições", "Deine Expeditionen",
@@ -502,12 +517,25 @@ extension L {
           "Für mich zusammenstellen", "Собрать за меня")
     }
     var dungeonSetOff: String { t("출발", "Set off", "出発", "Partir", "Partir", "Partir", "Aufbrechen", "В путь") }
-    /// The team screen (redone 2026-11-06): the winning odds beside the reaching ones, the team's matchup, each
-    /// candidate's fit.
-    var dungeonWinOdds: String {
-        t("던전을 이길 확률", "Odds of winning the dungeon", "ダンジョンをクリアする確率", "Probabilidad de ganar la mazmorra",
-          "Chances de réussir le donjon", "Chance de vencer a masmorra", "Chance, den Dungeon zu schaffen",
-          "Шанс пройти подземелье")
+    /// The team screen (redone 2026-11-06; issue #206, 2026-12-01): the odds of beating the boss, then of catching it,
+    /// the team's matchup, each candidate's fit. "Winning the dungeon" read as the whole run, capture included.
+    var dungeonBeatBossOdds: String {
+        t("보스를 이길 확률", "Odds of beating the boss", "ボスに勝つ確率", "Probabilidad de vencer al jefe",
+          "Chances de battre le boss", "Chance de vencer o chefe", "Chance, den Boss zu besiegen", "Шанс победить босса")
+    }
+    var dungeonCatchBossOdds: String {
+        t("보스를 잡을 확률", "Odds of catching the boss", "ボスを捕まえる確率", "Probabilidad de capturar al jefe",
+          "Chances de capturer le boss", "Chance de capturar o chefe", "Chance, den Boss zu fangen", "Шанс поймать босса")
+    }
+    var dungeonCatchBossOddsHint: String {
+        t("보스를 이긴 뒤 자동 투구 세 번으로 잡을 확률이에요. 가방의 볼과 가는 길에 층에서 얻을 수 있는 볼로 계산해요.",
+          "The boss beaten, then caught by the three automatic throws, with the balls in your Bag and those the floors may give on the way.",
+          "ボスに勝ったあと、3回の自動投球で捕まえる確率です。バッグのボールと、途中の階で手に入るかもしれないボールで計算します。",
+          "El jefe vencido y luego capturado con los tres lanzamientos automáticos, con las Balls de tu bolsa y las que los pisos puedan dar por el camino.",
+          "Le boss battu puis capturé par les trois lancers automatiques, avec les balls de ton Sac et celles que les étages peuvent donner en route.",
+          "O chefe vencido e depois capturado pelos três arremessos automáticos, com as bolas da sua bolsa e as que os andares podem dar no caminho.",
+          "Der Boss besiegt und dann mit den drei automatischen Würfen gefangen, mit den Bällen in deinem Beutel und denen, die die Etagen unterwegs geben können.",
+          "Босс побеждён и пойман тремя автоматическими бросками: с болами из сумки и теми, что могут дать этажи по пути.")
     }
     var dungeonWinOddsHint: String {
         t("보스는 들어갈 때 정해져요: 나올 수 있는 모든 보스를 합친 확률이에요.",
@@ -577,11 +605,6 @@ extension L {
           "Прогоняет до конца, с боссом, лучшие команды по правилам и оставляет ту, что побеждает чаще.")
     }
 
-    var dungeonReachOdds: String {
-        t("보스까지 갈 확률", "Odds of reaching the boss", "ボスまでたどり着く確率", "Probabilidad de llegar al jefe",
-          "Chances d'atteindre le boss", "Chance de chegar ao chefe", "Chance, den Boss zu erreichen",
-          "Шанс дойти до босса")
-    }
     var dungeonRules: String { t("규칙", "Rules", "ルール", "Reglas", "Règles", "Regras", "Regeln", "Правила") }
     var dungeonCandidates: String {
         t("졸업한 포켓몬", "Graduated Pokémon", "卒業したポケモン", "Pokémon graduados", "Pokémon diplômés", "Pokémon formados",

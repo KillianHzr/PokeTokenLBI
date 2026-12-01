@@ -844,6 +844,43 @@ enum ExpeditionEngine {
         return min(1, captureOdds(SpeciesInfo.lineRarity(of: boss.speciesID)) * factor)
     }
 
+    /// What a ball must reach over the three throws for the throws to take it rather than a dearer one.
+    static let automaticBallOdds = 0.9
+
+    /// The ball an automatic throw takes (issue #197, the owner's pick of 2026-11-16): the Master Ball at a legendary
+    /// boss, unless the player kept it out of the expedition at the departure; else the cheapest ball held that catches
+    /// the boss `automaticBallOdds` of the time over the three throws (the free Poké Ball, nil, for a common boss, a
+    /// Great Ball for an uncommon one, an Ultra Ball for a rare one); else the best one held. An Ultra Ball went at
+    /// every boss before, a common one the Poké Ball catches 94% of the time. `throwsLeft`: 1 on the last throw, which
+    /// goes one ball up (the owner, 2026-11-16: a Butterfree got away from three Poké Balls, a Great Ball in the Bag).
+    static func automaticBall(at boss: ExpeditionBoss, throwsLeft: Int, keepsMasterBall: Bool,
+                              held: (ItemKind) -> Int) -> ItemKind? {
+        if SpeciesInfo.lineRarity(of: boss.speciesID) == .legendary, !keepsMasterBall, held(.masterBall) > 0 {
+            return .masterBall
+        }
+        let balls: [ItemKind?] = [nil] + [ItemKind.greatBall, .ultraBall].filter { held($0) > 0 }
+        let throwsCount = Double(captureThrows)
+        let pick = balls.first(where: { 1 - pow(1 - throwOdds(boss, ball: $0), throwsCount) >= automaticBallOdds })
+            ?? (balls.last ?? nil)
+        guard throwsLeft == 1 else { return pick }
+        let ladder: [ItemKind?] = [nil, .greatBall, .ultraBall]
+        guard let rung = ladder.firstIndex(of: pick), rung + 1 < ladder.count else { return pick }
+        return balls.first { ball in (ladder.firstIndex(of: ball) ?? 0) > rung } ?? pick
+    }
+
+    /// The odds the automatic throws catch this boss once beaten (issue #206): the three throws, each with the ball
+    /// `automaticBall` takes from `held`, spent one by one, at the odds a throw really has (`perMilleOdds`).
+    static func automaticCatchOdds(_ boss: ExpeditionBoss, keepsMasterBall: Bool, held: [ItemKind: Int]) -> Double {
+        var held = held
+        var missed = 1.0
+        for left in stride(from: captureThrows, through: 1, by: -1) {
+            let ball = automaticBall(at: boss, throwsLeft: left, keepsMasterBall: keepsMasterBall) { held[$0] ?? 0 }
+            if let ball { held[ball, default: 0] -= 1 }
+            missed *= 1 - perMilleOdds(throwOdds(boss, ball: ball))
+        }
+        return 1 - missed
+    }
+
     /// A throw at the fallen boss (Q18, R12): a Great Ball ×1.5, an Ultra Ball ×2, a Master Ball sure. Returns
     /// whether it was caught.
     static func throwBall(_ e: inout Expedition, ball: ItemKind?, context: ExpeditionContext) -> Bool {
