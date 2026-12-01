@@ -186,6 +186,55 @@ struct Expedition: Codable, Sendable, Equatable {
     var bossReached: Bool { log.contains { if case .bossReached = $0.kind { return true }; return false } }
 }
 
+/// What the floors gave is used on the way when needed (the owner, 2026-12-01: "les loots trouvés pendant le donjon
+/// soient utilisées pendant le donjon au besoin", an Ultra Ball found on the way to Mewtwo kept for the end): the
+/// berries and Revives taken along go first, then those found; what is left of the loot still goes to the Bag at the end.
+extension Expedition {
+    /// How many of this item the floors gave and the expedition has not used.
+    func found(_ kind: ItemKind) -> Int { max(0, loot.items[kind.rawValue] ?? 0) }
+
+    /// Takes one item the floors gave; false when none is left.
+    mutating func takeFound(_ kind: ItemKind) -> Bool {
+        guard found(kind) > 0 else { return false }
+        let left = found(kind) - 1
+        loot.items[kind.rawValue] = left > 0 ? left : nil
+        return true
+    }
+
+    /// The berries a battle may eat: those taken along and those found.
+    var usableBerries: [BattleBerry: Int] {
+        var all = berries
+        for berry in BattleBerry.allCases where found(berry.item) > 0 { all[berry, default: 0] += found(berry.item) }
+        return all
+    }
+
+    /// What a battle left of `usableBerries`: eaten from those taken along first, then from those found.
+    mutating func settleBerries(left: [BattleBerry: Int]) {
+        for berry in BattleBerry.allCases {
+            let carried = berries[berry] ?? 0
+            var eaten = max(0, carried + found(berry.item) - (left[berry] ?? 0))
+            let fromCarried = min(carried, eaten)
+            if carried > 0 { berries[berry] = carried - fromCarried }
+            eaten -= fromCarried
+            while eaten > 0, takeFound(berry.item) { eaten -= 1 }
+        }
+    }
+
+    /// Takes one Revive or Max Revive: one taken along first, else one found; false when none is left.
+    mutating func takeRevive(_ kind: ItemKind) -> Bool {
+        if (revives[kind.rawValue] ?? 0) > 0 {
+            revives[kind.rawValue, default: 0] -= 1
+            return true
+        }
+        return takeFound(kind)
+    }
+}
+
+extension BattleBerry {
+    /// Its item in the Bag.
+    var item: ItemKind { self == .oran ? .oranBerry : .sitrusBerry }
+}
+
 /// What an expedition needs from the game around it.
 struct ExpeditionContext: Sendable {
     var tier: DungeonTier
@@ -531,14 +580,14 @@ enum ExpeditionEngine {
         let alive = e.team.filter { !$0.isFainted }
         // One against one (the owner, 2026-11-06: "tous 1 par 1 chacun leur tour"): the others wait on the bench, the
         // best against the foe in front stepping in. It was R2, as many of mine as foes in sight.
-        let setup = BattleSetup(sides: [BattleSideSpec(battlers: alive.map(\.spec), active: 1, berries: e.berries),
+        let setup = BattleSetup(sides: [BattleSideSpec(battlers: alive.map(\.spec), active: 1, berries: e.usableBerries),
                                         BattleSideSpec(battlers: foes, active: 1)],
                                 seed: random.next())
         let outcome = BattleEngine.run(setup)
         for i in e.team.indices {
             if let hp = outcome.hpLeft[e.team[i].spec.id] { e.team[i].spec.hp = hp }
         }
-        e.berries = outcome.berriesLeft.first ?? e.berries
+        e.settleBerries(left: outcome.berriesLeft.first ?? e.usableBerries)
         e.battles += 1
         let won = outcome.winner == 0
         append(&e, .battle(ExpeditionBattle(kind: kind, setup: setup, won: won, duration: outcome.duration,
@@ -550,12 +599,10 @@ enum ExpeditionEngine {
     /// The team's Revives get up those knocked out after a battle, Max Revives first (Q24).
     private static func reviveFallen(_ e: inout Expedition, context: ExpeditionContext) {
         for i in e.team.indices where e.team[i].isFainted {
-            if (e.revives[ItemKind.maxRevive.rawValue] ?? 0) > 0 {
-                e.revives[ItemKind.maxRevive.rawValue, default: 0] -= 1
+            if e.takeRevive(.maxRevive) {
                 e.team[i].spec.hp = e.team[i].spec.stats.hp
                 append(&e, .revive(entryID: e.team[i].entryID, max: true), context: context)
-            } else if (e.revives[ItemKind.revive.rawValue] ?? 0) > 0 {
-                e.revives[ItemKind.revive.rawValue, default: 0] -= 1
+            } else if e.takeRevive(.revive) {
                 e.team[i].spec.hp = max(1, e.team[i].spec.stats.hp / 2)
                 append(&e, .revive(entryID: e.team[i].entryID, max: false), context: context)
             }
@@ -577,13 +624,13 @@ enum ExpeditionEngine {
         let foes = e.dungeon.villain.map { VillainRules.leaderSpecs($0, tier: $0.tier, random: &random) } ?? [boss]
         // One against the boss too (2026-11-06); it was R2 A, three of mine against it.
         let setup = BattleSetup(sides: [BattleSideSpec(battlers: alive.map(\.spec), active: 1,
-                                                       berries: e.berries),
+                                                       berries: e.usableBerries),
                                         BattleSideSpec(battlers: foes, active: 1)], seed: random.next())
         let outcome = BattleEngine.run(setup)
         for i in e.team.indices {
             if let hp = outcome.hpLeft[e.team[i].spec.id] { e.team[i].spec.hp = hp }
         }
-        e.berries = outcome.berriesLeft.first ?? e.berries
+        e.settleBerries(left: outcome.berriesLeft.first ?? e.usableBerries)
         e.battles += 1
         let won = outcome.winner == 0
         append(&e, .battle(ExpeditionBattle(kind: .boss, setup: setup, won: won, duration: outcome.duration,
@@ -869,13 +916,13 @@ enum ExpeditionEngine {
             e.phase = .finished(won: true)
             return
         }
-        let setup = BattleSetup(sides: [BattleSideSpec(battlers: alive.map(\.spec), active: 1, berries: e.berries),
+        let setup = BattleSetup(sides: [BattleSideSpec(battlers: alive.map(\.spec), active: 1, berries: e.usableBerries),
                                         BattleSideSpec(battlers: foes, active: 1)], seed: random.next())
         let outcome = BattleEngine.run(setup)
         for i in e.team.indices {
             if let hp = outcome.hpLeft[e.team[i].spec.id] { e.team[i].spec.hp = hp }
         }
-        e.berries = outcome.berriesLeft.first ?? e.berries
+        e.settleBerries(left: outcome.berriesLeft.first ?? e.usableBerries)
         e.battles += 1
         let won = outcome.winner == 0
         append(&e, .battle(ExpeditionBattle(kind: .boss, setup: setup, won: won, duration: outcome.duration,

@@ -66,6 +66,17 @@ enum Changelog {
     }
 
     static let days: [ChangelogDay] = [
+        ChangelogDay(date: "2026-12-01", entries: [
+            .improved("2026-12-01-dungeon-loot-used", { $0.t(
+                "던전에서 찾은 것은 이제 그 던전에서 필요할 때 바로 써요: 도중에 찾은 볼로 보스를 잡을 수 있고, 찾은 열매와 기절 회복 아이템도 전투에서 쓰여요. 남은 것은 끝나면 그대로 가방에 들어가요.",
+                "What your team finds in a dungeon is now used in that same dungeon when needed: a ball found on the way can catch its boss, and the berries and revival items found help in battle. What is left still goes to your Bag at the end.",
+                "ダンジョンで見つけたものを、そのダンジョンで必要なときに使うようになりました：途中で見つけたボールでボスを捕まえられ、見つけたきのみや復活アイテムも戦闘で使われます。残ったものは最後にバッグに入ります。",
+                "Lo que tu equipo encuentra en una mazmorra ahora se usa en esa misma mazmorra cuando hace falta: una Ball encontrada por el camino puede capturar al jefe, y las bayas y los objetos para revivir encontrados ayudan en combate. Lo que sobra sigue yendo a tu Mochila al final.",
+                "Ce que ton équipe trouve dans un donjon sert maintenant dans ce même donjon au besoin : une Ball trouvée en chemin peut capturer le boss, et les baies et objets de réanimation trouvés aident en combat. Le reste va toujours dans ton Sac à la fin.",
+                "O que sua equipe encontra numa masmorra agora é usado nessa mesma masmorra quando precisa: uma Ball encontrada no caminho pode capturar o chefe, e as frutas e itens de reviver encontrados ajudam na batalha. O que sobrar continua indo para a sua Mochila no final.",
+                "Was dein Team in einem Dungeon findet, wird jetzt bei Bedarf in genau diesem Dungeon benutzt: Ein unterwegs gefundener Ball kann den Boss fangen, und gefundene Beeren und Wiederbelebungsitems helfen im Kampf. Der Rest landet am Ende weiter in deinem Beutel.",
+                "То, что команда находит в подземелье, теперь используется в нём же при необходимости: найденный по пути мяч может поймать босса, а найденные ягоды и предметы для оживления помогают в бою. Остальное в конце по-прежнему попадает в сумку.") }),
+        ]),
         ChangelogDay(date: "2026-11-30", entries: [
             .improved("2026-11-30-luck-rework", { $0.t(
                 "운 화면을 새로 만들었어요: 이제 던전(포획, 이로치, 발견), 개체값, 숨겨진 특성도 세고, 아이템과 볼도 반영해요. 나와 똑같은 뽑기를 한 트레이너 1만 명과 비교해, 부화, 던전, 전체 점수를 따로 보여 주고 최근 30일도 볼 수 있어요.",
