@@ -582,13 +582,15 @@ extension CompanionStore {
         finishExpedition(leftEarly: true)
     }
 
-    /// Q18: a throw at the fallen boss, with a ball of the Bag or a plain one. Returns whether it was caught; nil when
-    /// no throw is possible.
+    /// Q18: a throw at the fallen boss, with a ball of the Bag, one the floors gave (the owner, 2026-12-01: what the
+    /// dungeon gives is used in it when needed; the Bag's first, so a first victory doubles the found one) or a plain
+    /// one. Returns whether it was caught; nil when no throw is possible.
     @discardableResult
     func throwAtBoss(_ ball: ItemKind?) -> Bool? {
         guard var e = expedition, let context = expeditionContext, case .capture(let left) = e.phase, left > 0 else { return nil }
         if let ball {
-            guard [.greatBall, .ultraBall, .masterBall].contains(ball), changeBag(ball, by: -1) == -1 else { return nil }
+            guard [.greatBall, .ultraBall, .masterBall].contains(ball),
+                  changeBag(ball, by: -1) == -1 || e.takeFound(ball) else { return nil }
         }
         let caught = ExpeditionEngine.throwBall(&e, ball: ball, context: context)
         store(e)
@@ -677,10 +679,10 @@ extension CompanionStore {
     /// boss before, a common one the Poké Ball catches 94% of the time.
     func automaticBall(for e: Expedition) -> ItemKind? {
         let boss = e.secret?.capturing == true ? (e.secret?.boss ?? e.boss) : e.boss
-        if SpeciesInfo.lineRarity(of: boss.speciesID) == .legendary, e.keepsMasterBall != true, itemCount(.masterBall) > 0 {
+        if SpeciesInfo.lineRarity(of: boss.speciesID) == .legendary, e.keepsMasterBall != true, ballsHeld(.masterBall, in: e) > 0 {
             return .masterBall
         }
-        let held: [ItemKind?] = [nil] + [ItemKind.greatBall, .ultraBall].filter { itemCount($0) > 0 }
+        let held: [ItemKind?] = [nil] + [ItemKind.greatBall, .ultraBall].filter { ballsHeld($0, in: e) > 0 }
         let throwsCount = Double(ExpeditionEngine.captureThrows)
         let pick = held.first(where: { 1 - pow(1 - ExpeditionEngine.throwOdds(boss, ball: $0), throwsCount) >= Self.automaticBallOdds })
             ?? (held.last ?? nil)
@@ -692,6 +694,9 @@ extension CompanionStore {
         guard let rung = ladder.firstIndex(of: pick), rung + 1 < ladder.count else { return pick }
         return held.first { ball in (ladder.firstIndex(of: ball) ?? 0) > rung } ?? pick
     }
+
+    /// The balls of a kind a throw may take: the Bag's, bought during the expedition too, and those its floors gave.
+    func ballsHeld(_ kind: ItemKind, in e: Expedition) -> Int { itemCount(kind) + e.found(kind) }
 
     /// What a ball must reach over the three throws for the throws to take it rather than a dearer one.
     static let automaticBallOdds = 0.9

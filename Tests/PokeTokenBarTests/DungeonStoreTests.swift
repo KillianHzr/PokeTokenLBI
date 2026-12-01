@@ -675,6 +675,55 @@ final class DungeonStoreTests: XCTestCase {
         XCTAssertNil(try ball(none, boss(.common), left: 1), "the Poké Ball when the Bag has none")
     }
 
+    /// [Regression] The owner, 2026-12-01: an Ultra Ball found on the floors on the way to Mewtwo stayed in the loot until
+    /// the end, the throws taking only the Bag's. What the floors gave is used in the dungeon when needed, the Bag's
+    /// first; a ball bought during the expedition is thrown too.
+    func testTheThrowsTakeTheBallsFoundOnTheWay() throws {
+        // Seed 7: the three Ultra Ball throws at Articuno miss, so the expedition stays to be read.
+        let s = try atALegendaryBoss([:])
+        s.changeDungeons { $0.expedition?.loot.add(.ultraBall); $0.expedition?.seed = 7 }
+        let e = try XCTUnwrap(s.expedition)
+        XCTAssertEqual(s.automaticBall(for: e), .ultraBall, "the found one, the Bag empty")
+        XCTAssertEqual(s.throwAtBoss(.ultraBall), false)
+        let after = try XCTUnwrap(s.expedition, "missed: two throws left")
+        let thrown = after.log.compactMap { entry -> String?? in
+            if case .capture(_, let ball, _) = entry.kind { return ball } else { return nil }
+        }
+        XCTAssertEqual(thrown, [.some(ItemKind.ultraBall.rawValue)])
+        XCTAssertEqual(after.found(.ultraBall), 0, "taken from the loot")
+        let bag = try atALegendaryBoss([.ultraBall: 1])
+        bag.changeDungeons { $0.expedition?.loot.add(.ultraBall); $0.expedition?.seed = 7 }
+        XCTAssertEqual(bag.throwAtBoss(.ultraBall), false)
+        XCTAssertEqual(bag.itemCount(.ultraBall), 0, "the Bag's first")
+        XCTAssertEqual(bag.expedition?.found(.ultraBall), 1)
+        let bought = try atALegendaryBoss([:])
+        _ = bought.changeBag(.greatBall, by: 1)
+        XCTAssertEqual(bought.automaticBall(for: try XCTUnwrap(bought.expedition)), .greatBall, "bought during the run")
+        XCTAssertNil(try atALegendaryBoss([:]).throwAtBoss(.ultraBall), "none in the Bag nor the loot")
+    }
+
+    /// The owner, 2026-12-01: the berries and Revives the floors gave serve in its battles once those taken along are
+    /// gone, those taken along first.
+    func testTheBerriesAndRevivesFoundServeInBattle() throws {
+        var e = try XCTUnwrap(atALegendaryBoss([:]).expedition)
+        e.berries = [.oran: 1]
+        e.revives = [:]
+        e.loot = ExpeditionLoot()
+        e.loot.add(.oranBerry, 2)
+        e.loot.add(.sitrusBerry)
+        e.loot.add(.revive)
+        XCTAssertEqual(e.usableBerries, [.oran: 3, .sitrus: 1])
+        e.settleBerries(left: [.oran: 1, .sitrus: 1])
+        XCTAssertEqual(e.berries[.oran], 0, "the one taken along eaten first")
+        XCTAssertEqual(e.found(.oranBerry), 1)
+        XCTAssertEqual(e.found(.sitrusBerry), 1)
+        XCTAssertTrue(e.takeRevive(.revive))
+        XCTAssertEqual(e.found(.revive), 0)
+        XCTAssertNil(e.loot.items[ItemKind.revive.rawValue], "no empty line left in the loot")
+        XCTAssertFalse(e.takeRevive(.revive))
+        XCTAssertFalse(e.takeRevive(.maxRevive))
+    }
+
     /// At a legendary boss the Master Ball goes first, unless the player kept it home at the departure.
     func testTheMasterBallGoesAtALegendaryUnlessKeptHome() throws {
         for keep in [false, true] {

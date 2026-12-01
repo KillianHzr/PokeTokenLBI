@@ -104,8 +104,11 @@ final class DungeonTeamChoiceTests: XCTestCase {
                 member: m)
         }
         let choice = DungeonTeamBuilder.ComposeChoice(teams: [weak], dungeon: dungeon, boss: nil, bench: bench)
-        let search = DungeonTeamBuilder.ComposeChoice.Search(screen: 6, climbs: 4, climbFrom: 1,
-                                                              rounds: [.init(keep: 3, runs: 12)])
+        // 12 runs a team, 24 for the last three: with 6 and 12, a team with Mewtwo alone (55% of 200 runs) drew level
+        // with those bringing two strong ones in (68% and more) once found berries and Revives served on the way
+        // (2026-12-01). One climb only keeps a single strong one, which this test refuses.
+        let search = DungeonTeamBuilder.ComposeChoice.Search(screen: 12, climbs: 4, climbFrom: 1,
+                                                              rounds: [.init(keep: 3, runs: 24)])
         let picked = choice.run(search)
         XCTAssertEqual(picked.count, 4)
         XCTAssertEqual(Set(picked).count, 4)
