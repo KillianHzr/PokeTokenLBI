@@ -1733,6 +1733,8 @@ struct CompanionState: Codable, Sendable, Equatable {
     var claimedEventEggs: Set<String> = []
     /// The event eggs announced, so the notification comes once.
     var eventEggsNotified: Set<String> = []
+    /// The Advent calendar's season (`AdventCalendar`): the boxes opened, and whether the app ran before Christmas.
+    var advent: AdventProgress?
     /// The egg came from an event egg: it hatches that event's Pokémon (`CompanionStore.chooseBase`).
     var eggEvent: EventEgg?
     /// The claim of the event egg incubating (`EventEgg.key`), and the base each claimed one hatched, from 2026-10-29:
@@ -1893,6 +1895,7 @@ struct CompanionState: Codable, Sendable, Equatable {
         birthdayChangedAfterGiftYear = c.lenientOptional(Int.self, forKey: .birthdayChangedAfterGiftYear)
         claimedEventEggs = c.lenient(Set<String>.self, forKey: .claimedEventEggs, default: [])
         eventEggsNotified = c.lenient(Set<String>.self, forKey: .eventEggsNotified, default: [])
+        advent = c.lenientOptional(AdventProgress.self, forKey: .advent)
         eggEvent = c.lenientOptional(EventEgg.self, forKey: .eggEvent)
         birthdayNotifiedYear = c.lenientOptional(Int.self, forKey: .birthdayNotifiedYear)
         writer = c.lenientOptional(SaveWriter.self, forKey: .writer)

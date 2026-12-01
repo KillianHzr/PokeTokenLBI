@@ -366,6 +366,18 @@ enum DungeonTeamBuilder {
     struct Odds: Sendable, Equatable {
         let reach: Double
         let win: Double
+        /// The runs played, and each one won with a throw to follow: its boss and the balls its floors gave, for the
+        /// odds of catching it (issue #206, `CompanionStore.catchOdds`), worked out on the main thread with the Bag.
+        var runs = 0
+        var wonRuns: [WonRun] = []
+
+        struct WonRun: Sendable, Equatable {
+            let boss: ExpeditionBoss
+            let foundBalls: [ItemKind: Int]
+        }
+
+        /// The balls a throw may take, the free Poké Ball aside.
+        static let balls: [ItemKind] = [.greatBall, .ultraBall, .masterBall]
     }
 
     static func odds(team: [ExpeditionMember], dungeon: Dungeon, runs: Int = 24, seed: UInt64 = 1,
@@ -373,6 +385,7 @@ enum DungeonTeamBuilder {
         guard !team.isEmpty, runs > 0 else { return Odds(reach: 0, win: 0) }
         let context = ExpeditionContext(tier: dungeon.tier, shinyDenominator: 64, now: Date(timeIntervalSince1970: 0))
         var reached = 0, won = 0
+        var wonRuns: [Odds.WonRun] = []
         for run in 0..<runs {
             var expedition = ExpeditionEngine.start(dungeon: dungeon, team: team, rules: dungeon.rules,
                                                     teamSize: team.count, seed: seed &+ UInt64(run) &* 7919,
@@ -393,8 +406,12 @@ enum DungeonTeamBuilder {
             if case .capture = expedition.phase { win = true } else if case .finished(won: true) = expedition.phase { win = true } else { win = false }
             if atBoss || win { reached += 1 }
             if win { won += 1 }
+            if case .capture = expedition.phase {
+                let found = Dictionary(uniqueKeysWithValues: Odds.balls.map { ($0, expedition.found($0)) }).filter { $0.value > 0 }
+                wonRuns.append(Odds.WonRun(boss: expedition.boss, foundBalls: found))
+            }
         }
-        return Odds(reach: Double(reached) / Double(runs), win: Double(won) / Double(runs))
+        return Odds(reach: Double(reached) / Double(runs), win: Double(won) / Double(runs), runs: runs, wonRuns: wonRuns)
     }
 
     /// R7: the share of `runs` expeditions that reach the boss, the boss itself left out.

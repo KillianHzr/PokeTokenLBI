@@ -4,7 +4,7 @@ import SwiftUI
 /// ticked as the team forms; the team as cards, with what its types do against the dungeon's (#139); the candidates
 /// as a list, each with its types, its moves' types and its fit here, those the rules refuse greyed with the rule; a
 /// member clicked opens its moves in place of the list (R4); "Compose for me" (Q8) tries the best teams to the end;
-/// the odds of reaching the boss (R7) and of winning, then the departure.
+/// the odds of beating the boss and of catching it (#206), then the departure.
 @MainActor
 struct DungeonTeamScreen: View {
     let store: CompanionStore
@@ -320,10 +320,15 @@ struct DungeonTeamScreen: View {
             }
             HStack(alignment: .center, spacing: 8) {
                 if valid {
+                    // Issue #206: beating the boss, then catching it; the reach odds went, the first line says it.
                     VStack(alignment: .leading, spacing: 1) {
-                        oddsLine(l.dungeonReachOdds, odds?.reach)
-                        oddsLine(l.dungeonWinOdds, odds?.win)
+                        oddsLine(l.dungeonBeatBossOdds, odds?.win)
                             .hoverTip(dungeon.isChallenge ? nil : l.dungeonWinOddsHint)
+                        if !dungeon.isChallenge, !dungeon.isHideout {
+                            oddsLine(l.dungeonCatchBossOdds,
+                                     odds.flatMap { store.catchOdds($0, in: dungeon, keepsMasterBall: !useMasterBall) })
+                                .hoverTip(l.dungeonCatchBossOddsHint)
+                        }
                     }
                 } else {
                     Text(l.dungeonTeamIncomplete).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
@@ -403,6 +408,9 @@ struct TeamMemberRow: View {
     @Binding var focus: String?
     @Binding var editingSlot: Int?
 
+    /// Issue #205: six cards of two types each were wider than the popover (two badges side by side are 54 pt, a
+    /// sixth of the row 49): a card's badges stack when they do not fit beside, and every card and empty place takes the
+    /// tallest card's height.
     var body: some View {
         HStack(spacing: 4) {
             ForEach(picked, id: \.id) { entry in card(entry) }
@@ -410,9 +418,10 @@ struct TeamMemberRow: View {
                 RoundedRectangle(cornerRadius: 8)
                     .strokeBorder(.secondary.opacity(0.4), style: StrokeStyle(lineWidth: 1, dash: [3]))
                     .overlay(Image(systemName: "plus").font(.caption.weight(.bold)).foregroundStyle(.secondary))
-                    .frame(maxWidth: 64, minHeight: 66, maxHeight: 66)
+                    .frame(maxWidth: 64, minHeight: 66, maxHeight: .infinity)
             }
         }
+        .fixedSize(horizontal: false, vertical: true)
     }
 
     private func card(_ entry: DexEntry) -> some View {
@@ -430,12 +439,13 @@ struct TeamMemberRow: View {
                         .font(.system(size: 9, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.7)
                     if entry.hasGigantamaxFactor { GigantamaxFactorBadge(l: l, size: 8) }
                 }
-                HStack(spacing: 2) {
-                    ForEach(types, id: \.self) { TypeMiniBadge(type: $0, l: l) }
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 2) { ForEach(types, id: \.self) { TypeMiniBadge(type: $0, l: l) } }
+                    VStack(spacing: 1) { ForEach(types, id: \.self) { TypeMiniBadge(type: $0, l: l) } }
                 }
             }
             .padding(.vertical, 4).padding(.horizontal, 2)
-            .frame(maxWidth: 64, minHeight: 66)
+            .frame(maxWidth: 64, minHeight: 66, maxHeight: .infinity)
             .background(RoundedRectangle(cornerRadius: 8).fill(focused ? Design.actionColor.opacity(0.25) : Color.secondary.opacity(0.08)))
             .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(focused ? Design.actionColor : .clear, lineWidth: 1))
         }

@@ -158,6 +158,8 @@ final class CompanionStore {
         reconcileOverclaimedDigsIfNeeded()
         giveStartingWishingPiecesIfNeeded()
         giveWearerEggsIfNeeded()
+        // Before the first update moves the save's last day to today: a previous version that ran before Christmas counts.
+        noteAdventVisit()
         recoverFromACrashedDungeonStep()
         // A save left waiting at the boss's throws, from before they were automatic, throws them now.
         throwAutomatically()
@@ -2117,6 +2119,7 @@ final class CompanionStore {
         if displayState != nextDisplayState { displayState = nextDisplayState }
         announceBirthdayGiftIfNeeded()
         announceEventEggsIfNeeded()
+        noteAdventVisit()
         saveUsage()
         autoSnapshotIfNeeded()
     }
@@ -3840,6 +3843,94 @@ final class CompanionStore {
         save()
         AppLog.write("event egg claimed: \(egg.key(year: pending.year))")
         return true
+    }
+
+    // MARK: The Advent calendar (issue #225)
+
+    /// This season's calendar, a fresh one when the last season is over; nil outside December 1 to January 15.
+    var adventProgress: AdventProgress? {
+        guard let year = AdventCalendar.season(of: clock(), calendar: LocalUsageReader.gregorianCalendar()) else { return nil }
+        if let progress = state.advent, progress.year == year { return progress }
+        return AdventProgress(year: year)
+    }
+
+    /// The boxes the player may open now, opened or not.
+    var adventOpenable: ClosedRange<Int>? {
+        guard let progress = adventProgress else { return nil }
+        let calendar = LocalUsageReader.gregorianCalendar()
+        let came = progress.cameBeforeChristmas || AdventCalendar.isBeforeChristmas(clock(), calendar: calendar)
+        return AdventCalendar.openable(at: clock(), cameBeforeChristmas: came, calendar: calendar)
+    }
+
+    /// Today's box, from December 1 to 24; nil the other days.
+    var adventToday: Int? {
+        let parts = LocalUsageReader.gregorianCalendar().dateComponents([.month, .day], from: clock())
+        guard parts.month == 12, let day = parts.day, day <= AdventCalendar.boxes else { return nil }
+        return day
+    }
+
+    /// The boxes waiting to be opened, first box first.
+    var adventWaiting: [Int] {
+        guard let progress = adventProgress, let open = adventOpenable else { return [] }
+        return open.filter { !progress.opened.contains($0) }
+    }
+
+    /// Notes that the app ran before Christmas, from December 1 to 24: the boxes then wait until January 15. The save's
+    /// last day counts too, for a player whose previous version ran then.
+    private func noteAdventVisit() {
+        let calendar = LocalUsageReader.gregorianCalendar()
+        guard var progress = adventProgress, !progress.cameBeforeChristmas else { return }
+        guard AdventCalendar.isBeforeChristmas(clock(), calendar: calendar)
+                || AdventCalendar.isBeforeChristmas(day: state.lastDate, year: progress.year) else { return }
+        progress.cameBeforeChristmas = true
+        state.advent = progress
+        save()
+    }
+
+    /// Opens a box: its gifts go to the Bag, once. A Costume Egg becomes an Uncommon Egg when every costume is
+    /// collected; the Christmas Egg counts as this year's (`EventEgg.key`). Returns what was given, nil when the box
+    /// cannot be opened.
+    @discardableResult
+    func openAdventBox(_ day: Int) -> [AdventCalendar.Gift]? {
+        noteAdventVisit()
+        guard var progress = adventProgress, adventOpenable?.contains(day) == true, !progress.opened.contains(day) else {
+            return nil
+        }
+        var given: [AdventCalendar.Gift] = []
+        for gift in AdventCalendar.gifts(day) {
+            switch gift {
+            case .item(let kind, let count):
+                state.inventory[kind.rawValue, default: 0] += count
+                given.append(gift)
+            case .costumeEgg:
+                if let lot = costumeEggLot(month: 12) {
+                    state.costumeEggs.append(CostumeEgg(month: lot))
+                    given.append(gift)
+                } else {
+                    state.inventory[ItemKind.uncommonEgg.rawValue, default: 0] += 1
+                    progress.costumeEggSwapped.insert(day)
+                    given.append(.item(.uncommonEgg, 1))
+                }
+            case .christmasEgg:
+                state.inventory[EventEgg.christmas.item.rawValue, default: 0] += 1
+                state.claimedEventEggs.insert(EventEgg.christmas.key(year: progress.year))
+                given.append(gift)
+            }
+        }
+        progress.opened.insert(day)
+        state.advent = progress
+        save()
+        AppLog.write("advent: box \(day) of \(progress.year) opened")
+        return given
+    }
+
+    /// What an opened box gave: its gifts, the Costume Egg swapped when it was.
+    func adventGifts(_ day: Int) -> [AdventCalendar.Gift] {
+        let swapped = adventProgress?.costumeEggSwapped.contains(day) == true
+        return AdventCalendar.gifts(day).map { gift in
+            if case .costumeEgg = gift, swapped { return .item(.uncommonEgg, 1) }
+            return gift
+        }
     }
 
     func canUseEventEgg(_ egg: EventEgg, onReturn: Bool = false) -> Bool {

@@ -41,6 +41,10 @@ final class DungeonTeamChoiceTests: XCTestCase {
         XCTAssertEqual(odds.reach, DungeonTeamBuilder.reachOdds(team: team, dungeon: dungeon, runs: 6), accuracy: 1e-9)
         XCTAssertLessThanOrEqual(odds.win, odds.reach)
         XCTAssertEqual(odds.win, DungeonTeamBuilder.winOdds(team: team, dungeon: dungeon, runs: 6), accuracy: 1e-9)
+        // Issue #206: each run won keeps its boss, for the odds of catching it.
+        XCTAssertEqual(odds.runs, 6)
+        XCTAssertEqual(odds.wonRuns.count, Int((odds.win * 6).rounded()))
+        XCTAssertTrue(odds.wonRuns.allSatisfy { dungeon.bosses.contains($0.boss.speciesID) })
         let weak = try [10, 13, 129, 16].map { try member($0) }
         XCTAssertLessThan(DungeonTeamBuilder.odds(team: weak, dungeon: dungeon, runs: 6).win, odds.win,
                           "a Caterpie, a Weedle, a Magikarp and a Pidgey win less")

@@ -10,7 +10,12 @@ enum EventEgg: String, CaseIterable, Codable, Sendable {
 
     /// Days after the event's last one an egg still waits. A season's egg waits the whole season, then the next
     /// season's takes over.
-    var claimDays: Int { isSeason ? 0 : 14 }
+    var claimDays: Int {
+        if isSeason { return 0 }
+        // The Christmas Egg is the Advent calendar's box 24: it waits with the boxes, until January 15.
+        if self == .christmas { return 22 }
+        return 14
+    }
 
     var isSeason: Bool { seasonForm != nil }
 
@@ -34,7 +39,8 @@ enum EventEgg: String, CaseIterable, Codable, Sendable {
             let sunday = Self.easterSunday(year)
             return span(day(year, sunday.month, sunday.day).flatMap { calendar.date(byAdding: .day, value: -2, to: $0) }, days: 4)
         case .halloween: return span(day(year, 10, 25), days: 7)         // October 25 to 31
-        case .christmas: return span(day(year, 12, 20), days: 7)         // December 20 to 26
+        // The Advent calendar's box 24 (2026-12-01); it came on its own from December 20 to 26 before.
+        case .christmas: return span(day(year, 12, 24), days: 1)
         case .companion:
             guard let firstCatch else { return nil }
             let parts = calendar.dateComponents([.year, .month, .day], from: firstCatch)
@@ -67,7 +73,8 @@ enum EventEgg: String, CaseIterable, Codable, Sendable {
     static func claimable(now: Date, claimed: Set<String>, firstCatch: Date?, calendar: Calendar) -> [(egg: EventEgg, year: Int)] {
         let year = calendar.component(.year, from: now)
         var out: [(egg: EventEgg, year: Int, start: Date)] = []
-        for egg in allCases {
+        // The Christmas Egg comes in the Advent calendar's box 24 only (`AdventCalendar`).
+        for egg in allCases where egg != .christmas {
             // A December event still waits in January; the New Year's starts in December.
             for y in [year - 1, year, year + 1] where !claimed.contains(egg.key(year: y)) {
                 guard let days = egg.days(in: y, firstCatch: firstCatch, calendar: calendar),

@@ -119,6 +119,8 @@ final class PopoverNavigation {
     var showingIdeas = false { didSet { if showingIdeas { dexDetailCollectionID = nil } } }
     /// The events' calendar (`EventCalendarScreen`) too.
     var showingCalendar = false { didSet { if showingCalendar { dexDetailCollectionID = nil } } }
+    /// The Advent calendar (`AdventCalendarScreen`).
+    var showingAdvent = false { didSet { if showingAdvent { dexDetailCollectionID = nil } } }
     /// Prof. Oak's details page (`OakAdviceScreen`) too.
     var showingOakDetails = false { didSet { if showingOakDetails { dexDetailCollectionID = nil } } }
     /// The team screen of a dungeon (`DungeonTeamScreen`), over the popover.
@@ -223,6 +225,7 @@ final class PopoverNavigation {
         showingChangelog = false
         showingIdeas = false
         showingCalendar = false
+        showingAdvent = false
         showingOakDetails = false
         dungeonTeam = nil
         dungeonDetail = nil
@@ -320,8 +323,16 @@ struct PopoverView: View {
                 }
             } else if nav.showingIdeas {
                 IdeasScreen(l: l) { nav.showingIdeas = false }
+            } else if nav.showingAdvent {
+                AdventCalendarScreen(store: companion, onBag: {
+                    nav.showingAdvent = false
+                    nav.tab = .bag
+                }) { nav.showingAdvent = false }
             } else if nav.showingCalendar {
-                EventCalendarScreen(store: companion) { nav.showingCalendar = false }
+                EventCalendarScreen(store: companion, onAdvent: {
+                    nav.showingCalendar = false
+                    nav.showingAdvent = true
+                }) { nav.showingCalendar = false }
             } else if nav.showingOakDetails {
                 OakAdviceScreen(store: companion) { nav.showingOakDetails = false }
             } else if let battle = nav.replayBattle {
@@ -501,6 +512,8 @@ struct PopoverView: View {
         .clipShape(RoundedRectangle(cornerRadius: 8))
     }
 
+    private var adventBanner: some View { AdventBanner(store: companion) { nav.showingAdvent = true } }
+
     /// What the Explorer Kit dug up, until the Bag is opened or the page closed. A Legendary Egg is the jackpot, in its
     /// own color and title.
     @ViewBuilder
@@ -583,7 +596,7 @@ struct PopoverView: View {
 
     /// One of the news above the tabs.
     private enum NewsPage: Hashable {
-        case treasure, update, birthday, eventEgg(EventEgg), eventEggTaken, changelog
+        case treasure, update, birthday, advent, eventEgg(EventEgg), eventEggTaken, changelog
     }
 
     /// The news waiting, the eggs to take first: every event egg waiting has its page (autumn and Halloween together;
@@ -594,6 +607,7 @@ struct PopoverView: View {
         if !companion.unseenTreasures.isEmpty { pages.append(.treasure) }
         if updater.isUpdating || updater.updateError != nil
             || (updater.available != nil && store.updateNotificationsEnabled) { pages.append(.update) }
+        if !companion.adventWaiting.isEmpty { pages.append(.advent) }
         pages += companion.eventEggs.map { .eventEgg($0.egg) }
         if eventEggTaken != nil { pages.append(.eventEggTaken) }
         if companion.birthdayGift != nil || birthdayGiftOpened { pages.append(.birthday) }
@@ -637,6 +651,7 @@ struct PopoverView: View {
         case .treasure: treasureBanner
         case .update: updateBanner
         case .birthday: birthdayBanner
+        case .advent: adventBanner
         case .eventEgg(let egg):
             if let pending = companion.eventEggs.first(where: { $0.egg == egg }) { eventEggBanner(pending) }
         case .eventEggTaken: eventEggTakenBanner

@@ -6,6 +6,8 @@ import SwiftUI
 @MainActor
 struct EventCalendarScreen: View {
     let store: CompanionStore
+    /// Opens the Advent calendar, its row on top from December 1 to January 15.
+    var onAdvent: (() -> Void)?
     let onBack: () -> Void
 
     var body: some View {
@@ -24,6 +26,7 @@ struct EventCalendarScreen: View {
             }
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
+                    if store.adventProgress != nil, let onAdvent { adventRow(l, onAdvent) }
                     if !calendar.now.isEmpty { section(l.calendarNow, calendar.now, l) }
                     if !calendar.upcoming.isEmpty { section(l.calendarUpcoming, calendar.upcoming, l) }
                     if !calendar.taken.isEmpty { section(l.calendarTaken(year), calendar.taken, l) }
@@ -65,13 +68,42 @@ struct EventCalendarScreen: View {
         .designSurface(cornerRadius: Design.cornerRadius)
     }
 
+    /// The Advent calendar, on top while it is on: its boxes waiting, a click away.
+    private func adventRow(_ l: L, _ open: @escaping () -> Void) -> some View {
+        let waiting = store.adventWaiting
+        let today = store.adventToday.flatMap { waiting.contains($0) ? $0 : nil }
+        return Button(action: open) {
+            HStack(spacing: 8) {
+                Image(systemName: "gift.fill").font(.system(size: 15)).foregroundStyle(.white)
+                    .frame(width: 30, height: 30)
+                    .background(AdventDoor.festive, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(l.adventTitle).font(.callout.weight(.semibold))
+                    if !waiting.isEmpty {
+                        Text(l.adventBannerBody(today: today, late: waiting.count - (today == nil ? 0 : 1),
+                                                afterChristmas: store.adventToday == nil))
+                            .font(.caption2).foregroundStyle(.secondary)
+                    }
+                }
+                Spacer(minLength: 4)
+                Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+            }
+            .padding(8)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .designSurface(cornerRadius: Design.cornerRadius)
+    }
+
     private func title(_ item: CompanionStore.CalendarItem, _ l: L) -> String {
         if case .event(let egg) = item.source { return l.eventEggName(egg) }
         return l.calendarBirthday
     }
 
     private func contents(_ item: CompanionStore.CalendarItem, _ l: L) -> String {
-        if case .event(let egg) = item.source { return l.eventEggContents(egg) }
+        if case .event(let egg) = item.source {
+            return egg == .christmas ? l.adventChristmasContents(l.eventEggContents(egg)) : l.eventEggContents(egg)
+        }
         return l.calendarBirthdayContents
     }
 
