@@ -135,8 +135,10 @@ struct Expedition: Codable, Sendable, Equatable {
     /// The Rare Candies of the whole expedition, drawn at the entry around its tier's average (Q22) and handed out by
     /// its chests, the rest by its boss.
     var candiesLeft: Int
+    /// The berries available to a battle from the Bag, seeded live before each step (`seedBagConsumables`): the Bag's
+    /// first, then the floors' finds (`usableBerries`). Empty between steps; no longer a departure snapshot.
     var berries: [BattleBerry: Int]
-    /// Revives and Max Revives taken along from the Bag.
+    /// The Revives and Max Revives available from the Bag, seeded live before each step, Bag's first then finds.
     var revives: [String: Int]
     var risky = false
     var log: [ExpeditionLogEntry] = []
@@ -147,6 +149,10 @@ struct Expedition: Codable, Sendable, Equatable {
     /// True: the player kept the Master Ball out of this expedition at the departure; the automatic throws never take
     /// it, even at a legendary boss. Nil from an expedition saved before the throws were automatic.
     var keepsMasterBall: Bool?
+    /// True: berries and Revives are read live from the Bag as the dungeon advances, not taken along at the departure
+    /// (the owner, 2026-12-02). Nil from an expedition set off before this: the store returns its old snapshot to the
+    /// Bag once, then switches it to the live model (`CompanionStore.seedBagConsumables`).
+    var livesFromBag: Bool?
     /// What catching the boss gives (the owner, 2026-11-04), settled at the departure (`CompanionStore.bossReward`).
     enum BossReward: String, Codable, Sendable {
         /// Its own egg: a boss not caught yet, or a legendary whose egg was never won (it comes shiny when the player
@@ -188,7 +194,9 @@ struct Expedition: Codable, Sendable, Equatable {
 
 /// What the floors gave is used on the way when needed (the owner, 2026-12-01: "les loots trouvés pendant le donjon
 /// soient utilisées pendant le donjon au besoin", an Ultra Ball found on the way to Mewtwo kept for the end): the
-/// berries and Revives taken along go first, then those found; what is left of the loot still goes to the Bag at the end.
+/// Bag's berries and Revives (seeded live before each step) go first, then those found; what is left of the loot still
+/// goes to the Bag at the end. The pick is by quality first (the store chooses the ball kind, the engine the berry),
+/// the Bag-before-finds order settling only which source a kind is spent from.
 extension Expedition {
     /// How many of this item the floors gave and the expedition has not used.
     func found(_ kind: ItemKind) -> Int { max(0, loot.items[kind.rawValue] ?? 0) }

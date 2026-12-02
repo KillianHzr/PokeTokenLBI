@@ -1180,26 +1180,26 @@ extension L {
         t("기술 캡슐", "Technical Capsule", "わざカプセル", "Cápsula Técnica", "Capsule Technique", "Cápsula Técnica", "Technikkapsel",
           "Техническая капсула")
     }
-    /// A defeat before any loot: nothing found, what was taken along is back.
-    /// No loot before the fall, or before leaving.
+    /// A defeat or a departure before any loot: nothing found. Berries and Revives are the Bag's, read live, so there
+    /// is no stock to hand back.
     func dungeonNothingFound(left: Bool) -> String {
         left
-            ? t("나오기 전에 얻은 물건이 없어요. 쓰지 않은 가져간 물건은 가방으로 돌아왔어요.",
-                "Nothing found before leaving. What the team took along and didn't use is back in the Bag.",
-                "出る前に見つけたものはありません。使わなかった持ち物はバッグにもどりました。",
-                "No encontró nada antes de salir. Lo que el equipo llevó y no usó vuelve a la Bolsa.",
-                "Rien trouvé avant de sortir. Ce que l'équipe avait emporté sans l'utiliser est revenu au Sac.",
-                "Nada encontrado antes de sair. O que a equipe levou e não usou voltou para a Mochila.",
-                "Vor dem Verlassen nichts gefunden. Was das Team mitnahm und nicht nutzte, ist wieder im Beutel.",
-                "До выхода ничего не найдено. Что команда взяла и не использовала, вернулось в сумку.")
-            : t("쓰러지기 전에 얻은 물건이 없어요. 쓰지 않은 가져간 물건은 가방으로 돌아왔어요.",
-                "Nothing found before the fall. What the team took along and didn't use is back in the Bag.",
-                "たおれる前に見つけたものはありません。使わなかった持ち物はバッグにもどりました。",
-                "No encontró nada antes de caer. Lo que el equipo llevó y no usó vuelve a la Bolsa.",
-                "Rien trouvé avant la chute. Ce que l'équipe avait emporté sans l'utiliser est revenu au Sac.",
-                "Nada encontrado antes da queda. O que a equipe levou e não usou voltou para a Mochila.",
-                "Vor dem Sturz nichts gefunden. Was das Team mitnahm und nicht nutzte, ist wieder im Beutel.",
-                "До поражения ничего не найдено. Что команда взяла и не использовала, вернулось в сумку.")
+            ? t("나오기 전에 얻은 물건이 없어요.",
+                "Nothing found before leaving.",
+                "出る前に見つけたものはありません。",
+                "No encontró nada antes de salir.",
+                "Rien trouvé avant de sortir.",
+                "Nada encontrado antes de sair.",
+                "Vor dem Verlassen nichts gefunden.",
+                "До выхода ничего не найдено.")
+            : t("쓰러지기 전에 얻은 물건이 없어요.",
+                "Nothing found before the fall.",
+                "たおれる前に見つけたものはありません。",
+                "No encontró nada antes de caer.",
+                "Rien trouvé avant la chute.",
+                "Nada encontrado antes da queda.",
+                "Vor dem Sturz nichts gefunden.",
+                "До поражения ничего не найдено.")
     }
     /// A defeat's loot, kept: above its rows.
     var dungeonLootKept: String {
