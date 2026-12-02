@@ -67,6 +67,15 @@ enum Changelog {
 
     static let days: [ChangelogDay] = [
         ChangelogDay(date: "2026-12-02", entries: [
+            .fixed("2026-12-02-armored-mewtwo-kept", { $0.t(
+                "앱을 다시 켜도 아머드 뮤츠가 갑옷을 그대로 입고 있어요. 예전에는 매번 다시 골라야 했어요.",
+                "A Mewtwo keeps its armor after the app restarts: it had to be put on again each time.",
+                "アプリを再起動しても、ミュウツーはアーマードのすがたのままです。これまでは毎回選び直す必要がありました。",
+                "Mewtwo conserva su armadura al reiniciar la app: había que volver a ponérsela cada vez.",
+                "Mewtwo garde son armure après une relance de l'app : il fallait la remettre à chaque fois.",
+                "Mewtwo mantém a armadura ao reiniciar o app: era preciso colocá-la de novo a cada vez.",
+                "Mewtu behält seine Rüstung nach einem Neustart der App: Man musste sie jedes Mal neu anlegen.",
+                "Мьюту остаётся в броне после перезапуска приложения: раньше её приходилось надевать каждый раз заново.") }),
             .fixed("2026-12-02-shiny-factor") { l in
                 let factor = l.gigantamaxFactorName
                 return l.t("색이 다른 포켓몬은 색이 다른 진화형이 아직 없다면 이제 거다이맥스 때문에 진화를 멈추지 않아요.",

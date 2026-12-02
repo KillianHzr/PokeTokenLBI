@@ -268,7 +268,7 @@ enum SaveTransfer {
             ambush.count = min(max(1, ambush.count), 3)
             return ambush
         }
-        let battleForms = Set(BattleForms.all.map(\.form.rawValue))
+        let battleForms = Set((BattleForms.all + BattleForms.extras).map(\.form.rawValue))
         p.battleFormChoice = p.battleFormChoice.filter { battleForms.contains($0.value) }
         // An expedition already over waits for nothing that would close it, and a boss the app does not know would give an
         // egg that never opens: neither travels (it locked the dungeons, or the Pokémon raised).

@@ -895,6 +895,13 @@ read_when:
   Pokémon's stop lost at a relaunch (its line reloaded with every stage), and the badge of one sent off, read from the
   stage reached as if it were final (`GigantamaxFactorTests`, `CostumeTests.testARelaunchKeepsTheStopOfACostumedPokemon`).
 
+- **A list that checks a save must hold every value the app can write.** The save's check of the battle forms chosen
+  (`SaveTransfer.sanitized`, at each launch) read `BattleForms.all`, which leaves out Giovanni's armor (`extras`): the
+  armored Mewtwo's choice was dropped at each launch. **Why it was missed:** the armor's tests never reload a save, and
+  the check's test held no form outside the catalog. It now reads `all + extras`
+  (`SaveTransferTests`, the `e150` choice). Sweep: every other use of `BattleForms.all` is a count, a medal or a draw,
+  which leave the armor out on purpose.
+
 ## 외부 로그·사용량 소스
 
 - **토큰 파일 파서는 외부 도구의 실제 직렬화 구조체(중첩 객체)를 반영해야 한다.** `jetski-standalone-oauth-token`
