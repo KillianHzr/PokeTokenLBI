@@ -158,6 +158,7 @@ final class CompanionStore {
         reconcileOverclaimedDigsIfNeeded()
         giveStartingWishingPiecesIfNeeded()
         giveWearerEggsIfNeeded()
+        giveFactorCostumeEggsIfNeeded()
         // Before the first update moves the save's last day to today: a previous version that ran before Christmas counts.
         noteAdventVisit()
         recoverFromACrashedDungeonStep()
@@ -243,6 +244,27 @@ final class CompanionStore {
             state.wearerEggs.append(WearerEgg(formKey: form.key))
             changeBag(.wishingPiece, by: BattleForms.daily.contains(form) ? 1 : BattleForms.weekly.contains(form) ? 3 : 0)
             AppLog.write("wearer egg: given for \(form.key)")
+        }
+    }
+
+    private func giveFactorCostumeEggsIfNeeded() {
+        guard !state.factorCostumeEggsGiven else { return }
+        state.factorCostumeEggsGiven = true
+        // Eggs earned before 2026-11-18 were saved with a content they no longer give.
+        state.costumeEggs = state.costumeEggs.map { CostumeEgg(month: $0.month, id: $0.id) }
+        let owned = graduatedSpeciesIDs
+        var taken = costumesTaken()
+        var stops = state.dex.filter { !$0.isReleased && $0.rolledGigantamaxFactor }.map { ($0.costume, $0.finalID, $0.form) }
+        if let mon = state.active, mon.rolledGigantamaxFactor, let stop = mon.plannedPathIDs.last {
+            stops.append((mon.costume, stop, mon.form))
+        }
+        for (costume, speciesID, form) in stops {
+            guard let entry = costume.flatMap({ CostumeCatalog.entry(code: $0, speciesID: speciesID, form: form) }),
+                  let missed = Self.ownedFamily(of: entry, owned: owned).first(where: { !taken.contains($0.key) }) else { continue }
+            taken.insert(missed.key)
+            state.costumeEggs.insert(CostumeEgg(id: UUID().uuidString, code: entry.code, speciesID: entry.speciesID,
+                                                form: entry.form, month: entry.month), at: 0)
+            AppLog.write("costume egg: \(entry.key) given for \(missed.key)")
         }
     }
 
@@ -2242,6 +2264,12 @@ final class CompanionStore {
         }
     }
 
+    private func areShinyEvolutionsCollected(of speciesID: Int, form: PokemonForm?) -> Bool {
+        let held = graduatedShinySpeciesForms
+        return Self.lineAhead([speciesID], from: speciesID, form: form).dropFirst()
+            .allSatisfy { held.contains(DexSpeciesKey(speciesID: $0, form: form)) }
+    }
+
     /// 분기 노드의 모든 최종체가 이미 수집되었는지 여부. (단일 진화 종인 경우 해당 종 자체의 수집 여부)
     func isBranchNodeCollected(_ node: EvoNode, baseID: Int, form: PokemonForm?) -> Bool {
         Self.openFinals(node, form: form).allSatisfy { isEvolutionCollected(speciesID: $0, baseID: baseID, form: form) }
@@ -3688,12 +3716,21 @@ final class CompanionStore {
         }
     }
 
-    /// What an opened Costume Egg holds: one of its candidates, at random. Nil when none.
-    func drawCostumeEgg(month: Int) -> CostumeEgg? {
-        let pool = costumeEggCandidates(month: month)
+    func costumeEggDraws(_ egg: CostumeEgg) -> [CostumeEntry] {
+        let taken = costumesTakenOrIncubating
+        if let filled = egg.entry,
+           Self.ownedFamily(of: filled, owned: graduatedSpeciesIDs).contains(where: { !taken.contains($0.key) }) {
+            return [filled]
+        }
+        return costumeEggCandidates(month: egg.month)
+    }
+
+    /// What an opened Costume Egg holds: one of its draws, at random. Nil when none.
+    func drawCostumeEgg(_ egg: CostumeEgg) -> CostumeEgg? {
+        let pool = costumeEggDraws(egg)
         guard !pool.isEmpty else { return nil }
         let pick = pool[Int(rng.next() % UInt64(pool.count))]
-        return CostumeEgg(id: UUID().uuidString, code: pick.code, speciesID: pick.speciesID, form: pick.form, month: month)
+        return CostumeEgg(id: UUID().uuidString, code: pick.code, speciesID: pick.speciesID, form: pick.form, month: egg.month)
     }
 
     /// The Bag's Costume Eggs, one stack a season (the owner, 2026-11-18: "comme les autres œufs similaires"): they
@@ -3731,7 +3768,7 @@ final class CompanionStore {
     @discardableResult
     func useCostumeEgg(_ id: String) -> Bool {
         guard canUseCostumeEgg(id), let egg = state.costumeEggs.first(where: { $0.id == id }),
-              var content = drawCostumeEgg(month: egg.month) else { return false }
+              var content = drawCostumeEgg(egg) else { return false }
         content.id = egg.id
         state.costumeEggs.removeAll { $0.id == id }
         replaceActiveWithEgg(price: 0, tier: nil, type: nil)
@@ -4610,7 +4647,7 @@ final class CompanionStore {
         // The roll is still drawn where no Ditto may hide, so the rolls after it stay the same.
         if dittoDisguiseRollingEnabled,
            Self.dittoDisguiseHit(rarity: line.rarity, totalForms: line.totalForms, roll: rng.next()),
-           draw.letsDittoHide(baseID: line.baseID, egg: egg, fromFossilEgg: fromFossilEgg), costumeEgg == nil {
+           draw.letsDittoHide(baseID: line.baseID, egg: egg, fromFossilEgg: fromFossilEgg), costumeEgg == nil, wearerEgg == nil {
             dittoDisguise = line.baseID
         }
         var evolutionPlan = makeEvolutionPlan(from: line.tree, baseID: line.baseID, form: pendingForm)
@@ -4632,8 +4669,9 @@ final class CompanionStore {
         }
         var rolledFactor = wearerEgg?.hasGigantamaxFactor == true
         if wearerEgg != nil { evolutionPlan = [firstID] }
-        if wearerEgg == nil, let stop = GigantamaxFactor.stopIndex(in: evolutionPlan, form: form), let final = evolutionPlan.last,
+        if wearerEgg == nil, costumeEgg == nil, dittoDisguise == nil, let stop = GigantamaxFactor.stopIndex(in: evolutionPlan, form: form), let final = evolutionPlan.last,
            isEvolutionCollected(speciesID: final, baseID: line.baseID, form: form),
+           !isShiny || areShinyEvolutionsCollected(of: evolutionPlan[stop], form: form),
            GigantamaxFactor.rolls(roll: rng.next(), hasWearer: BattleForms.forms(speciesID: evolutionPlan[stop]).contains { $0.kind == .gigantamax && hasWearer($0) }) {
             rolledFactor = true
             evolutionPlan = Array(evolutionPlan.prefix(through: stop))
@@ -4691,12 +4729,12 @@ final class CompanionStore {
     /// The line a costumed Pokémon grows on (the owner, 2026-11-13): from the first stage wearing its costume, only the
     /// evolutions that wear it too (`CostumeCatalog.children`); its line's base, rarity and names stay the line's. Nil
     /// when the line has no such stage.
-    /// `owned`: the species graduated, the only ones it may grow into (the owner, 2026-11-18); nil keeps every stage
-    /// wearing the costume (a line reloaded for a Pokémon already raised).
+    /// `owned`: the species graduated, the only ones it may grow into (the owner, 2026-11-18); those planned at its
+    /// hatch for a line reloaded.
     /// `taken`: the costumes collected; it grows only toward one still missing (the owner, 2026-11-19: an egg's Eevee
     /// drawn for a missing Vaporeon grew into Sylveon, whose costume was held). A stage whose costume and later ones
     /// are all held is left out; none left, it graduates as it hatched.
-    static func costumeLine(_ line: EvoLine, start: Int, code: String, form: PokemonForm?, owned: Set<Int>? = nil,
+    static func costumeLine(_ line: EvoLine, start: Int, code: String, form: PokemonForm?, owned: Set<Int>,
                             taken: Set<String> = []) -> EvoLine? {
         guard let node = line.tree.node(withID: start) else { return nil }
         func missing(_ id: Int) -> Bool {
@@ -4704,7 +4742,7 @@ final class CompanionStore {
         }
         func prune(_ node: EvoNode) -> EvoNode {
             let worn = CostumeCatalog.entry(code: code, speciesID: node.speciesID, form: form)
-                .map { Set(CostumeCatalog.children(of: $0).map(\.speciesID).filter { owned?.contains($0) ?? true }) } ?? []
+                .map { Set(CostumeCatalog.children(of: $0).map(\.speciesID).filter { owned.contains($0) }) } ?? []
             let children = node.children.filter { worn.contains($0.speciesID) }.map(prune)
                 .filter { missing($0.speciesID) || !$0.children.isEmpty }
             return EvoNode(speciesID: node.speciesID, children: children)
@@ -4779,9 +4817,10 @@ final class CompanionStore {
             // 같은 개체가 아직 활성인 경우에만 최신 상태를 정규화한다.
             guard activeGeneration == generation,
                   let latest = state.active, latest.baseID == a.baseID, currentLine == nil else { return }
-            // A costumed Pokémon grows on its costume's stages only, from the first one it hatched as.
+            // A costumed Pokémon grows on the stages planned at its hatch only, from the first one it hatched as.
             let line = latest.costume.flatMap { code in
-                Self.costumeLine(fetched, start: latest.pathIDs.first ?? latest.currentID, code: code, form: latest.form)
+                Self.costumeLine(fetched, start: latest.pathIDs.first ?? latest.currentID, code: code, form: latest.form,
+                                 owned: Set(latest.plannedPathIDs))
             } ?? (PokemonEvolutionData.hatchStage(baseID: latest.baseID, form: latest.form)
                     ?? latest.pathIDs.first.flatMap { $0 == latest.baseID ? nil : $0 })
                 .flatMap { fetched.tree.node(withID: $0) }

@@ -66,6 +66,70 @@ enum Changelog {
     }
 
     static let days: [ChangelogDay] = [
+        ChangelogDay(date: "2026-12-02", entries: [
+            .fixed("2026-12-02-armored-mewtwo-kept", { $0.t(
+                "앱을 다시 켜도 아머드 뮤츠가 갑옷을 그대로 입고 있어요. 예전에는 매번 다시 골라야 했어요.",
+                "A Mewtwo keeps its armor after the app restarts: it had to be put on again each time.",
+                "アプリを再起動しても、ミュウツーはアーマードのすがたのままです。これまでは毎回選び直す必要がありました。",
+                "Mewtwo conserva su armadura al reiniciar la app: había que volver a ponérsela cada vez.",
+                "Mewtwo garde son armure après une relance de l'app : il fallait la remettre à chaque fois.",
+                "Mewtwo mantém a armadura ao reiniciar o app: era preciso colocá-la de novo a cada vez.",
+                "Mewtu behält seine Rüstung nach einem Neustart der App: Man musste sie jedes Mal neu anlegen.",
+                "Мьюту остаётся в броне после перезапуска приложения: раньше её приходилось надевать каждый раз заново.") }),
+            .fixed("2026-12-02-shiny-factor") { l in
+                let factor = l.gigantamaxFactorName
+                return l.t("색이 다른 포켓몬은 색이 다른 진화형이 아직 없다면 이제 거다이맥스 때문에 진화를 멈추지 않아요.",
+                           "A shiny Pokémon no longer gets the \(factor) by chance while you lack one of its shiny evolutions.",
+                           "色違いのポケモンは、色違いの進化形をまだ持っていなければ、キョダイマックスのせいで進化が止まることがなくなりました。",
+                           "Un Pokémon variocolor ya no recibe por azar el \(factor) mientras te falte una de sus evoluciones variocolor.",
+                           "Un Pokémon chromatique ne reçoit plus au hasard le \(factor) tant qu'une de ses évolutions chromatiques te manque.",
+                           "Um Pokémon shiny não recebe mais por acaso o \(factor) enquanto faltar a você uma de suas evoluções shiny.",
+                           "Ein schillerndes Pokémon bekommt den \(factor) nicht mehr durch Zufall, solange dir eine seiner schillernden Entwicklungen fehlt.",
+                           "Шайни-покемон больше не получает случайно \(factor), пока у тебя нет одной из его шайни-эволюций.")
+            },
+            .fixed("2026-12-02-wearer-egg-ditto") { l in
+                let egg = l.wearerEggName
+                return l.t("\(egg)에서 나오는 포켓몬이나 거다이맥스할 수 있는 피카츄, 나옹이 이제 변신한 메타몽이 아니에요.",
+                           "A Ditto no longer hides in a \(egg), nor in a Pikachu or Meowth that rolled the Gigantamax Factor.",
+                           "「\(egg)」から生まれるポケモンや、キョダイマックスできるピカチュウとニャースに、メタモンがまぎれることはなくなりました。",
+                           "Un Ditto ya no se esconde en un \(egg), ni en un Pikachu o un Meowth con el Factor Gigamax.",
+                           "Un Métamorph ne se cache plus dans un \(egg), ni dans un Pikachu ou un Miaouss à Facteur Gigamax.",
+                           "Um Ditto não se esconde mais em um \(egg), nem em um Pikachu ou Meowth com o Fator Gigantamax.",
+                           "Ein Ditto versteckt sich nicht mehr in einem \(egg) und auch nicht in einem Pikachu oder Mauzi mit Gigadynamax-Faktor.",
+                           "Дитто больше не прячется ни в предмете \"\(egg)\", ни в Пикачу или Мяуте с фактором гигантамакса.")
+            },
+            .fixed("2026-12-02-costume-relaunch", { $0.t(
+                "앱을 다시 켜도 코스튬 포켓몬은 부화할 때 정해진 대로만 진화해요. 예전에는 거다이맥스할 수 있는 피카츄가 라이츄로 진화하기도 했어요.",
+                "After the app restarts, a costumed Pokémon still evolves only as decided when it hatched: a Pikachu meant to stay Pikachu could become a Raichu.",
+                "アプリを再起動しても、コスチュームのポケモンは孵化のときに決まったとおりにだけ進化します。ピカチュウのままのはずがライチュウに進化することがありました。",
+                "Al reiniciar la app, un Pokémon disfrazado evoluciona solo como se decidió al eclosionar: un Pikachu que debía quedarse así podía convertirse en Raichu.",
+                "Après une relance de l'app, un Pokémon costumé n'évolue que comme prévu à son éclosion : un Pikachu qui devait rester Pikachu pouvait devenir Raichu.",
+                "Ao reiniciar o app, um Pokémon fantasiado evolui só como decidido ao chocar: um Pikachu que devia continuar Pikachu podia virar Raichu.",
+                "Nach einem Neustart der App entwickelt sich ein kostümiertes Pokémon nur so, wie es beim Schlüpfen feststand: Ein Pikachu, das eines bleiben sollte, konnte zu Raichu werden.",
+                "После перезапуска приложения покемон в костюме эволюционирует только так, как решено при вылуплении: Пикачу, который должен был остаться Пикачу, мог стать Райчу.") }),
+            .fixed("2026-12-02-sent-off-factor-badge") { l in
+                let factor = l.gigantamaxFactorName
+                return l.t("포획 기록에서 놓아준 포켓몬의 거다이맥스 배지가 이제 실제로 거다이맥스할 수 있던 포켓몬에만 보여요.",
+                           "In the catch log, a Pokémon sent off shows the \(factor) badge only if it had it.",
+                           "捕獲記録で、逃がしたポケモンのキョダイマックスのバッジは、本当にキョダイマックスできたポケモンにだけ表示されます。",
+                           "En el registro de capturas, un Pokémon liberado muestra la insignia del \(factor) solo si lo tenía.",
+                           "Dans le journal des captures, un Pokémon relâché ne montre le badge du \(factor) que s'il l'avait.",
+                           "No registro de capturas, um Pokémon libertado mostra o emblema do \(factor) só se o tinha.",
+                           "Im Fangprotokoll zeigt ein freigelassenes Pokémon das Abzeichen für den \(factor) nur, wenn es ihn hatte.",
+                           "В журнале поимок значок (\(factor)) у отпущенного покемона виден, только если он у него был.")
+            },
+            .fixed("2026-12-02-costume-egg-factor") { l in
+                let factor = l.gigantamaxFactorName
+                return l.t("코스튬 알에서 나온 포켓몬은 이제 거다이맥스 때문에 진화를 멈추지 않아요. 그 때문에 아직 없는 코스튬을 놓쳤다면, 놓친 코스튬마다 같은 포켓몬이 같은 코스튬을 입고 나오는 코스튬 알을 한 번 받아요. 그 이벤트의 알 중에서 가장 먼저 열려요.",
+                           "A Pokémon from a Costume Egg no longer gets the \(factor) by chance, which kept it from evolving into a costume you lacked. For each costume missed that way, you get once a Costume Egg holding the same Pokémon in the same costume. It opens before its event's other eggs.",
+                           "コスチュームのタマゴから生まれたポケモンは、キョダイマックスのせいで進化が止まることがなくなりました。そのために持っていないコスチュームを逃していたら、逃したコスチュームごとに、同じポケモンが同じコスチュームで生まれるコスチュームのタマゴを一度だけ受け取ります。そのイベントのほかのタマゴより先に開きます。",
+                           "Un Pokémon de un huevo disfrazado ya no recibe por azar el \(factor), que le impedía evolucionar a un disfraz que te faltaba. Por cada disfraz perdido así, recibes una vez un huevo disfrazado con el mismo Pokémon y el mismo disfraz. Se abre antes que los demás huevos de su evento.",
+                           "Un Pokémon d'un Œuf costumé ne reçoit plus au hasard le \(factor), qui l'empêchait d'évoluer vers un costume qui te manquait. Pour chaque costume raté ainsi, tu reçois une fois un Œuf costumé qui contient le même Pokémon dans le même costume. Il s'ouvre avant les autres œufs de son événement.",
+                           "Um Pokémon de um ovo fantasiado não recebe mais por acaso o \(factor), que o impedia de evoluir para uma fantasia que faltava a você. Para cada fantasia perdida assim, você recebe uma vez um ovo fantasiado com o mesmo Pokémon e a mesma fantasia. Ele abre antes dos outros ovos do seu evento.",
+                           "Ein Pokémon aus einem Kostüm-Ei bekommt den \(factor) nicht mehr durch Zufall: Er hielt es davon ab, sich zu einem Kostüm zu entwickeln, das dir fehlte. Für jedes so verpasste Kostüm bekommst du einmal ein Kostüm-Ei mit demselben Pokémon im selben Kostüm. Es öffnet sich vor den anderen Eiern seines Events.",
+                           "Покемон из костюмного яйца больше не получает случайно \(factor), который не давал ему эволюционировать в костюм, которого у тебя нет. За каждый упущенный так костюм ты один раз получишь костюмное яйцо с тем же покемоном в том же костюме. Оно открывается раньше других яиц своего события.")
+            },
+        ]),
         ChangelogDay(date: "2026-12-01", entries: [
             .new("2026-12-01-advent-calendar") { l in
                 let egg = l.itemName(.christmasEgg)
