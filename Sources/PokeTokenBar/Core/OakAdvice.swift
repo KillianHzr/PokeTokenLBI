@@ -529,10 +529,10 @@ extension CompanionStore {
     }
 
     /// The odds that a Costume Egg brings something, its costume left out: what it may draw when opened
-    /// (`costumeEggCandidates`, as `drawCostumeEgg` picks among them) brings no species nor evolution, only a first shiny
+    /// (`costumeEggDraws`, as `drawCostumeEgg` picks among them) brings no species nor evolution, only a first shiny
     /// as often as a hatch shines. 0 while it is locked.
     private func newOdds(_ egg: CostumeEgg, news: HatchNews) -> Double {
-        let drawn = costumeEggCandidates(month: egg.month)
+        let drawn = costumeEggDraws(egg)
         guard !drawn.isEmpty else { return 0 }
         let brings = bringsFirstShiny
         return drawn.reduce(0) { $0 + (brings($1) ? news.shiny : 0) } / Double(drawn.count)
@@ -552,15 +552,15 @@ extension CompanionStore {
     }
 
     private func firstShinyKeys(of egg: CostumeEgg) -> Set<DexSpeciesKey> {
-        Set(costumeEggCandidates(month: egg.month).filter(bringsFirstShiny).map {
+        Set(costumeEggDraws(egg).filter(bringsFirstShiny).map {
             DexSpeciesKey(speciesID: $0.speciesID,
                           form: PokemonForm.resolved(baseID: SpeciesInfo.baseID(of: $0.speciesID), form: $0.form))
         })
     }
 
-    /// What a Costume Egg may hatch: its candidates' first stages, drawn alike (`drawCostumeEgg`).
+    /// What a Costume Egg may hatch: its draws, drawn alike (`drawCostumeEgg`).
     private func hatches(_ egg: CostumeEgg, index: [BaseSpecies]) -> [Hatch] {
-        costumeEggCandidates(month: egg.month).map {
+        costumeEggDraws(egg).map {
             let base = SpeciesInfo.baseID(of: $0.speciesID)
             return Hatch(id: $0.speciesID, form: PokemonForm.resolved(baseID: base, form: $0.form), weight: 1,
                          rarity: index.first { $0.id == base }?.rarity ?? SpeciesInfo.lineRarity(of: base))

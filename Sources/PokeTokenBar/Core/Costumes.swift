@@ -121,7 +121,7 @@ enum PokeMinersForm {
     }
 }
 
-/// A Costume Egg: in the Bag, only its month; what it holds (the first stage of one of the month's costumes) is drawn
+/// A Costume Egg: in the Bag, only its month (or what `giveFactorCostumeEggsIfNeeded` filled it with); what it holds (the first stage of one of the month's costumes) is drawn
 /// when it is opened (`CompanionStore.useCostumeEgg`, the owner 2026-11-18), and kept while it incubates. Shiny or not
 /// is drawn at the hatch, as any egg's.
 struct CostumeEgg: Codable, Sendable, Equatable, Identifiable {

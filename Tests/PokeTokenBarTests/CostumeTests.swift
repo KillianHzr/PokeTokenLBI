@@ -146,7 +146,7 @@ final class CostumeTests: XCTestCase {
         let full = try store { $0.dex = june.map(self.dressed) }
         full.earnCostumeEggs(300_000_000, day: "2026-06-10")
         XCTAssertEqual(full.state.costumeEggs.map(\.month), [5], "June complete: a past event's")
-        XCTAssertNil(full.drawCostumeEgg(month: 6))
+        XCTAssertNil(full.drawCostumeEgg(egg("e", month: 6)))
         // Every lot covered: no egg at all.
         let everything = try store { $0.dex = CostumeCatalog.entries.map(self.dressed) }
         everything.earnCostumeEggs(3_000_000_000, day: "2026-06-10")
@@ -259,8 +259,120 @@ final class CostumeTests: XCTestCase {
                 $0.dex = CostumeCatalog.lot(month: 6).filter { !family.contains($0) }.map(self.dressed)
                     + [self.plain(family.map(\.speciesID))]
             }
-            XCTAssertEqual(s.drawCostumeEgg(month: 6)?.entry, missing, missing.key)
+            XCTAssertEqual(s.drawCostumeEgg(egg("e", month: 6))?.entry, missing, missing.key)
         }
+    }
+
+    func testAFilledEggGivesWhatItHolds() async throws {
+        let filled = CostumeEgg(id: "f", code: "WINTER_2018", speciesID: 25, form: nil, month: 12)
+        let s = try store { $0.factorCostumeEggsGiven = true; $0.costumeEggs = [filled]; $0.dex = [self.plain([172, 25, 26]), self.plain([133, 134])] }
+        XCTAssertGreaterThan(s.costumeEggCandidates(month: 12).count, 1)
+        XCTAssertEqual(s.costumeEggDraws(filled).map(\.key), ["WINTER_2018:25"])
+        XCTAssertTrue(s.useCostumeEgg("f"))
+        XCTAssertEqual(s.state.eggFromCostume?.entry?.key, "WINTER_2018:25")
+        s.setEggUsageForTesting(s.eggHatchThreshold)
+        await s.hatchIfNeeded()
+        XCTAssertEqual(s.state.active?.plannedPathIDs, [25, 26])
+        growToTheEnd(s)
+        XCTAssertTrue(s.ownedCostumeKeys().all.contains("WINTER_2018:26"))
+    }
+
+    func testAFilledEggWithNothingLeftToBringIsDrawnAsAnyOther() throws {
+        let filled = CostumeEgg(id: "f", code: "WINTER_2018", speciesID: 25, form: nil, month: 12)
+        let held = costumes(["WINTER_2018:25", "WINTER_2018:26"])
+        let s = try store { $0.factorCostumeEggsGiven = true; $0.costumeEggs = [filled]; $0.dex = [self.plain([133, 134])] + held.map(self.dressed) }
+        XCTAssertEqual(s.costumeEggDraws(filled), s.costumeEggCandidates(month: 12))
+        XCTAssertFalse(s.costumeEggDraws(filled).contains { $0.key == "WINTER_2018:25" })
+    }
+
+    // MARK: The catch-up (2026-12-02): costumes the Gigantamax Factor kept from a Pokémon of a Costume Egg
+
+    /// A graduated Pokémon the Factor stopped at the last species of `chain`, in this costume.
+    private func stopped(_ chain: [Int], _ code: String) -> DexEntry {
+        var entry = plain(chain)
+        entry.costume = code
+        entry.rolledGigantamaxFactor = true
+        return entry
+    }
+
+    private func filledKeys(_ s: CompanionStore) -> [String] { s.state.costumeEggs.compactMap { $0.entry?.key } }
+
+    func testACostumeTheFactorKeptGivesAFilledEggAndKeepsTheFactor() throws {
+        let s = try store {
+            $0.costumeEggs = [self.egg("e")]
+            $0.dex = [self.plain([172, 25, 26]), self.stopped([25], "HOLIDAY_2023"), self.stopped([172, 25], "WINTER_2018")]
+        }
+        XCTAssertEqual(Set(filledKeys(s)), ["HOLIDAY_2023:25", "WINTER_2018:25"])
+        XCTAssertEqual(s.state.costumeEggs.count, 3)
+        XCTAssertNil(s.state.costumeEggs.last?.entry, "opened after the filled ones, of the same stack")
+        XCTAssertEqual(s.state.costumeEggs.map(\.month), [12, 12, 12])
+        XCTAssertTrue(s.state.dex.suffix(2).allSatisfy(\.hasGigantamaxFactor))
+        XCTAssertTrue(s.state.factorCostumeEggsGiven)
+    }
+
+    func testOneFilledEggPerCostumeKept() throws {
+        let twice = try store { $0.dex = [self.plain([172, 25, 26]), self.stopped([25], "HOLIDAY_2023"), self.stopped([25], "HOLIDAY_2023")] }
+        XCTAssertEqual(filledKeys(twice), ["HOLIDAY_2023:25"])
+        let eevees = try store {
+            $0.dex = [self.plain([133, 135]), self.plain([133, 470]), self.stopped([133], "HOLIDAY_2022"), self.stopped([133], "HOLIDAY_2022")]
+        }
+        XCTAssertEqual(filledKeys(eevees), ["HOLIDAY_2022:133", "HOLIDAY_2022:133"], "Jolteon's and Leafeon's")
+    }
+
+    func testNothingIsGivenWhereTheFactorKeptNoCostume() throws {
+        let got = try store { $0.dex = [self.plain([172, 25, 26]), self.stopped([25], "HOLIDAY_2023")] + self.costumes(["HOLIDAY_2023:26"]).map(self.dressed) }
+        XCTAssertTrue(got.state.costumeEggs.isEmpty, "collected since")
+        let sentOff = try store {
+            var entry = self.stopped([172], "WINTER_2018")
+            entry.releasedAt = self.now
+            $0.dex = [self.plain([172, 25, 26]), entry]
+        }
+        XCTAssertTrue(sentOff.state.costumeEggs.isEmpty, "sent off, not stopped")
+        let whole = try store { $0.dex = [self.plain([172, 25, 26]), self.dressed(CostumeEntry("JAN_2023_NOEVOLVE", 25, month: 1))] }
+        XCTAssertTrue(whole.state.costumeEggs.isEmpty, "a costume that never evolves")
+        let bare = try store { $0.dex = [self.plain([172, 25, 26]), self.stopped([172, 25], "WINTER_2018")].map { var e = $0; e.costume = nil; return e } }
+        XCTAssertTrue(bare.state.costumeEggs.isEmpty, "no costume")
+    }
+
+    func testThePokemonRaisedCountsAndKeepsItsFactor() throws {
+        let s = try store {
+            $0.dex = [self.plain([172, 25, 26])]
+            var mon = MonState(baseID: 172, pathIDs: [172], plannedPathIDs: [172, 25], stageIndex: 0, usedAtStage: 0,
+                               rarity: .common, totalForms: 2)
+            mon.costume = "WINTER_2018"
+            mon.rolledGigantamaxFactor = true
+            $0.active = mon
+        }
+        XCTAssertEqual(filledKeys(s), ["WINTER_2018:25"])
+        XCTAssertTrue(s.currentHasGigantamaxFactor)
+    }
+
+    func testTheFilledEggsAreGivenOnce() throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("costume-once-\(UUID().uuidString).json")
+        addTeardownBlock { try? FileManager.default.removeItem(at: url) }
+        func open() -> CompanionStore {
+            CompanionStore(provider: Lines(), clock: { self.now }, fileURL: url, rng: SeededRNG(seed: 5), difficulty: 0.1)
+        }
+        var st = CompanionState()
+        st.installBaselineSet = true
+        st.dex = [plain([172, 25, 26]), stopped([25], "HOLIDAY_2023")]
+        st.active = MonState(baseID: 16, pathIDs: [16], stageIndex: 0, usedAtStage: 0, rarity: .common, totalForms: 3)
+        try JSONEncoder().encode(st).write(to: url)
+        let first = open()
+        XCTAssertEqual(filledKeys(first), ["HOLIDAY_2023:25"])
+        first.persist()
+        let second = open()
+        XCTAssertEqual(filledKeys(second), ["HOLIDAY_2023:25"])
+        XCTAssertTrue(second.useCostumeEgg(try XCTUnwrap(second.state.costumeEggs.first).id))
+        second.persist()
+        XCTAssertTrue(open().state.costumeEggs.isEmpty, "used, never given again")
+    }
+
+    func testAnEggSavedWithAContentBeforeIsStillDrawnWhenOpened() throws {
+        let old = CostumeEgg(id: "old", code: "HOLIDAY_2023", speciesID: 25, form: nil, month: 12)
+        let s = try store { $0.costumeEggs = [old]; $0.dex = [self.plain([172, 25, 26])] }
+        XCTAssertEqual(s.state.costumeEggs.map(\.id), ["old"])
+        XCTAssertNil(s.state.costumeEggs.first?.entry)
     }
 
     /// The egg hatches its first costumed stage, which grows only into the stages wearing the costume and graduates
@@ -400,6 +512,30 @@ final class CostumeTests: XCTestCase {
         XCTAssertEqual(CostumeMedals.lotRewards(step: 12).first?.kind, .legendaryEgg)
         XCTAssertTrue(CompanionStore.achievementItems.contains(.costumeMedal))
         XCTAssertTrue(CompanionStore.achievementItems.contains(.costumeLotsMedal))
+    }
+
+    func testARelaunchKeepsTheStopOfACostumedPokemon() async throws {
+        func relaunched(_ base: Int, _ path: [Int], _ code: String) async throws -> CompanionStore {
+            let s = try store {
+                $0.dex = [self.plain([172, 25, 26]), self.plain([133])] + self.costumes(["HOLIDAY_2023:26"]).map(self.dressed)
+                var mon = MonState(baseID: base, pathIDs: path, plannedPathIDs: path, stageIndex: 0, usedAtStage: 0,
+                                   rarity: .common, totalForms: 1)
+                mon.costume = code
+                $0.active = mon
+            }
+            s.update(todayTokensByProvider: ["test": 0], todayDate: "2026-12-05", monthTotal: 0, burnTier: .idle,
+                     limitWarning: false, hasUsageData: true)
+            for _ in 0..<50 where s.currentLine == nil { await Task.yield() }
+            XCTAssertNotNil(s.currentLine)
+            return s
+        }
+        let pikachu = try await relaunched(172, [25], "HOLIDAY_2023")
+        XCTAssertEqual(pikachu.state.active?.plannedPathIDs, [25], "its Raichu's costume held")
+        XCTAssertTrue(pikachu.currentHasGigantamaxFactor)
+        growToTheEnd(pikachu)
+        XCTAssertEqual(pikachu.state.dex.last?.chainOrder, [25])
+        let eevee = try await relaunched(133, [133], "HOLIDAY_2022")
+        XCTAssertEqual(eevee.state.active?.plannedPathIDs, [133], "no Eeveelution held")
     }
 
     /// A relaunch reloads the line: the costumed Pokémon keeps its costume's stages, not the line's root.

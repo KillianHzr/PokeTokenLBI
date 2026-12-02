@@ -1498,7 +1498,15 @@ struct DexEntry: Codable, Sendable, Identifiable, Equatable {
     /// The Pokémon GO costume it wears (`MonState.costume`), at every stage of its chain that has it.
     var costume: String?
     var rolledGigantamaxFactor = false
-    var hasGigantamaxFactor: Bool { rolledGigantamaxFactor || GigantamaxFactor.speciesIDs.contains(finalID) }
+    var hasGigantamaxFactor: Bool {
+        rolledGigantamaxFactor || finalsAhead.allSatisfy(GigantamaxFactor.speciesIDs.contains)
+    }
+    private var finalsAhead: [Int] {
+        guard isReleased else { return [finalID] }
+        if let costume, CostumeCatalog.entry(code: costume, speciesID: finalID, form: form)?.evolves == false { return [finalID] }
+        return CompanionStore.lineAhead([finalID], from: finalID, form: form)
+            .filter { PokemonEvolutionData.children(of: $0, form: form).isEmpty }
+    }
     /// The records it carried while raised (`MonState.raising`, `MonState.hatch`), and its costume.
     func withRecords(of mon: MonState) -> DexEntry {
         var entry = self
@@ -1706,6 +1714,7 @@ struct CompanionState: Codable, Sendable, Equatable {
     var wearerEggs: [WearerEgg] = []
     var eggFromWearer: WearerEgg?
     var wearerEggsGiven = false
+    var factorCostumeEggsGiven = false
     /// Fossil Eggs hatched so far.
     var fossilEggsHatched = 0
     /// The fossil lines graduated when the save first met the digs: their digs are done with nothing to claim. Taken
@@ -1884,6 +1893,7 @@ struct CompanionState: Codable, Sendable, Equatable {
         wearerEggs = c.lenient([WearerEgg].self, forKey: .wearerEggs, default: [])
         eggFromWearer = c.lenientOptional(WearerEgg.self, forKey: .eggFromWearer)
         wearerEggsGiven = c.lenient(Bool.self, forKey: .wearerEggsGiven, default: false)
+        factorCostumeEggsGiven = c.lenient(Bool.self, forKey: .factorCostumeEggsGiven, default: false)
         fossilEggsHatched = c.lenient(Int.self, forKey: .fossilEggsHatched, default: 0)
         fossilLinesBeforeDigs = c.lenientOptional(Set<Int>.self, forKey: .fossilLinesBeforeDigs)
         pendingShiny = c.lenient(Bool.self, forKey: .pendingShiny, default: false)

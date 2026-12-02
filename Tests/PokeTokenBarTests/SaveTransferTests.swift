@@ -713,7 +713,7 @@ final class SaveTransferTests: XCTestCase {
                                      "dungeons", "eggFromDungeon",
                                      // The Costume Eggs of the Bag, the one incubating and the tokens toward the next:
                                      // the Bag and the egg they belong to follow the save.
-                                     "costumeEggs", "eggFromCostume", "costumeEggTokens",
+                                     "costumeEggs", "eggFromCostume", "costumeEggTokens", "factorCostumeEggsGiven",
                                      // The Wearer Eggs of the Bag and the one incubating: the Bag and the egg they
                                      // belong to follow the save.
                                      "wearerEggs", "eggFromWearer",

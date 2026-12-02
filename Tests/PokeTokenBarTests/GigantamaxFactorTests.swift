@@ -17,6 +17,12 @@ private struct FixedRNG: RandomNumberGenerator {
     mutating func next() -> UInt64 { value }
 }
 
+private final class ScriptedRNG: RandomNumberGenerator, @unchecked Sendable {
+    var script: [UInt64]
+    init(_ script: [UInt64]) { self.script = script }
+    func next() -> UInt64 { script.isEmpty ? 2 : script.removeFirst() }
+}
+
 private final class DrawLogRNG: RandomNumberGenerator, @unchecked Sendable {
     var inner = SeededRNG(seed: 11)
     var drawn: [UInt64] = []
@@ -34,14 +40,18 @@ private let raichuInEveryForm = PokemonForm.lineForms(baseID: pichu).map { gradu
 
 @MainActor
 final class GigantamaxFactorTests: XCTestCase {
-    private func store(_ line: EvoLine, dex: [DexEntry] = [], rng: any RandomNumberGenerator) -> CompanionStore {
+    private func store(_ line: EvoLine, dex: [DexEntry] = [], costumeEgg: CostumeEgg? = nil, wearerEgg: WearerEgg? = nil,
+                       letsDittoHide: Bool = false, rng: any RandomNumberGenerator) -> CompanionStore {
         var st = CompanionState()
         st.installBaselineSet = true
         st.dex = dex
+        st.eggFromCostume = costumeEgg
+        st.eggFromWearer = wearerEgg
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("gmax-\(UUID().uuidString).json")
         try? JSONEncoder().encode(st).write(to: url)
         addTeardownBlock { try? FileManager.default.removeItem(at: url) }
-        return CompanionStore(provider: StubProvider(value: line), fileURL: url, rng: rng, difficulty: 1)
+        return CompanionStore(provider: StubProvider(value: line), fileURL: url, rng: rng,
+                              dittoDisguiseRollingEnabled: letsDittoHide, difficulty: 1)
     }
 
     private func gmax(_ speciesID: Int) throws -> BattleForm {
@@ -96,14 +106,14 @@ final class GigantamaxFactorTests: XCTestCase {
     }
 
     func testNoFactorWhileTheFinalSpeciesItWouldReachIsMissing() async throws {
-        let s = store(pichuLine, rng: FixedRNG(value: 0))
+        let s = store(pichuLine, rng: FixedRNG(value: 2))
         await s.hatch(baseID: pichu)
         XCTAssertFalse(s.state.active!.rolledGigantamaxFactor)
         XCTAssertEqual(s.state.active!.plannedPathIDs, [pichu, pikachu, raichu])
     }
 
     func testAPichuMayHoldFactorOnceItsFinalSpeciesIsInThePokedexAndStopsAtPikachu() async throws {
-        let s = store(pichuLine, dex: raichuInEveryForm, rng: FixedRNG(value: 0))
+        let s = store(pichuLine, dex: raichuInEveryForm, rng: FixedRNG(value: 2))
         await s.hatch(baseID: pichu)
         XCTAssertTrue(s.state.active!.rolledGigantamaxFactor)
         XCTAssertEqual(s.state.active!.plannedPathIDs, [pichu, pikachu])
@@ -135,6 +145,89 @@ final class GigantamaxFactorTests: XCTestCase {
         XCTAssertTrue(lone.state.active!.rolledGigantamaxFactor)
     }
 
+    /// [Regression] 2026-12-02: the Factor stopped a costumed Pikachu short of the Raichu whose costume was missing.
+    func testACostumeEggNeverRollsTheFactor() async throws {
+        let egg = CostumeEgg(id: "holiday", code: "HOLIDAY_2016", speciesID: pichu, form: nil, month: 12)
+        let s = store(pichuLine, dex: raichuInEveryForm, costumeEgg: egg, rng: FixedRNG(value: 2))
+        await s.hatch(baseID: pichu)
+        XCTAssertEqual(s.state.active?.costume, "HOLIDAY_2016")
+        XCTAssertFalse(s.state.active!.rolledGigantamaxFactor)
+        XCTAssertEqual(s.state.active!.plannedPathIDs, [pichu, pikachu, raichu])
+        XCTAssertFalse(s.currentHasGigantamaxFactor)
+    }
+
+    private func shiny(_ entry: DexEntry) -> DexEntry {
+        var e = entry
+        e.isShiny = true
+        return e
+    }
+
+    func testAShinyHoldsNoFactorWhileAShinyEvolutionIsMissing() async throws {
+        let missing = store(pichuLine, dex: raichuInEveryForm, rng: FixedRNG(value: 0))
+        await missing.hatch(baseID: pichu)
+        XCTAssertTrue(missing.state.active!.isShiny)
+        XCTAssertFalse(missing.state.active!.rolledGigantamaxFactor)
+        XCTAssertEqual(missing.state.active!.plannedPathIDs, [pichu, pikachu, raichu])
+        let held = store(pichuLine, dex: raichuInEveryForm.map(shiny), rng: FixedRNG(value: 0))
+        await held.hatch(baseID: pichu)
+        XCTAssertTrue(held.state.active!.isShiny)
+        XCTAssertTrue(held.state.active!.rolledGigantamaxFactor)
+        XCTAssertEqual(held.state.active!.plannedPathIDs, [pichu, pikachu])
+    }
+
+    func testAShinyEeveeHoldsNoFactorWhileOneShinyBranchIsMissing() async throws {
+        let branches = [134, 135, 136, 196, 197, 470, 471, 700]
+        func held(_ ids: [Int]) -> [DexEntry] {
+            PokemonForm.lineForms(baseID: eevee).flatMap { form in ids.map { shiny(graduated($0, chain: [eevee, $0], form: form)) } }
+        }
+        let all = store(eeveeLine, dex: held(branches), rng: ScriptedRNG([0]))
+        await all.hatch(baseID: eevee)
+        XCTAssertTrue(all.state.active!.isShiny)
+        XCTAssertTrue(all.state.active!.rolledGigantamaxFactor)
+        let allButUmbreon = store(eeveeLine, dex: held(branches.filter { $0 != 197 }), rng: ScriptedRNG([0]))
+        await allButUmbreon.hatch(baseID: eevee)
+        XCTAssertTrue(allButUmbreon.state.active!.isShiny)
+        XCTAssertFalse(allButUmbreon.state.active!.rolledGigantamaxFactor)
+    }
+
+    /// The draws of a hatch: the shine, the nature, then the Ditto.
+    private let hidesADitto: [UInt64] = [1, 0, 0]
+
+    func testADisguisedDittoHoldsNoFactor() async throws {
+        let s = store(pichuLine, dex: raichuInEveryForm, letsDittoHide: true, rng: ScriptedRNG(hidesADitto))
+        await s.hatch(baseID: pichu)
+        XCTAssertEqual(s.state.active?.dittoDisguise, pichu)
+        XCTAssertFalse(s.state.active!.rolledGigantamaxFactor)
+        XCTAssertEqual(s.state.active!.plannedPathIDs, [pichu, pikachu, raichu])
+    }
+
+    func testNoDittoHidesInAWearerEgg() async throws {
+        let egg = WearerEgg(formKey: try gmax(pikachu).key)
+        let s = store(pichuLine, wearerEgg: egg, letsDittoHide: true, rng: ScriptedRNG(hidesADitto))
+        await s.hatch(baseID: pichu)
+        XCTAssertNil(s.state.active?.dittoDisguise)
+        XCTAssertTrue(s.state.active!.rolledGigantamaxFactor)
+        XCTAssertEqual(s.state.active!.plannedPathIDs, [pikachu])
+    }
+
+    func testAPokemonSentOffShowsTheFactorOnlyIfItHadIt() {
+        func sentOff(_ final: Int, chain: [Int], rolled: Bool = false, form: PokemonForm? = nil, costume: String? = nil) -> DexEntry {
+            var e = graduated(final, chain: chain, rolled: rolled, form: form)
+            e.releasedAt = Date(timeIntervalSince1970: 1)
+            e.costume = costume
+            return e
+        }
+        XCTAssertFalse(sentOff(pikachu, chain: [pichu, pikachu]).hasGigantamaxFactor, "on its way to Raichu")
+        XCTAssertFalse(sentOff(eevee, chain: [eevee]).hasGigantamaxFactor)
+        XCTAssertFalse(sentOff(meowth, chain: [meowth]).hasGigantamaxFactor)
+        XCTAssertFalse(sentOff(16, chain: [16]).hasGigantamaxFactor)
+        XCTAssertTrue(sentOff(pichu, chain: [pichu], rolled: true).hasGigantamaxFactor)
+        XCTAssertTrue(sentOff(4, chain: [4]).hasGigantamaxFactor, "a Charmander had it from its hatch")
+        XCTAssertTrue(sentOff(6, chain: [4, 5, 6]).hasGigantamaxFactor)
+        XCTAssertTrue(sentOff(eevee, chain: [eevee], form: PokemonForm("starter")).hasGigantamaxFactor)
+        XCTAssertTrue(sentOff(pikachu, chain: [pikachu], costume: "JAN_2023_NOEVOLVE").hasGigantamaxFactor)
+    }
+
     func testTheFactorRollIsDrawnLastAndOnlyWhereItApplies() async throws {
         let missing = DrawLogRNG()
         await store(pichuLine, rng: missing).hatch(baseID: pichu)
@@ -147,7 +240,7 @@ final class GigantamaxFactorTests: XCTestCase {
     // Criterion 3
 
     func testAnIndividualWithTheFactorGraduatesAtItsGigantamaxSpecies() async throws {
-        let s = store(pichuLine, dex: raichuInEveryForm, rng: FixedRNG(value: 0))
+        let s = store(pichuLine, dex: raichuInEveryForm, rng: FixedRNG(value: 2))
         await s.hatch(baseID: pichu)
         s.applyUsage(10_000_000_000_000)
         XCTAssertNil(s.state.active)
