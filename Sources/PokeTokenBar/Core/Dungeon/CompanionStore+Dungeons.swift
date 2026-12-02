@@ -401,9 +401,41 @@ extension CompanionStore {
             .filter { $0.value > 0 }
     }
 
+    // MARK: The Bag's berries and Revives, read live
+
+    /// Puts the Bag's berries and Revives into the expedition's working pool before a step advances it, so a battle eats
+    /// the Bag's first and the floors' finds only as a complement (the owner, 2026-12-02: like the balls). An expedition
+    /// set off before this (`livesFromBag` nil) still holds the stock it took along: it is returned to the Bag once and
+    /// the expedition switches to the live model. Returns the pool put in, to settle against after the step.
+    func seedBagConsumables(_ e: inout Expedition) -> (berries: [BattleBerry: Int], revives: [String: Int]) {
+        if e.livesFromBag != true {
+            changeBag(.oranBerry, by: e.berries[.oran] ?? 0)
+            changeBag(.sitrusBerry, by: e.berries[.sitrus] ?? 0)
+            changeBag(.revive, by: e.revives[ItemKind.revive.rawValue] ?? 0)
+            changeBag(.maxRevive, by: e.revives[ItemKind.maxRevive.rawValue] ?? 0)
+            e.livesFromBag = true
+        }
+        let berries = bagBerries, revives = bagRevives
+        e.berries = berries
+        e.revives = revives
+        return (berries, revives)
+    }
+
+    /// Takes from the Bag what the step ate of the pool `seedBagConsumables` put in: the difference between what went in
+    /// and what the expedition has left. The floors' finds it ate came from the loot, not the Bag.
+    func settleBagConsumables(_ before: (berries: [BattleBerry: Int], revives: [String: Int]),
+                              _ e: Expedition) {
+        changeBag(.oranBerry, by: -((before.berries[.oran] ?? 0) - (e.berries[.oran] ?? 0)))
+        changeBag(.sitrusBerry, by: -((before.berries[.sitrus] ?? 0) - (e.berries[.sitrus] ?? 0)))
+        changeBag(.revive, by: -((before.revives[ItemKind.revive.rawValue] ?? 0) - (e.revives[ItemKind.revive.rawValue] ?? 0)))
+        changeBag(.maxRevive, by: -((before.revives[ItemKind.maxRevive.rawValue] ?? 0) - (e.revives[ItemKind.maxRevive.rawValue] ?? 0)))
+    }
+
     // MARK: Departure
 
-    /// Sets the team off: the rules held, the keys or the map spent, the Bag's berries and Revives taken along.
+    /// Sets the team off: the rules held, the keys or the map spent. Nothing is taken from the Bag along: its berries
+    /// and Revives are read live each time the dungeon advances (the owner, 2026-12-02: "faut plus rien emporter dans un
+    /// donjon au départ [...] Lu en direct comme les balls"), so what a battle does not eat stays in the Bag.
     @discardableResult
     /// `expectedBoss`: the challenge boss the team screen showed. Past midnight (or the week's turn) the day's boss is
     /// another, and the new period's try is not spent on one the player never saw nor was shown the odds of.
@@ -423,12 +455,6 @@ extension CompanionStore {
         guard members.count == size else { return false }
         if id == .ruinsOfAlph { changeBag(.treasureMap, by: -1) }
         changeBag(.legendaryKey, by: -keysToEnter(id))
-        let berries = bagBerries
-        let revives = bagRevives
-        changeBag(.oranBerry, by: -(berries[.oran] ?? 0))
-        changeBag(.sitrusBerry, by: -(berries[.sitrus] ?? 0))
-        changeBag(.revive, by: -(revives[ItemKind.revive.rawValue] ?? 0))
-        changeBag(.maxRevive, by: -(revives[ItemKind.maxRevive.rawValue] ?? 0))
         let context = ExpeditionContext(tier: dungeon.tier, shinyDenominator: Int(shinyDenominator), now: currentDate)
         let seed = drawSeed() ^ UInt64(state.dungeons.departures + 1)
         settleChallengeBosses()
@@ -437,9 +463,11 @@ extension CompanionStore {
             ?? id.villain.map { ExpeditionBoss(speciesID: $0.leaderTeam[0], form: $0.leaderForms[0], isShiny: false) }
             ?? (id == .ruinsOfAlph ? DungeonCatalog.alphBoss(from: alphBossPool, seed: seed) : nil)
         let started = ExpeditionEngine.start(dungeon: dungeon, team: members, rules: rules, teamSize: size, seed: seed,
-                                             cost: dungeonCost(id), berries: berries,
-                                             revives: revives, context: context, boss: challenge)
+                                             cost: dungeonCost(id), berries: [:],
+                                             revives: [:], context: context, boss: challenge)
         var expedition = started
+        // Its berries and Revives are the live Bag's, not a departure snapshot; no old stock to return at the end.
+        expedition.livesFromBag = true
         if keepsMasterBall { expedition.keepsMasterBall = true }
         // The Ruins of Alph's boss shiny one time in a hundred (`DungeonCatalog.alphBoss`), for the luck journal.
         if id == .ruinsOfAlph {
@@ -500,7 +528,9 @@ extension CompanionStore {
         }
         let reached = e.bossReached
         let events = e.log.count, phase = e.phase
+        let pool = seedBagConsumables(&e)
         let left = walkingTheDungeon { ExpeditionEngine.feed(&e, tokens: tokens, context: context) }
+        settleBagConsumables(pool, e)
         // Tokens walking toward the next floor wait with the usage writes; a floor, a battle, a find is written at once.
         // Each live read rewrote the whole save while a team explored (#182, the same as the growth's).
         let quiet = e.log.count == events && e.phase == phase
@@ -560,7 +590,9 @@ extension CompanionStore {
             guard availableTokens >= price else { return false }
             spendTokens(price)
         }
+        let pool = seedBagConsumables(&e)
         let left = walkingTheDungeon { ExpeditionEngine.answerHeal(&e, paid: pay, context: context) }
+        settleBagConsumables(pool, e)
         store(e)
         throwAutomatically()
         creditGrowthPastTheDungeon(left)
@@ -983,11 +1015,15 @@ extension CompanionStore {
         }
         _ = grantRareCandies(loot.candies)
         for (key, count) in loot.items { if let kind = ItemKind(rawValue: key) { changeBag(kind, by: count) } }
-        // What was taken along and not used goes back to the Bag.
-        changeBag(.oranBerry, by: e.berries[.oran] ?? 0)
-        changeBag(.sitrusBerry, by: e.berries[.sitrus] ?? 0)
-        changeBag(.revive, by: e.revives[ItemKind.revive.rawValue] ?? 0)
-        changeBag(.maxRevive, by: e.revives[ItemKind.maxRevive.rawValue] ?? 0)
+        // An expedition set off before berries and Revives were read live took its stock out of the Bag: what it did
+        // not use goes back. One read live never took any out, so nothing is returned (it ends after a step that
+        // already settled the Bag; one abandoned before any step keeps its Bag untouched).
+        if e.livesFromBag != true {
+            changeBag(.oranBerry, by: e.berries[.oran] ?? 0)
+            changeBag(.sitrusBerry, by: e.berries[.sitrus] ?? 0)
+            changeBag(.revive, by: e.revives[ItemKind.revive.rawValue] ?? 0)
+            changeBag(.maxRevive, by: e.revives[ItemKind.maxRevive.rawValue] ?? 0)
+        }
         let record = DungeonRunRecord(dungeon: e.dungeon, endedAt: currentDate, won: won, left: leftEarly,
                                       floor: min(e.floor, e.floors), floors: e.floors, tokens: e.tokensIn,
                                       candies: loot.candies, eggs: loot.eggs.count

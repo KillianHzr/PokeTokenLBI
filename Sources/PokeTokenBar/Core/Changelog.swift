@@ -67,6 +67,15 @@ enum Changelog {
 
     static let days: [ChangelogDay] = [
         ChangelogDay(date: "2026-12-02", entries: [
+            .improved("2026-12-02-dungeon-bag-live", { $0.t(
+                "던전을 탐험하는 동안 팀이 이제 출발할 때 가방에서 열매와 기력의 조각을 꺼내 가지 않아요. 전투에 필요할 때 가방에서 바로 쓰고, 쓰지 않은 것은 가방에 그대로 남아요.",
+                "During a dungeon, your team no longer takes your Berries and Revives out of the Bag at the start: it uses them straight from the Bag when a battle needs them, and what it does not use stays in the Bag.",
+                "ダンジョンの探検中、チームは出発のときにバッグからきのみやげんきのかけらを持ち出さなくなりました。戦闘で必要になったらバッグから直接使い、使わなかったぶんはバッグに残ります。",
+                "Durante una mazmorra, tu equipo ya no saca tus Bayas ni tus Revivir de la Bolsa al empezar: los usa directamente desde la Bolsa cuando un combate lo necesita, y lo que no usa se queda en la Bolsa.",
+                "Pendant un donjon, ton équipe ne sort plus tes Baies et tes Rappels du Sac au départ : elle s'en sert directement depuis le Sac quand un combat en a besoin, et ce qu'elle n'utilise pas reste dans le Sac.",
+                "Durante uma masmorra, sua equipe não tira mais suas Frutas e seus Reviver da Mochila no início: usa direto da Mochila quando uma batalha precisa, e o que não usa fica na Mochila.",
+                "Während eines Dungeons nimmt dein Team deine Beeren und Beleber nicht mehr zu Beginn aus dem Beutel: Es nutzt sie direkt aus dem Beutel, wenn ein Kampf sie braucht, und was es nicht nutzt, bleibt im Beutel.",
+                "Во время подземелья команда больше не забирает твои ягоды и оживляющие предметы из сумки на старте: она использует их прямо из сумки, когда это нужно в бою, а неиспользованное остаётся в сумке.") }),
             .fixed("2026-12-02-armored-mewtwo-kept", { $0.t(
                 "앱을 다시 켜도 아머드 뮤츠가 갑옷을 그대로 입고 있어요. 예전에는 매번 다시 골라야 했어요.",
                 "A Mewtwo keeps its armor after the app restarts: it had to be put on again each time.",

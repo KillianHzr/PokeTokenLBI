@@ -232,23 +232,65 @@ final class DungeonStoreTests: XCTestCase {
 
     // MARK: Departure and tokens
 
-    /// The team sets off with the Bag's berries and Revives; the tokens then walk it and the Pokémon raised stops
-    /// growing, while the wallet still counts them (Q1).
+    /// Nothing is taken from the Bag at the departure (the owner, 2026-12-02: read live, like the balls); the tokens
+    /// then walk the team and the Pokémon raised stops growing, while the wallet still counts them (Q1).
     func testTokensWalkTheTeamWhileGrowthPauses() throws {
         let s = try store(dex: strong, inventory: [.oranBerry: 2, .revive: 1])
         let team = Array(strong.prefix(3)).map(\.id)
         XCTAssertFalse(s.startExpedition(.viridianForest, team: Array(team.prefix(2))), "three, the forest's size")
         XCTAssertTrue(s.startExpedition(.viridianForest, team: team))
         XCTAssertFalse(s.startExpedition(.diglettsCave, team: team), "one expedition at a time")
-        XCTAssertEqual(s.itemCount(.oranBerry), 0)
-        XCTAssertEqual(s.itemCount(.revive), 0)
-        XCTAssertEqual(s.expedition?.berries[.oran], 2)
+        XCTAssertEqual(s.itemCount(.oranBerry), 2, "nothing taken at the departure, the berries stay in the Bag")
+        XCTAssertEqual(s.itemCount(.revive), 1, "the Revive stays in the Bag too")
+        XCTAssertNil(s.expedition?.berries[.oran], "no departure snapshot: the pool is seeded live before each step")
+        XCTAssertEqual(s.expedition?.livesFromBag, true)
         let growth = s.state.active?.usedAtStage
         credit(s, total: 1_000_000)
         XCTAssertEqual(s.state.active?.usedAtStage, growth, "growth pauses")
         XCTAssertEqual(s.expedition?.tokensIn, 1_000_000)
         XCTAssertEqual(s.availableTokens, 1_000_000, "the Shop still counts them")
         XCTAssertTrue(s.growthPaused, "Prof. Oak reads the pause")
+    }
+
+    /// An expedition set off before berries and Revives were read live (`livesFromBag` nil) took its stock out of the
+    /// Bag then. The next step it walks hands that stock back once and switches it to the live model, so the player does
+    /// not lose what the old departure held (the owner, 2026-12-02).
+    func testAnOldExpeditionReturnsItsStockToTheBagOnce() throws {
+        let s = try store(dex: strong)
+        XCTAssertTrue(s.startExpedition(.viridianForest, team: Array(strong.prefix(3)).map(\.id)))
+        // Make it look like one from before: the old departure took 2 Oran Berries and 1 Revive out of the Bag.
+        s.changeDungeons {
+            $0.expedition?.livesFromBag = nil
+            $0.expedition?.berries = [.oran: 2]
+            $0.expedition?.revives = [ItemKind.revive.rawValue: 1]
+        }
+        XCTAssertEqual(s.itemCount(.oranBerry), 0, "the old departure had taken them out")
+        _ = s.feedExpedition(0)
+        XCTAssertEqual(s.itemCount(.oranBerry), 2, "its stock came back to the Bag")
+        XCTAssertEqual(s.itemCount(.revive), 1)
+        XCTAssertEqual(s.expedition?.livesFromBag, true, "now read live")
+        _ = s.feedExpedition(0)
+        XCTAssertEqual(s.itemCount(.oranBerry), 2, "returned only the once")
+        XCTAssertEqual(s.itemCount(.revive), 1)
+    }
+
+    /// A step reads the Bag's berries and Revives into the pool, then takes from the Bag only what it ate, so the rest
+    /// stays in the Bag (the owner, 2026-12-02: read live, like the balls).
+    func testTheBagSettlesWhatAStepAte() throws {
+        let s = try store(dex: strong, inventory: [.oranBerry: 5, .sitrusBerry: 2, .revive: 3, .maxRevive: 1])
+        XCTAssertTrue(s.startExpedition(.viridianForest, team: Array(strong.prefix(3)).map(\.id)))
+        var e = try XCTUnwrap(s.expedition)
+        let pool = s.seedBagConsumables(&e)
+        XCTAssertEqual(e.berries, [.oran: 5, .sitrus: 2], "the Bag's berries went into the pool")
+        XCTAssertEqual(e.revives, [ItemKind.revive.rawValue: 3, ItemKind.maxRevive.rawValue: 1])
+        // A battle ate 2 Oran, 1 Sitrus, and the revives got one fainted Pokémon up with 1 Revive; the rest is left.
+        e.berries = [.oran: 3, .sitrus: 1]
+        e.revives = [ItemKind.revive.rawValue: 2, ItemKind.maxRevive.rawValue: 1]
+        s.settleBagConsumables(pool, e)
+        XCTAssertEqual(s.itemCount(.oranBerry), 3, "the 2 eaten taken from the Bag, 3 kept")
+        XCTAssertEqual(s.itemCount(.sitrusBerry), 1)
+        XCTAssertEqual(s.itemCount(.revive), 2, "the 1 used taken from the Bag")
+        XCTAssertEqual(s.itemCount(.maxRevive), 1, "none used, none removed")
     }
 
     /// While the team waits for the heal's answer, the tokens grow the Pokémon raised as usual (the owner, 2026-11-09:
@@ -298,6 +340,7 @@ final class DungeonStoreTests: XCTestCase {
         XCTAssertEqual(s.itemCount(.ultraBall), 3, "a common boss: the Poké Ball, no Ultra Ball spent (#197)")
         XCTAssertEqual(s.dungeonProgress.eggs.count, result.loot.eggs.count)
         XCTAssertTrue(s.dungeonProgress.eggs.contains { $0.sourceSpeciesID == result.boss.speciesID })
+        // Read live from the Bag: a battle spends them from the Bag, the floors' finds come back on top.
         XCTAssertGreaterThanOrEqual(s.itemCount(.oranBerry), 0)
         s.dismissExpeditionResult()
         XCTAssertNil(s.dungeonProgress.lastResult)
@@ -733,8 +776,8 @@ final class DungeonStoreTests: XCTestCase {
         XCTAssertNil(try atALegendaryBoss([:]).throwAtBoss(.ultraBall), "none in the Bag nor the loot")
     }
 
-    /// The owner, 2026-12-01: the berries and Revives the floors gave serve in its battles once those taken along are
-    /// gone, those taken along first.
+    /// The owner, 2026-12-01: the berries and Revives the floors gave serve in its battles once the Bag's pool is gone,
+    /// the Bag's (seeded live into the pool) first.
     func testTheBerriesAndRevivesFoundServeInBattle() throws {
         var e = try XCTUnwrap(atALegendaryBoss([:]).expedition)
         e.berries = [.oran: 1]
@@ -745,7 +788,7 @@ final class DungeonStoreTests: XCTestCase {
         e.loot.add(.revive)
         XCTAssertEqual(e.usableBerries, [.oran: 3, .sitrus: 1])
         e.settleBerries(left: [.oran: 1, .sitrus: 1])
-        XCTAssertEqual(e.berries[.oran], 0, "the one taken along eaten first")
+        XCTAssertEqual(e.berries[.oran], 0, "the Bag's one eaten first")
         XCTAssertEqual(e.found(.oranBerry), 1)
         XCTAssertEqual(e.found(.sitrusBerry), 1)
         XCTAssertTrue(e.takeRevive(.revive))
