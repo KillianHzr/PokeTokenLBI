@@ -67,6 +67,15 @@ enum Changelog {
 
     static let days: [ChangelogDay] = [
         ChangelogDay(date: "2026-12-04", entries: [
+            .improved("2026-12-04-shiny-boss-recovered", { $0.t(
+                "던전 보스가 색이 다르면 이제 반드시 색이 다른 채로 얻어요. 이미 가진 포켓몬이라도 그 포켓몬의 알을 색이 다른 상태로 주고, 이미 색이 다른 걸로 가지고 있으면 예전처럼 알을 줘요.",
+                "A shiny dungeon boss is now always recovered shiny: a Pokémon you already have gives its own egg shiny instead of an ordinary egg, unless you already have it shiny, which gives an egg as before.",
+                "ダンジョンのボスが色違いなら、必ず色違いで手に入るようになりました。すでに持っているポケモンでも、そのポケモンのタマゴを色違いでもらえます。すでに色違いで持っている場合は、これまでどおりタマゴをもらえます。",
+                "Un jefe de mazmorra variocolor ahora siempre se recupera variocolor: un Pokémon que ya tienes te da su propio Huevo variocolor en vez de un Huevo normal, salvo que ya lo tengas variocolor, en cuyo caso recibes un Huevo como antes.",
+                "Un boss de donjon chromatique se récupère toujours en chromatique : même un Pokémon que tu as déjà te donne son œuf en chromatique, au lieu d'un œuf ordinaire, sauf si tu l'as déjà en chromatique, où tu reçois un œuf comme avant.",
+                "Um chefe de masmorra shiny agora é sempre recuperado shiny: um Pokémon que você já tem dá o próprio Ovo shiny em vez de um Ovo comum, a não ser que você já o tenha shiny, aí recebe um Ovo como antes.",
+                "Ein schillernder Dungeon-Boss wird jetzt immer schillernd gewonnen: Ein Pokémon, das du schon hast, gibt sein eigenes Ei schillernd statt eines gewöhnlichen Eis, außer du hast es schon schillernd, dann gibt es wie bisher ein Ei.",
+                "Шайни-босс подземелья теперь всегда достаётся шайни: покемон, который у тебя уже есть, даёт своё яйцо шайни вместо обычного яйца, если только он у тебя ещё не шайни, тогда ты получаешь яйцо как раньше.") }),
             .improved("2026-12-04-villain-scaled", { $0.t(
                 "습격은 이제 네가 방어에 보내는 팀에 맞춰 조정돼요. 팀이 강할수록 악당도 강해져서, 어떤 포켓몬을 보내든 추격이 확실한 승리가 아니라 진짜 승부가 돼요.",
                 "An ambush is now scaled to the team you send to defend: the villains get tougher against a stronger team, so a chase stays a real fight whatever your Pokémon, instead of a sure win.",

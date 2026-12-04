@@ -482,6 +482,9 @@ extension CompanionStore {
             // A legendary the player has, never shiny, its egg not won yet: it comes shiny, for its shiny egg.
             let forcedShiny = reward == .ownEgg && SpeciesInfo.lineRarity(of: species) == .legendary && hasCaughtBoss(species)
             if forcedShiny { expedition.boss.isShiny = true }
+            // A shiny boss is recovered shiny, even a basic one already caught (the owner, 2026-12-04): its own egg,
+            // shiny, in place of the duplicate's tier egg (`recoversShiny`).
+            if recoversShiny(reward: reward, species: species, isShiny: expedition.boss.isShiny) { expedition.bossReward = nil }
             // One time in a hundred, a secret boss (the owner, 2026-11-10): in the boss's place, or after Arceus.
             let secretsLeft = !SecretBosses.left(id, caught: state.dungeons.secretsCaught).isEmpty
             let secret = SecretBosses.draw(id, seed: seed, caught: state.dungeons.secretsCaught,
@@ -692,6 +695,15 @@ extension CompanionStore {
         guard SpeciesInfo.lineRarity(of: speciesID) == .legendary else { return hasCaughtBoss(speciesID) ? .tierEgg : .ownEgg }
         if hasWonLegendaryEgg(speciesID) { return .lootOnly }
         return hasCaughtShiny(speciesID) ? .legendaryEgg : .ownEgg
+    }
+
+    /// Whether a shiny boss is recovered shiny in place of the duplicate's tier egg (the owner, 2026-12-04: "si on
+    /// capture un boss shiny on doit le récupérer en shiny ... au lieu d'avoir un oeuf on doit avoir l'oeuf pour ce
+    /// pokémon en shiny"). A basic boss already caught but not shiny gives its own egg, shiny, so the player gets the
+    /// species shiny; one the player already has shiny keeps the tier egg (`bossReward`). Legendaries have their own
+    /// shiny rule already, so this only turns a `tierEgg` into the own egg.
+    func recoversShiny(reward: Expedition.BossReward, species: Int, isShiny: Bool) -> Bool {
+        isShiny && reward == .tierEgg && !hasCaughtShiny(species)
     }
 
     // MARK: The automatic capture
