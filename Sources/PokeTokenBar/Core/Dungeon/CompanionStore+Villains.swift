@@ -28,7 +28,8 @@ extension CompanionStore {
     /// up, hideouts open or not; the team is the one of the item's tier, so a team only comes for what it is after, and
     /// none comes once nothing is left to take.
     /// `runLoot`: what an expedition just brought back (the owner, 2026-11-16): the day's thieves due at the team's
-    /// return strike at once and take from it (`VillainRules.target(fromRun:)`), before it can be used.
+    /// return strike at once and take from it, before it can be used; it tips the item chosen inside the drawn tier
+    /// (`VillainRules.target(_:runLoot:random:)`), the team still coming by its weight.
     func settleVillainAmbush(runLoot: ExpeditionLoot? = nil) {
         let day = challengePeriod(.daily)
         guard state.dungeons.villainDay != day else { return }
@@ -54,7 +55,7 @@ extension CompanionStore {
         }
         var random = VillainRules.random(day + ":target")
         let bag = Dictionary(uniqueKeysWithValues: ItemKind.allCases.map { ($0, itemCount($0)) })
-        guard let target = runLoot.flatMap({ VillainRules.target(fromRun: $0, bag: bag) }) ?? VillainRules.target(bag, random: &random),
+        guard let target = VillainRules.target(bag, runLoot: runLoot, random: &random),
               let tier = VillainRules.tier(of: target.kind) else {
             persist()
             return
@@ -142,6 +143,38 @@ extension CompanionStore {
         return best?.team ?? []
     }
 
+    /// The villains' strength scaled to the team that defends (the owner, 2026-12-04: they were beaten 100 % of the time,
+    /// "faut que les teams soient adaptées à l'équipe que tu envoies ... le même pourcentage de chance de gagner peu
+    /// importe l'équipe"). The battle is all but deterministic: measured on 2026-12-04, a grunt strength either wins or
+    /// loses with next to no middle ground across seeds, so no single factor gives a fractional win rate. Instead the
+    /// grunts are scaled by bisection to an even match with the defender (the factor where the chase flips from won to
+    /// lost), then a roll of the ambush's own seed falls on the player's side at the tier's target rate
+    /// (`VillainRules.ambushTargetWin`). A stronger team meets stronger grunts, so the odds hold whatever team is sent.
+    func ambushBoost(mine: [BattlerSpec], grunts: [Int], tier: DungeonTier, seed: UInt64) -> Double {
+        func wins(_ boost: Double) -> Bool {
+            let foes = VillainRules.gruntSpecs(grunts, tier: tier, seed: seed, boost: boost)
+            guard !foes.isEmpty else { return false }
+            let won = (0..<3).filter { run in
+                BattleEngine.run(BattleSetup(sides: [BattleSideSpec(battlers: mine, active: 1),
+                                                     BattleSideSpec(battlers: foes, active: 1)],
+                                             seed: seed &+ 1 &+ UInt64(run) &* 7919)).winner == 0
+            }.count
+            return won >= 2
+        }
+        // Bracket the flip: the weakest grunts lose to the player, the strongest beat it. When even a bracket end does
+        // not (a team so weak it falls to the floor, or so strong nothing within the cap beats it), keep that end.
+        var low = 0.1, high = 12.0
+        guard wins(low) else { return low }
+        guard !wins(high) else { return high }
+        for _ in 0..<14 {
+            let mid = (low + high) / 2
+            if wins(mid) { low = mid } else { high = mid }
+        }
+        // `low` the defender still wins, `high` it loses, the two a hair apart: take the winning side at the tier's rate.
+        var roll = BattleRandom(seed: seed &* 0x9E37_79B9_7F4A_7C15 &+ 1)
+        return Double(roll.below(1000)) < VillainRules.ambushTargetWin(tier) * 1000 ? low : high
+    }
+
     /// The chase, one against one as in the dungeons: won, the item comes back from the hideout and the team flies off;
     /// lost, it stays there. Nil when there is nothing to chase now (no such theft, chased already, a team away).
     /// Team Rocket is never caught (the owner, 2026-11-19: "on doit jamais pouvoir la battre"): no fight, Giovanni
@@ -161,8 +194,9 @@ extension CompanionStore {
             return false
         }
         let mine = ambushDefenders(for: ambush)
-        let foes = VillainRules.gruntSpecs(ambush.grunts, tier: ambush.tier, seed: ambush.seed)
-        guard !mine.isEmpty, !foes.isEmpty else { return nil }
+        guard !mine.isEmpty, !VillainRules.gruntSpecs(ambush.grunts, tier: ambush.tier, seed: ambush.seed).isEmpty else { return nil }
+        let boost = ambushBoost(mine: mine, grunts: ambush.grunts, tier: ambush.tier, seed: ambush.seed)
+        let foes = VillainRules.gruntSpecs(ambush.grunts, tier: ambush.tier, seed: ambush.seed, boost: boost)
         let setup = BattleSetup(sides: [BattleSideSpec(battlers: mine, active: 1), BattleSideSpec(battlers: foes, active: 1)],
                                 seed: ambush.seed &+ 1)
         let outcome = BattleEngine.run(setup)
