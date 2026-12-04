@@ -59,6 +59,31 @@ final class VillainTests: XCTestCase {
         XCTAssertNil(VillainRules.target([.boulderBadge: 1], random: &random), "nothing they would take")
     }
 
+    /// The owner, 2026-12-04: it was always Team Skull. The team that comes is a weighted draw among the tiers the Bag
+    /// holds, Team Rocket the rarest; a run full of Rare Candy no longer forces Team Skull every time.
+    func testTheTeamThatComesIsAWeightedDraw() throws {
+        let bag: [ItemKind: Int] = [.rareCandy: 50, .ultraBall: 50, .rareEgg: 50, .masterBall: 50, achievementArtifact: 50]
+        func draw(runLoot: ExpeditionLoot?) -> [VillainTeam: Int] {
+            var random = BattleRandom(seed: 1)
+            var counts: [VillainTeam: Int] = [:]
+            for _ in 0..<4000 {
+                guard let target = VillainRules.target(bag, runLoot: runLoot, random: &random),
+                      let tier = VillainRules.tier(of: target.kind) else { continue }
+                counts[VillainTeam.team(for: tier), default: 0] += 1
+            }
+            return counts
+        }
+        let plain = draw(runLoot: nil)
+        XCTAssertEqual(Set(plain.keys), Set(VillainTeam.allCases), "every team comes")
+        XCTAssertEqual(plain[.skull] ?? 0, 1600, accuracy: 250, "Team Skull about 40%")
+        XCTAssertLessThan(plain[.rocket] ?? 0, plain[.galactic] ?? 0, "Team Rocket the rarest")
+        XCTAssertLessThan(plain[.galactic] ?? 0, plain[.aqua] ?? 0)
+        // A run that brought only Rare Candy: the team still varies (the bug was Team Skull every return from a dungeon).
+        let afterCandyRun = draw(runLoot: ExpeditionLoot(candies: 20))
+        XCTAssertEqual(Set(afterCandyRun.keys), Set(VillainTeam.allCases), "still every team, not only Skull")
+        XCTAssertLessThan(afterCandyRun[.skull] ?? 0, 2600, "far from always Skull")
+    }
+
     /// Every day, at a minute from 8:00 to 17:30 (the owner, 2026-11-13), the same on every launch; one team a tier,
     /// Team Rocket at the top.
     func testTheDaysDraw() throws {
@@ -290,9 +315,10 @@ final class VillainTests: XCTestCase {
         XCTAssertEqual(VillainRules.count(of: .masterBall, have: 3), 1)
     }
 
-    /// [Regression] The owner, 2026-11-16: back from a dungeon, a player used its loot and set off again, never robbed.
-    /// The thieves due strike at the team's return and take what it brought: every Rare Candy, else its most precious
-    /// item; nothing they would take, a Bag item as before.
+    /// [Regression] The owner, 2026-11-16: back from a dungeon, a player used its loot and set off again, never robbed;
+    /// and 2026-12-04, when robbed it was then always Team Skull. The thieves due strike at the team's return; the team
+    /// that comes is the weighted draw (`testTheTeamThatComesIsAWeightedDraw`), and inside its tier an item the run
+    /// brought is preferred, capped at what the run carried.
     func testTheyStrikeAtTheReturnOnTheLoot() throws {
         let (day, hour, minute) = coming()
         let clock = Clock(try date(day, hour: hour, minute: minute).addingTimeInterval(60))
@@ -304,12 +330,10 @@ final class VillainTests: XCTestCase {
             s.settleVillainAmbush(runLoot: loot)
             return s.villainAmbushes.first
         }
-        let candies = try XCTUnwrap(robbed(ExpeditionLoot(candies: 4), bag: ["rareCandy": 10, "ultraBall": 1]))
+        // A run of Rare Candy, its tier the only one the Bag holds: taken, capped at what the run brought.
+        let candies = try XCTUnwrap(robbed(ExpeditionLoot(candies: 4), bag: ["rareCandy": 10]))
         XCTAssertEqual(candies.kind, .rareCandy)
-        XCTAssertEqual(candies.count, 4, "every candy the run brought")
-        let best = try XCTUnwrap(robbed(ExpeditionLoot(items: ["ultraBall": 1, "oranBerry": 2]), bag: ["ultraBall": 1, "oranBerry": 2]))
-        XCTAssertEqual(best.kind, .ultraBall, "the most precious item it brought")
-        XCTAssertEqual(best.count, 1)
+        XCTAssertEqual(candies.count, 4, "capped at the candy the run brought, not half the Bag's stack")
         XCTAssertNotNil(try robbed(ExpeditionLoot(), bag: ["rareCandy": 5]), "nothing brought: a Bag item, as before")
         // A whole run: the team set off before their minute and comes back after it; they strike as it returns.
         clock.date = try date(day, hour: 7)
@@ -380,6 +404,45 @@ final class VillainTests: XCTestCase {
                 > (SpeciesBattleTable.data(speciesID: $1.finalID, form: nil)?.baseStats.reduce(0, +) ?? 0)
         }.prefix(6).compactMap { s.dungeonSpec($0, for: nil, targets: targets) }
         XCTAssertGreaterThanOrEqual(wins(mine), wins(strongest), "at least the old pick's chases")
+    }
+
+    /// The owner, 2026-12-04: Team Skull was beaten 100 % of the time. The grunts are scaled to the team that defends and
+    /// a per-ambush roll falls on the player's side at the tier's rate, so over many chases the win rate holds near the
+    /// target whatever the team, instead of always winning.
+    func testTheAmbushIsScaledToTheDefender() throws {
+        let clock = Clock(try date(10, hour: 12))
+        func winRate(dex: [DexEntry], tier: DungeonTier) throws -> Double {
+            let s = try store(dex: dex, clock: clock) { $0.dungeons.savedTeam = dex.map(\.id) }
+            let team = VillainTeam.team(for: tier)
+            var won = 0, played = 0
+            for n in 0..<40 {
+                var rng = VillainRules.random("scale-\(n)")
+                let ambush = VillainAmbush(id: "a\(n)", team: team, item: "oranBerry", count: 1, at: clock.date,
+                                           seed: rng.next(), grunts: VillainRules.grunts(team, random: &rng))
+                let mine = s.ambushDefenders(for: ambush)
+                guard !mine.isEmpty else { continue }
+                let boost = s.ambushBoost(mine: mine, grunts: ambush.grunts, tier: tier, seed: ambush.seed)
+                let foes = VillainRules.gruntSpecs(ambush.grunts, tier: tier, seed: ambush.seed, boost: boost)
+                let outcome = BattleEngine.run(BattleSetup(sides: [BattleSideSpec(battlers: mine, active: 1),
+                                                                   BattleSideSpec(battlers: foes, active: 1)],
+                                                           seed: ambush.seed &+ 1))
+                played += 1
+                if outcome.winner == 0 { won += 1 }
+            }
+            XCTAssertGreaterThan(played, 32, "enough chases played")
+            return Double(won) / Double(played)
+        }
+        // A wall of legendaries no longer wins every time: the rate sits near the tier's target.
+        let strongT1 = try winRate(dex: strong, tier: .t1)
+        XCTAssertLessThan(strongT1, 1, "no longer a sure win")
+        XCTAssertEqual(strongT1, VillainRules.ambushTargetWin(.t1), accuracy: 0.18, "near the T1 target")
+        // A precious item (T4, Team Galactic) is harder to get back than an everyday one (T1).
+        let strongT4 = try winRate(dex: strong, tier: .t4)
+        XCTAssertEqual(strongT4, VillainRules.ambushTargetWin(.t4), accuracy: 0.18, "near the T4 target")
+        XCTAssertLessThan(strongT4, strongT1 + 0.05, "a precious item is no easier than an everyday one")
+        // The same roster-independent odds for a weak team: it too lands near the target, not far below.
+        let weakT1 = try winRate(dex: [10, 13, 14, 11, 129, 98].map(graduated), tier: .t1)
+        XCTAssertEqual(weakT1, VillainRules.ambushTargetWin(.t1), accuracy: 0.22, "the odds hold whatever the team")
     }
 
     func testTheLeaderComesWithThree() throws {

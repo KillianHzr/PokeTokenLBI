@@ -158,8 +158,9 @@ enum VillainRules {
         return kind.isAchievement ? .t5 : .t4
     }
 
-    /// The draw's weights by tier, among the tiers the Bag holds: a candy most often, an artifact rarely.
-    static let tierWeights: [DungeonTier: Int] = [.t1: 40, .t2: 28, .t3: 18, .t4: 9, .t5: 5]
+    /// The draw's weights by tier, among the tiers the Bag holds: Team Skull most often, Team Rocket the rarest (the
+    /// owner, 2026-12-04: "un pourcentage de chance d'apparition chacune et ça tire au hasard", Rocket plus rare).
+    static let tierWeights: [DungeonTier: Int] = [.t1: 40, .t2: 27, .t3: 18, .t4: 10, .t5: 5]
 
     /// How many they take (the owner, 2026-11-16: "les vols les moins oufs plus chiants"): half the stack of an
     /// everyday item, three at least and twenty at most; up to three of a T2 item; one of anything else. Three of an
@@ -170,19 +171,6 @@ enum VillainRules {
         case .t2?: min(have, 3)
         default: min(have, 1)
         }
-    }
-
-    /// What they take from a team just back from a dungeon (the owner, 2026-11-16): every Rare Candy the run brought,
-    /// else the most precious item it brought, as many as `count` allows of what it brought; nil when the run brought
-    /// nothing they would take, or none of it is left in the Bag.
-    static func target(fromRun loot: ExpeditionLoot, bag: [ItemKind: Int]) -> (kind: ItemKind, count: Int)? {
-        if loot.candies > 0, let have = bag[.rareCandy], have > 0 { return (.rareCandy, min(loot.candies, have)) }
-        let brought = loot.items.compactMap { key, count -> (kind: ItemKind, count: Int, tier: DungeonTier)? in
-            guard count > 0, let kind = ItemKind(rawValue: key), let tier = tier(of: kind), (bag[kind] ?? 0) > 0 else { return nil }
-            return (kind, count, tier)
-        }
-        guard let best = brought.max(by: { ($0.tier, $1.kind.rawValue) < ($1.tier, $0.kind.rawValue) }) else { return nil }
-        return (best.kind, min(best.count, count(of: best.kind, have: bag[best.kind] ?? 0)))
     }
 
     /// What the leader's chest holds: one draw (the owner, 2026-11-17: "des pourcentages de drops parmi plusieurs drops
@@ -239,16 +227,30 @@ enum VillainRules {
     }
 
     /// The item a team goes for, and how many: a tier by its weight among those the Bag holds, then one of its items.
-    static func target(_ bag: [ItemKind: Int], random: inout BattleRandom) -> (kind: ItemKind, count: Int)? {
+    /// `runLoot` (a team just back from a dungeon, the owner, 2026-11-16: snatch what it carries before it is used) only
+    /// tips the item chosen inside the drawn tier toward one the run brought; the team still comes by its weight, so a
+    /// run full of Rare Candy no longer means Team Skull every time (the owner, 2026-12-04).
+    static func target(_ bag: [ItemKind: Int], runLoot: ExpeditionLoot? = nil,
+                       random: inout BattleRandom) -> (kind: ItemKind, count: Int)? {
         let held = bag.filter { $0.value > 0 && tier(of: $0.key) != nil }.keys.sorted { $0.rawValue < $1.rawValue }
         let byTier = Dictionary(grouping: held) { tier(of: $0) ?? .t1 }
         let tiers = DungeonTier.allCases.filter { byTier[$0] != nil }
         let total = tiers.reduce(0) { $0 + (tierWeights[$1] ?? 0) }
         guard total > 0 else { return nil }
+        func brought(_ kind: ItemKind) -> Bool {
+            guard let loot = runLoot else { return false }
+            return (loot.items[kind.rawValue] ?? 0) > 0 || (kind == .rareCandy && loot.candies > 0)
+        }
         var roll = random.below(total)
         for tier in tiers {
             let weight = tierWeights[tier] ?? 0
             if roll < weight, let items = byTier[tier] {
+                let fresh = items.filter(brought)
+                if !fresh.isEmpty {
+                    let kind = fresh[random.below(fresh.count)]
+                    let carried = (runLoot?.items[kind.rawValue] ?? 0) + (kind == .rareCandy ? (runLoot?.candies ?? 0) : 0)
+                    return (kind, min(count(of: kind, have: bag[kind] ?? 0), max(1, carried)))
+                }
                 let kind = items[random.below(items.count)]
                 return (kind, count(of: kind, have: bag[kind] ?? 0))
             }
@@ -265,9 +267,9 @@ enum VillainRules {
         return picked
     }
 
-    /// The ambush's HP and stats: they come three against six, so each stands longer, more so for a precious item (the
-    /// owner: "faut pas que tu les battes tout le temps"). Measured on 2026-11-10 over 420 fights a tier, a team of
-    /// legendaries wins 91, 80, 72, 57 and 44 % from T1 to T5, Charizard and friends 49, 27, 13, 8 and 4 %.
+    /// The ambush's base HP and stats before it is scaled to the defender (`CompanionStore.ambushBoost`): they come three
+    /// against six, so each stands longer, more so for a precious item (the owner: "faut pas que tu les battes tout le
+    /// temps"). This is only the starting point of the bisection; the tier's difficulty is `ambushTargetWin`.
     static func ambushFactors(_ tier: DungeonTier) -> (hp: Double, stats: Double) {
         switch tier {
         case .t1: (2.6, 1.15)
@@ -278,12 +280,28 @@ enum VillainRules {
         }
     }
 
-    static func gruntSpecs(_ species: [Int], tier: DungeonTier, seed: UInt64) -> [BattlerSpec] {
+    /// The share of chases the defending team should win, by tier (the owner, 2026-12-04: beaten 100 % of the time, "faut
+    /// que les teams soient adaptées à l'équipe que tu envoies ... le même ou très proche pourcentage de chance de gagner
+    /// peu importe l'équipe"). A precious item is harder to get back. Team Rocket (T5) is never fought
+    /// (`CompanionStore.defendAgainstAmbush`), so its value is unused.
+    static func ambushTargetWin(_ tier: DungeonTier) -> Double {
+        switch tier {
+        case .t1: 0.75
+        case .t2: 0.67
+        case .t3: 0.58
+        case .t4: 0.50
+        case .t5: 0.50
+        }
+    }
+
+    /// `boost` scales both HP and stats, how `CompanionStore.ambushBoost` tunes the grunts to the team that defends.
+    static func gruntSpecs(_ species: [Int], tier: DungeonTier, seed: UInt64, boost: Double = 1) -> [BattlerSpec] {
         var random = BattleRandom(seed: seed)
         let (hp, stats) = ambushFactors(tier)
         return species.enumerated().compactMap { i, id in
             let ivs = (0..<6).map { _ in 16 + random.below(16) }
-            return BattlerSpec.make(id: "grunt-\(i)-\(id)", speciesID: id, level: 100, ivs: ivs, hpFactor: hp, statFactor: stats)
+            return BattlerSpec.make(id: "grunt-\(i)-\(id)", speciesID: id, level: 100, ivs: ivs,
+                                    hpFactor: hp * boost, statFactor: stats * boost)
         }
     }
 

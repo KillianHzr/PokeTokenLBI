@@ -66,6 +66,26 @@ enum Changelog {
     }
 
     static let days: [ChangelogDay] = [
+        ChangelogDay(date: "2026-12-04", entries: [
+            .improved("2026-12-04-villain-scaled", { $0.t(
+                "습격은 이제 네가 방어에 보내는 팀에 맞춰 조정돼요. 팀이 강할수록 악당도 강해져서, 어떤 포켓몬을 보내든 추격이 확실한 승리가 아니라 진짜 승부가 돼요.",
+                "An ambush is now scaled to the team you send to defend: the villains get tougher against a stronger team, so a chase stays a real fight whatever your Pokémon, instead of a sure win.",
+                "襲撃は、防衛に送るチームに合わせて強さが調整されるようになりました。強いチームには悪党も強くなるので、どんなポケモンを送っても、追跡は確実な勝利ではなく本当の勝負になります。",
+                "Una emboscada ahora se ajusta al equipo que envías a defender: los villanos se vuelven más duros ante un equipo más fuerte, así una persecución sigue siendo un combate de verdad sea cual sea tu equipo, en vez de una victoria segura.",
+                "Une embuscade s'adapte maintenant à l'équipe que tu envoies la défendre : les méchants sont plus coriaces face à une équipe plus forte, pour que la poursuite reste un vrai combat quelle que soit ton équipe, au lieu d'une victoire assurée.",
+                "Uma emboscada agora se ajusta à equipe que você envia para defender: os vilões ficam mais fortes contra uma equipe mais forte, então uma perseguição continua sendo uma batalha de verdade seja qual for sua equipe, em vez de uma vitória garantida.",
+                "Ein Überfall passt sich jetzt dem Team an, das du zur Verteidigung schickst: Die Schurken werden gegen ein stärkeres Team härter, sodass eine Verfolgung ein echter Kampf bleibt, egal welche Pokémon du schickst, statt eines sicheren Siegs.",
+                "Засада теперь подстраивается под команду, которую ты отправляешь на защиту: злодеи становятся сильнее против сильной команды, так что погоня остаётся настоящим боем с любыми покемонами, а не гарантированной победой.") }),
+            .improved("2026-12-04-villain-variety", { $0.t(
+                "너를 습격하는 팀이 이제 거의 항상 스컬단이 아니에요. 어느 팀이 올지는 빈도에 따라 무작위로 정해지고, 로켓단이 가장 드물게 나와요.",
+                "The team that ambushes you is no longer almost always Team Skull: which one comes is now a weighted random draw, with Team Rocket the rarest.",
+                "あなたを襲うチームが、ほぼ毎回スカル団ということがなくなりました。どのチームが来るかは出現率に応じてランダムで決まり、ロケット団がいちばんまれです。",
+                "El equipo que te embosca ya no es casi siempre el Team Skull: ahora se sortea al azar según su frecuencia, y el Team Rocket es el más raro.",
+                "Les équipes qui t'attaquent par surprise ne sont plus presque toujours la Team Skull : celle qui vient est tirée au hasard selon sa fréquence, la Team Rocket étant la plus rare.",
+                "A equipe que te embosca não é mais quase sempre a Team Skull: qual delas vem agora é sorteada conforme a frequência, e a Team Rocket é a mais rara.",
+                "Das Team, das dich überfällt, ist nicht mehr fast immer Team Skull: Welches kommt, wird jetzt nach Häufigkeit zufällig bestimmt, und Team Rocket ist am seltensten.",
+                "Команда, устраивающая засаду, больше не почти всегда Team Skull: кто придёт, теперь определяется случайно по частоте, а Team Rocket встречается реже всех.") }),
+        ]),
         ChangelogDay(date: "2026-12-02", entries: [
             .improved("2026-12-02-dungeon-bag-live", { $0.t(
                 "던전을 탐험하는 동안 팀이 이제 출발할 때 가방에서 열매와 기력의 조각을 꺼내 가지 않아요. 전투에 필요할 때 가방에서 바로 쓰고, 쓰지 않은 것은 가방에 그대로 남아요.",
