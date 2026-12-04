@@ -435,6 +435,41 @@ final class DungeonStoreTests: XCTestCase {
         XCTAssertTrue(s.dungeonProgress.eggs.contains { $0.sourceSpeciesID == result.boss.speciesID })
     }
 
+    /// A shiny boss is recovered shiny, even a basic one already caught (the owner, 2026-12-04): in place of the
+    /// duplicate's tier egg, its own egg comes shiny, so the player gets the species shiny; already shiny, the tier egg.
+    func testAShinyBossIsRecoveredShiny() throws {
+        let bosses = DungeonCatalog.dungeon(.viridianForest).bosses
+        let boss = bosses[0]
+        XCTAssertNotEqual(SpeciesInfo.lineRarity(of: boss), .legendary, "a basic boss")
+        // A boss already in the Pokédex, not shiny: a shiny capture gives its own egg, not the tier egg.
+        let s = try store(dex: strong + bosses.map { graduated($0) }, inventory: [.ultraBall: 3]) {
+            $0.dungeons.wins["viridianForest"] = 1
+        }
+        XCTAssertFalse(s.hasCaughtShiny(boss))
+        XCTAssertTrue(s.recoversShiny(reward: .tierEgg, species: boss, isShiny: true), "shiny duplicate: its own shiny egg")
+        XCTAssertFalse(s.recoversShiny(reward: .tierEgg, species: boss, isShiny: false), "not shiny: the tier egg")
+        XCTAssertFalse(s.recoversShiny(reward: .ownEgg, species: boss, isShiny: true), "a new species already comes shiny")
+        // Already shiny: the tier egg as usual.
+        let shinyOwner = try store(dex: strong + bosses.map { var e = graduated($0); e.isShiny = true; return e },
+                                   inventory: [.ultraBall: 3]) { $0.dungeons.wins["viridianForest"] = 1 }
+        XCTAssertTrue(shinyOwner.hasCaughtShiny(boss))
+        XCTAssertFalse(shinyOwner.recoversShiny(reward: .tierEgg, species: boss, isShiny: true), "has it shiny: no recovery")
+        // End to end: a shiny boss duplicate yields the species' own shiny egg, no tier egg.
+        XCTAssertTrue(s.startExpedition(.viridianForest, team: Array(strong.prefix(3)).map(\.id)))
+        XCTAssertEqual(s.expedition?.bossReward, .tierEgg, "a duplicate before the shiny roll")
+        s.changeDungeons {
+            $0.expedition?.boss.isShiny = true
+            // The departure's decision for a shiny duplicate (`recoversShiny`): its own egg.
+            $0.expedition?.bossReward = nil
+        }
+        let species = try XCTUnwrap(s.expedition?.boss.speciesID)
+        let eggs = s.dungeonProgress.eggs.count
+        catchTheBoss(s)
+        let egg = try XCTUnwrap(s.dungeonProgress.eggs.dropFirst(eggs).first { $0.sourceSpeciesID == species })
+        XCTAssertTrue(egg.isShiny, "recovered shiny")
+        XCTAssertEqual(s.itemCount(.pokemonEgg), 0, "no ordinary tier egg")
+    }
+
     /// A legendary boss gives its egg once (the owner, 2026-11-04): shiny when the player has it, a Legendary Egg when
     /// the player has it shiny; one only, a first victory doubling none of it.
     func testALegendaryBossGivesItsEggOnce() throws {
