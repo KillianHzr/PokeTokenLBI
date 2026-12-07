@@ -90,6 +90,30 @@ final class HoverTipTests: XCTestCase {
         XCTAssertTrue(text.contains("Charmander"), text)
     }
 
+    /// A dungeon loot egg's tooltip names its species: the strip loads the name itself, so the bubble reads
+    /// "Bulbasaur Egg", not the "…" placeholder (the owner, 2026-12-07). It once stayed "Egg of …" because the loot
+    /// strip and icons built the tooltip as a plain string and nothing ever triggered the species name's load.
+    func testALootEggTooltipNamesItsSpecies() async throws {
+        let provider = StaticNames(names: ["en": "Bulbasaur"])
+        let l = L(.en)
+        // The title once the name is in, used to force that tip without a pointer over it.
+        let loaded = PokemonNameDisplayStore()
+        _ = await loaded.load(.init(kind: .pokemonSpecies, name: "1"), provider: provider)
+        let title = DungeonEggTitle.text(1, l: l, language: .en, names: loaded.names)
+        XCTAssertFalse(title.contains("…"), title)
+
+        var loot = ExpeditionLoot()
+        loot.eggs = [DungeonEgg(id: "e1", baseID: 1, form: nil, isShiny: false, sourceSpeciesID: 1)]
+        // The view starts with an empty store: only its own load may fill it.
+        let empty = PokemonNameDisplayStore()
+        let view = ExpeditionLootIcons(loot: loot, l: l, language: .en, displayStore: empty, provider: provider)
+            .padding(.top, 80).padding(.leading, 60)
+            .environment(\.forcedHoverTipID, title)
+            .hoverTipHost()
+        let text = try words(try await render(view))
+        XCTAssertTrue(text.contains("Bulbasaur"), text)
+    }
+
     /// Every tooltip of the app is a `HoverTip`: a system one (`.help`) would wait a second again, and never show
     /// over a faded view.
     func testTheAppHasNoSystemTooltip() throws {

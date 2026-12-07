@@ -66,6 +66,17 @@ enum Changelog {
     }
 
     static let days: [ChangelogDay] = [
+        ChangelogDay(date: "2026-12-07", entries: [
+            .fixed("2026-12-07-dungeon-egg-tooltip-name", { $0.t(
+                "탐험 중 가방 줄에 뜬 알 위에 마우스를 올리면 이름이 \"...의 알\"처럼 잘려 보이던 문제를 고쳤어요. 이제 어떤 포켓몬의 알인지 전체 이름이 보여요.",
+                "Fixed the egg in the bag strip during a run showing a cut off name like \"Egg of ...\" on hover: it now shows which Pokémon's egg it is in full.",
+                "探検中のバッグ欄でタマゴにカーソルを合わせると「…のタマゴ」のように名前が途切れて表示される問題を修正しました。どのポケモンのタマゴか、名前がすべて表示されます。",
+                "Corregido el Huevo de la bolsa durante una expedición que al pasar el cursor mostraba el nombre cortado, como \"Huevo de ...\": ahora muestra de qué Pokémon es el Huevo al completo.",
+                "Correction de l'œuf dans la bande du sac pendant une expédition dont le nom était coupé au survol, du genre \"Œuf de ...\" : il affiche maintenant en entier de quel Pokémon vient l'œuf.",
+                "Corrigido o Ovo na faixa da mochila durante uma expedição que mostrava o nome cortado ao passar o mouse, tipo \"Ovo de ...\": agora mostra de qual Pokémon é o Ovo por completo.",
+                "Das Ei in der Beutelleiste während eines Zugs zeigte beim Daraufzeigen einen abgeschnittenen Namen wie \"Ei von ...\". Jetzt steht vollständig da, von welchem Pokémon das Ei ist.",
+                "Исправлено: у яйца в полоске сумки во время похода при наведении имя обрезалось, вроде \"Яйцо: ...\". Теперь полностью видно, чьё это яйцо.") }),
+        ]),
         ChangelogDay(date: "2026-12-04", entries: [
             .improved("2026-12-04-shiny-boss-recovered", { $0.t(
                 "던전 보스가 색이 다르면 이제 반드시 색이 다른 채로 얻어요. 이미 가진 포켓몬이라도 그 포켓몬의 알을 색이 다른 상태로 주고, 이미 색이 다른 걸로 가지고 있으면 예전처럼 알을 줘요.",

@@ -349,6 +349,8 @@ struct ExpeditionLootIcons: View {
     let loot: ExpeditionLoot
     let l: L
     let language: AppLanguage
+    var displayStore = PokemonNameDisplayStore.shared
+    var provider: any PokemonNameProviding = PokemonNameClient.shared
 
     var body: some View {
         HStack(spacing: 4) {
@@ -358,9 +360,11 @@ struct ExpeditionLootIcons: View {
             }
             ForEach(loot.eggs) { egg in
                 SpriteView(speciesID: nil, size: 16, egg: egg.eggKind)
-                    .hoverTip(DungeonEggTitle.text(egg.baseID, l: l, language: language, secret: egg.isSecret == true))
+                    .hoverTip(DungeonEggTitle.text(egg.baseID, l: l, language: language,
+                                                   secret: egg.isSecret == true, names: displayStore.names))
             }
         }
+        .task(id: loot.eggs.map(\.baseID)) { await DungeonEggTitle.loadNames(loot.eggs, store: displayStore, provider: provider) }
     }
 
     private func icon(_ kind: ItemKind, _ count: Int) -> some View {
@@ -432,6 +436,7 @@ struct ExpeditionLootStrip: View {
         }
         .padding(6)
         .background(RoundedRectangle(cornerRadius: 10).fill(Color.black.opacity(0.10)))
+        .task(id: e.loot.eggs.map(\.baseID)) { await DungeonEggTitle.loadNames(e.loot.eggs) }
     }
 
     private var items: [(ItemKind, Int)] {
