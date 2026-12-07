@@ -96,6 +96,14 @@ struct DungeonEggTitle: View {
         return secret ? l.secretEggOf(name) : l.eggOf(name)
     }
 
+    /// Loads the species names of these eggs so a tooltip built from `text` reads a name, not "…". A view that holds
+    /// the tooltip reads the store's names, so it redraws when the name arrives.
+    static func loadNames(_ eggs: [DungeonEgg], store: PokemonNameDisplayStore = .shared,
+                          provider: any PokemonNameProviding = PokemonNameClient.shared) async {
+        await store.loadMissing(eggs.map { PokemonNameResource(kind: .pokemonSpecies, name: String($0.baseID)) },
+                                provider: provider)
+    }
+
     var body: some View {
         let resource = PokemonNameResource(kind: .pokemonSpecies, name: String(speciesID))
         Text(Self.text(speciesID, l: l, language: language, secret: secret, names: displayStore.names))
