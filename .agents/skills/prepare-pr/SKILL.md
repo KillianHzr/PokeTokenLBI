@@ -1,9 +1,9 @@
 ---
 name: prepare-pr
-description: Prepare, create, or update a PokeTokenBar pull request with an English Conventional Commits title, the repository PR template, and mandatory images for visible UI changes. Use for requests such as "PR 올려줘", "PR 만들어줘", "PR 본문 작성", "PR 수정", "create PR", or "update PR" in this repository.
+description: Prepare, create, or update a Tokedex pull request with an English Conventional Commits title, the repository PR template, and mandatory images for visible UI changes. Use for requests such as "PR 올려줘", "PR 만들어줘", "PR 본문 작성", "PR 수정", "create PR", or "update PR" in this repository.
 ---
 
-# Prepare a PokeTokenBar PR
+# Prepare a Tokedex PR
 
 Use this repository's title and template rules even when a personal PR skill is
 also active. The shared instructions live here; Claude Code discovers them via
@@ -31,7 +31,7 @@ Keep the body in a UTF-8 file and pass it with `gh ... --body-file`.
 ## In-app changelog
 
 Every PR adds what players can see of it to `Changelog.days`
-(`Sources/PokeTokenBar/Core/Changelog.swift`), under the day it is merged: one
+(`Sources/Tokedex/Core/Changelog.swift`), under the day it is merged: one
 short entry per change (`.new`, `.improved` or `.fixed`), with a unique id
 (`yyyy-MM-dd-slug`, its day first) placed at the top of its day, written for players
 rather than developers, in the eight app languages, without dashes. Add the day
@@ -43,7 +43,7 @@ nothing. `scripts/check-pr.py` reminds you when `Sources/` changed without it.
 ## Mandatory UI images
 
 Decide whether the full diff changes visible UI. Inspect changes outside
-`Sources/PokeTokenBar/UI/` too: data, localization, resources, and settings can
+`Sources/Tokedex/UI/` too: data, localization, resources, and settings can
 change what users see. A change inside that directory triggers the local image
 check; an outside change with visible effects needs `--ui-changes`. For changes
 inside the UI directory that have no visible effect (such as comments or an

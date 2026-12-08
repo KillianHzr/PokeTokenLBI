@@ -19,30 +19,30 @@ cd "$(dirname "$0")/.."
 THRESHOLD="${THRESHOLD:-75}"
 
 LOGIC_CORE=(
-  "Sources/PokeTokenBar/Core/CompanionModel.swift"
-  "Sources/PokeTokenBar/Core/PokemonForm.swift"
-  "Sources/PokeTokenBar/Core/CollectionWeight.swift"
-  "Sources/PokeTokenBar/Core/KoreanParticle.swift"
-  "Sources/PokeTokenBar/Core/CompanionStore.swift"
-  "Sources/PokeTokenBar/Core/PokemonProfile.swift"
-  "Sources/PokeTokenBar/Core/PokemonNameLocalization.swift"
-  "Sources/PokeTokenBar/Core/LocalizationErrors.swift"
-  "Sources/PokeTokenBar/Core/UsageStore.swift"
-  "Sources/PokeTokenBar/Core/Models.swift"
-  "Sources/PokeTokenBar/Core/UsageCost.swift"
-  "Sources/PokeTokenBar/Core/TokenFormatter.swift"
-  "Sources/PokeTokenBar/Core/UsageProvider.swift"
-  "Sources/PokeTokenBar/Core/LocalUsageReader.swift"
-  "Sources/PokeTokenBar/Core/LocalUsageCache.swift"
-  "Sources/PokeTokenBar/Core/ModelPricing.swift"
-  "Sources/PokeTokenBar/Core/CustomScanRoots.swift"
-  "Sources/PokeTokenBar/Core/UsageRecap.swift"
+  "Sources/Tokedex/Core/CompanionModel.swift"
+  "Sources/Tokedex/Core/PokemonForm.swift"
+  "Sources/Tokedex/Core/CollectionWeight.swift"
+  "Sources/Tokedex/Core/KoreanParticle.swift"
+  "Sources/Tokedex/Core/CompanionStore.swift"
+  "Sources/Tokedex/Core/PokemonProfile.swift"
+  "Sources/Tokedex/Core/PokemonNameLocalization.swift"
+  "Sources/Tokedex/Core/LocalizationErrors.swift"
+  "Sources/Tokedex/Core/UsageStore.swift"
+  "Sources/Tokedex/Core/Models.swift"
+  "Sources/Tokedex/Core/UsageCost.swift"
+  "Sources/Tokedex/Core/TokenFormatter.swift"
+  "Sources/Tokedex/Core/UsageProvider.swift"
+  "Sources/Tokedex/Core/LocalUsageReader.swift"
+  "Sources/Tokedex/Core/LocalUsageCache.swift"
+  "Sources/Tokedex/Core/ModelPricing.swift"
+  "Sources/Tokedex/Core/CustomScanRoots.swift"
+  "Sources/Tokedex/Core/UsageRecap.swift"
   # The save's paths (import, snapshots, the update's pure parts, the single instance): left out, their risky
   # branches had no test (2026-10-28 audit).
-  "Sources/PokeTokenBar/Core/SaveTransfer.swift"
-  "Sources/PokeTokenBar/Core/SaveSnapshots.swift"
-  "Sources/PokeTokenBar/Core/SingleInstance.swift"
-  "Sources/PokeTokenBar/Core/UpdateChecker.swift"
+  "Sources/Tokedex/Core/SaveTransfer.swift"
+  "Sources/Tokedex/Core/SaveSnapshots.swift"
+  "Sources/Tokedex/Core/SingleInstance.swift"
+  "Sources/Tokedex/Core/UpdateChecker.swift"
 )
 
 echo "▶ swift test (--enable-code-coverage)"
@@ -50,7 +50,7 @@ swift test --enable-code-coverage
 
 PROF=$(find .build -name 'default.profdata' | head -1)
 # dSYM 안에도 같은 이름의 DWARF 바이너리가 있어 head -1 이 그걸 집으면 llvm-cov 가 실패한다 → 제외.
-BIN=$(find .build -name 'PokeTokenBarPackageTests' -type f ! -path '*.dSYM/*' | head -1)
+BIN=$(find .build -name 'TokedexPackageTests' -type f ! -path '*.dSYM/*' | head -1)
 if [[ -z "$PROF" || -z "$BIN" ]]; then
   echo "✗ 커버리지 산출물(profdata/binary)을 찾지 못했습니다." >&2
   exit 1

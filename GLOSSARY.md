@@ -1,4 +1,4 @@
-# PokeTokenBar
+# Tokedex
 
 A companion game where the tokens a player spends raise Pokémon, and the Pokédex is the long-term goal.
 

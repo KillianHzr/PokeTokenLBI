@@ -1,4 +1,4 @@
-# PokeTokenBar — Claude 프로젝트 지침
+# Tokedex — Claude 프로젝트 지침
 
 이 파일은 **매 세션 전문이 로드된다.** 그래서 여기엔 *항상 적용되는 규칙*만 둔다.
 길고 상황별인 절차는 `docs/reference/` 로 내리고 아래 인덱스에서 "언제 읽는가"로 가리킨다.
@@ -56,13 +56,13 @@ Each merge into `main` is an update offered to every player by the in-app update
   player). A go is for that one merge. Then everything in `release` goes to `main` in that one PR: one merge, one
   update.
 - Never open a PR against `main` for a feature, not even to get CI: CI runs on that single `release → main` PR.
-- Before that merge, sync upstream PokeTokenBar and date the What's New entries with the merge day. After it,
-  fast-forward `release` to `main` if it fell behind, and rebuild the installed app from `main`.
+- Before that merge, date the What's New entries with the merge day. After it, fast-forward `release` to `main` if it
+  fell behind, and rebuild the installed app from `main`. (The repo is standalone since 2026-12-08, no upstream to sync.)
 
 ## What's New (앱 내 변경 내역): 매번 갱신
 
 플레이어가 볼 수 있는 변경을 만들 때마다(기능·수정·밸런스·문구, PR이든 직접 커밋이든) 같은 작업 안에서
-`Sources/PokeTokenBar/Core/Changelog.swift`의 `Changelog.days`를 **묻지 않고 항상** 갱신한다.
+`Sources/Tokedex/Core/Changelog.swift`의 `Changelog.days`를 **묻지 않고 항상** 갱신한다.
 앱의 신문(📰) 버튼과 업데이트 뒤 배너가 이 목록을 업데이트별로 보여 준다.
 
 - 반영(머지)되는 날짜의 항목에 넣고, 그 날짜가 없으면 맨 위에 새로 만든다(최신순, 날짜는 `yyyy-MM-dd`).

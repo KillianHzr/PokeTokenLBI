@@ -1,8 +1,8 @@
-# Contributing to PokeTokenBar
+# Contributing to Tokedex
 
 **English** · [한국어](CONTRIBUTING.ko.md) · [日本語](CONTRIBUTING.ja.md)
 
-Thanks for your interest in contributing! PokeTokenBar is a small, non-commercial
+Thanks for your interest in contributing! Tokedex is a small, non-commercial
 fan project, and contributions of all sizes are welcome — bug reports, fixes,
 new usage providers, translations, and documentation.
 
@@ -54,7 +54,7 @@ Because the repository squash-merges, the PR title becomes the commit subject on
 - Use an English PR title such as `fix(home): retain idle usage history` and fill
   out every applicable section and checklist in the pull request template.
 - **Every visible UI change** requires embedded images in `UI changes`, including
-  changes caused outside `Sources/PokeTokenBar/UI/`. Actual screenshots, local
+  changes caused outside `Sources/Tokedex/UI/`. Actual screenshots, local
   renders of the production UI, and clearly labeled illustrations are accepted.
   Label sample-data renders explicitly. Existing screens need before/after
   images; a new screen needs its image and an explanation that no previous screen
@@ -75,13 +75,13 @@ The app is provider-agnostic by design. When extending it, follow these rules
 (they are also enforced by tests):
 
 - **Adding a usage source** (a new AI CLI) = implement the `UsageProvider`
-  protocol (`Sources/PokeTokenBar/Core/UsageProvider.swift`) in one new type and
+  protocol (`Sources/Tokedex/Core/UsageProvider.swift`) in one new type and
   register it in the default `providers:` array of `UsageStore.init`
-  (`Sources/PokeTokenBar/Core/UsageStore.swift`). These are the core entry points,
+  (`Sources/Tokedex/Core/UsageStore.swift`). These are the core entry points,
   not a two-file limit. Depending on the source, also add or update its reader,
   shared cache integration, custom scan roots, and tests. Follow the
   [provider extension guide](docs/reference/provider-extension.md) and the
-  [provider contribution checklist](https://github.com/chattymin/PokeTokenBar/issues/115).
+  [provider contribution checklist](https://github.com/killianhzr/Tokedex/issues/115).
 - **Generic behavior must aggregate across all providers** (today/week/month
   totals, burn tier, companion rhythm). Do not attach a generic calculation to a
   single provider, and do not add `providerID == "..."` literal branches on
@@ -97,7 +97,7 @@ The app is provider-agnostic by design. When extending it, follow these rules
 
 ## Legal / intellectual property
 
-PokeTokenBar is an **unofficial, non-commercial fan project** and is not
+Tokedex is an **unofficial, non-commercial fan project** and is not
 affiliated with Nintendo, Game Freak, Creatures Inc., or The Pokémon Company
 (see the disclaimer in the [README](README.md#license--disclaimer)). To keep the
 project safe to maintain and distribute, contributions **must** follow these

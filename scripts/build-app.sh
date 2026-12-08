@@ -1,10 +1,10 @@
 #!/bin/bash
-# PokeTokenLBI.app 번들 조립 + /Applications 설치
+# Tokedex.app 번들 조립 + /Applications 설치
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 VERSION="2.5.6"
-APP_NAME="PokeTokenLBI"
+APP_NAME="Tokedex"
 BUILD_DIR="build"
 APP="$BUILD_DIR/$APP_NAME.app"
 GIT_COMMIT_SHA="$(git rev-parse HEAD 2>/dev/null || echo 'unknown')"
@@ -13,7 +13,7 @@ GIT_COMMIT_DATE="$(git log -1 --format='%cd' --date=format:'%Y-%m-%d %H:%M' 2>/d
 GIT_COMMIT_TIME="$(git log -1 --format='%ct' 2>/dev/null || date '+%s')"
 
 # Apply optional local patch (for private personal tweaks not committed to git)
-LOCAL_PATCH="${PTB_LOCAL_PATCH:-$HOME/Library/Application Support/PokeTokenBar/local.patch}"
+LOCAL_PATCH="${PTB_LOCAL_PATCH:-$HOME/Library/Application Support/Tokedex/local.patch}"
 if [[ -f "$LOCAL_PATCH" ]]; then
     echo "==> Applying local private patch from $LOCAL_PATCH"
     git apply "$LOCAL_PATCH" 2>/dev/null || true
@@ -31,7 +31,7 @@ SLICES=()
 for arch in "${ARCHS[@]}"; do
     echo "==> swift build -c release --arch $arch"
     swift build -c release --arch "$arch"
-    SLICES+=("$(swift build -c release --arch "$arch" --show-bin-path)/PokeTokenBar")
+    SLICES+=("$(swift build -c release --arch "$arch" --show-bin-path)/Tokedex")
 done
 
 echo "==> $APP 조립"
@@ -49,7 +49,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-    <key>CFBundleIdentifier</key><string>io.github.chattymin.poketokenbar</string>
+    <key>CFBundleIdentifier</key><string>io.github.killianhzr.tokedex</string>
     <key>CFBundleName</key><string>$APP_NAME</string>
     <key>CFBundleDisplayName</key><string>$APP_NAME</string>
     <key>CFBundleExecutable</key><string>$APP_NAME</string>
@@ -70,6 +70,8 @@ PLIST
 # The SMAppService agent of the builds before. The app now writes its own LaunchAgent plist (LoginItem); this one
 # stays in the bundle so the old registration can still be found and removed.
 mkdir -p "$APP/Contents/Library/LaunchAgents"
+# The filename and Label keep the old identifier on purpose: this bundled plist is only there so the oldest builds'
+# SMAppService registration can still be found and unregistered after the 2026-12-08 rename (see LoginItem.legacyPlistName).
 cat > "$APP/Contents/Library/LaunchAgents/io.github.chattymin.poketokenbar.login.plist" <<AGENT
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -93,7 +95,7 @@ cat > "$APP/Contents/Library/LaunchAgents/io.github.chattymin.poketokenbar.login
 AGENT
 
 echo "==> codesign"
-SIGN_IDENTITY="${CODESIGN_IDENTITY:-PokeTokenBar Local}"
+SIGN_IDENTITY="${CODESIGN_IDENTITY:-Tokedex Local}"
 # 안정적 Keychain ACL 을 위해서는 인증서 존재가 아니라 유효한 codesigning identity 가 필요하다.
 if security find-identity -v -p codesigning | grep -F "\"$SIGN_IDENTITY\"" >/dev/null; then
     # 안정적 자체 서명 신원 → 재빌드해도 Keychain "항상 허용" 유지
@@ -126,13 +128,13 @@ fi
 # SIGTERM asks the app to quit, and it ends as a Quit does (its crash marker cleaned). One that does not within ten
 # seconds (a hung main thread) is killed.
 pkill -x "$APP_NAME" 2>/dev/null || true
-pkill -x "PokeTokenBar" 2>/dev/null || true
+pkill -x "Tokedex" 2>/dev/null || true
 for _ in $(seq 1 20); do
-    pgrep -x "$APP_NAME" >/dev/null 2>&1 || pgrep -x "PokeTokenBar" >/dev/null 2>&1 || break
+    pgrep -x "$APP_NAME" >/dev/null 2>&1 || pgrep -x "Tokedex" >/dev/null 2>&1 || break
     sleep 0.5
 done
 pkill -9 -x "$APP_NAME" 2>/dev/null || true
-pkill -9 -x "PokeTokenBar" 2>/dev/null || true
+pkill -9 -x "Tokedex" 2>/dev/null || true
 if [[ -d "$DEST" ]] && ! mv "$DEST" "$PREVIOUS"; then
     rm -rf "$STAGED"
     echo "   ✗ could not move the installed app aside, left as it was" >&2

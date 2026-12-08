@@ -106,7 +106,7 @@ def validate(title, body, template, ui_changes):
 
 def ui_files_changed(base, head):
     result = subprocess.run(
-        ["git", "diff", "--name-only", f"{base}...{head}", "--", "Sources/PokeTokenBar/UI/"],
+        ["git", "diff", "--name-only", f"{base}...{head}", "--", "Sources/Tokedex/UI/"],
         cwd=ROOT, capture_output=True, text=True,
     )
     if result.returncode:
@@ -114,7 +114,7 @@ def ui_files_changed(base, head):
     return bool(result.stdout.strip())
 
 
-CHANGELOG = "Sources/PokeTokenBar/Core/Changelog.swift"
+CHANGELOG = "Sources/Tokedex/Core/Changelog.swift"
 
 
 def changelog_note(base, head):
