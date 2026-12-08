@@ -67,6 +67,15 @@ enum Changelog {
 
     static let days: [ChangelogDay] = [
         ChangelogDay(date: "2026-12-08", entries: [
+            .fixed("2026-12-08-haiku-fable-pricing", { $0.t(
+                "Haiku 5.5와 Fable 5.2 모델의 가격을 추가했어요. 이 모델을 쓰면 통계의 달러 비용이 이제 제대로 계산돼요.",
+                "Added the prices for the Haiku 5.5 and Fable 5.2 models: if you use them, the dollar cost in your stats is now counted properly instead of showing as unavailable.",
+                "Haiku 5.5とFable 5.2モデルの価格を追加しました。これらを使うと、統計のドル換算コストが「利用不可」ではなく正しく計算されます。",
+                "Añadidos los precios de los modelos Haiku 5.5 y Fable 5.2: si los usas, el coste en dólares de tus estadísticas ahora se calcula bien en vez de aparecer como no disponible.",
+                "Ajout des prix des modèles Haiku 5.5 et Fable 5.2 : si tu les utilises, le coût en dollars de tes stats est maintenant calculé correctement au lieu d'être indisponible.",
+                "Adicionados os preços dos modelos Haiku 5.5 e Fable 5.2: se você os usa, o custo em dólares das suas estatísticas agora é calculado corretamente em vez de aparecer como indisponível.",
+                "Preise für die Modelle Haiku 5.5 und Fable 5.2 ergänzt: Wenn du sie nutzt, werden die Dollarkosten in deinen Statistiken jetzt richtig berechnet statt als nicht verfügbar angezeigt.",
+                "Добавлены цены на модели Haiku 5.5 и Fable 5.2: если ты их используешь, стоимость в долларах в статистике теперь считается правильно, а не показывается как недоступная.") }),
             .new("2026-12-08-missing-shiny-filter", { $0.t(
                 "컬렉션의 '미보유'에서 이로치 필터를 켜면, 아직 이로치로 없는 포켓몬이 모두 보여요. 기본 포켓몬을 가지고 있으면 보통 색으로, 없으면 실루엣으로 나와요.",
                 "In the collection's Missing tab, turning on the shiny filter now shows every Pokémon you don't have shiny yet: in colour when you own the base one, as a silhouette when you don't.",
