@@ -67,6 +67,42 @@ enum Changelog {
 
     static let days: [ChangelogDay] = [
         ChangelogDay(date: "2026-12-08", entries: [
+            .fixed("2026-12-08-history-and-settings-back", { $0.t(
+                "이름이 바뀐 뒤 사라진 것처럼 보이던 토큰 기록, 최고 기록, 설정이 돌아왔어요. 업데이트 뒤 처음 열 때 저절로 가져오고, 그 사이에 쌓인 기록은 그대로 남아요. 예전에 내보낸 저장 파일도 다시 열 수 있어요.",
+                "Your token history, records and settings, which looked lost after the rename, are back: they are brought over by themselves the first time you open the app after updating, and what was counted since is kept. Save files exported before the rename open again too.",
+                "名前の変更後に消えたように見えていたトークンの履歴、最高記録、設定が戻りました。アップデート後に初めて開いたときに自動で引き継がれ、その間の記録もそのまま残ります。以前に書き出したセーブファイルもまた開けます。",
+                "Vuelven tu historial de tokens, tus récords y tus ajustes, que parecían perdidos tras el cambio de nombre: se traen solos la primera vez que abres la app después de actualizar, y lo contado desde entonces se conserva. Las partidas exportadas antes del cambio también se abren de nuevo.",
+                "Ton historique de jetons, tes records et tes réglages, qui semblaient perdus après le renommage, sont de retour : ils reviennent tout seuls à la première ouverture après la mise à jour, et ce qui a été compté depuis est gardé. Les sauvegardes exportées avant le renommage s'ouvrent de nouveau aussi.",
+                "Seu histórico de tokens, seus recordes e suas configurações, que pareciam perdidos após a renomeação, estão de volta: eles voltam sozinhos na primeira vez que você abre o app depois de atualizar, e o que foi contado desde então é mantido. Os saves exportados antes da renomeação também abrem de novo.",
+                "Dein Token-Verlauf, deine Rekorde und deine Einstellungen, die nach der Umbenennung verloren schienen, sind zurück: Sie werden beim ersten Öffnen nach dem Update von selbst übernommen, und was seitdem gezählt wurde, bleibt. Auch vor der Umbenennung exportierte Spielstände lassen sich wieder öffnen.",
+                "История токенов, рекорды и настройки, которые казались потерянными после переименования, вернулись: они переносятся сами при первом запуске после обновления, а всё посчитанное с тех пор сохраняется. Сохранения, экспортированные до переименования, тоже снова открываются.") }),
+            .improved("2026-12-08-new-app-icon", { $0.t(
+                "앱 아이콘이 새로워졌어요. 화면에 터미널이 켜진 포켓몬 도감 모양의 알이에요.",
+                "The app has a new icon: an egg that is also a Pokédex, with a terminal on its screen.",
+                "アプリのアイコンが新しくなりました。画面にターミナルが映った、ポケモン図鑑のようなタマゴです。",
+                "La app tiene un icono nuevo: un huevo que también es una Pokédex, con un terminal en la pantalla.",
+                "L'app a une nouvelle icône : un œuf qui est aussi un Pokédex, avec un terminal à l'écran.",
+                "O app tem um ícone novo: um ovo que também é uma Pokédex, com um terminal na tela.",
+                "Die App hat ein neues Symbol: ein Ei, das zugleich ein Pokédex ist, mit einem Terminal auf dem Bildschirm.",
+                "У приложения новый значок: яйцо, которое ещё и покедекс, с терминалом на экране.") }),
+            .fixed("2026-12-08-popover-anchor-fallback", { $0.t(
+                "메뉴 바 아이콘이 가려져 있을 때(예: 노치 뒤) 창이 화면 왼쪽 위로 튀던 문제를 고쳤어요. 이제 화면 오른쪽 위에 깔끔하게 열려요.",
+                "Fixed the window jumping to the top left when the menu bar icon is hidden (for example behind a notch): it now opens tidily at the top right instead.",
+                "メニューバーのアイコンが隠れているとき（ノッチの裏など）に、ウィンドウが画面左上に飛んでいた問題を修正しました。今は画面右上にきちんと開きます。",
+                "Corregida la ventana que saltaba a la esquina superior izquierda cuando el icono de la barra de menús está oculto (por ejemplo tras una muesca): ahora se abre ordenadamente arriba a la derecha.",
+                "Correction de la fenêtre qui sautait en haut à gauche quand l'icône de la barre de menus est cachée (par exemple derrière une encoche) : elle s'ouvre maintenant proprement en haut à droite.",
+                "Corrigida a janela que pulava para o canto superior esquerdo quando o ícone da barra de menus está oculto (por exemplo atrás de um notch): agora abre direitinho no canto superior direito.",
+                "Das Fenster sprang nach links oben, wenn das Menüleistensymbol verborgen ist (etwa hinter einer Notch). Jetzt öffnet es ordentlich rechts oben.",
+                "Исправлено: окно прыгало в левый верхний угол, когда значок в строке меню скрыт (например, за вырезом). Теперь оно аккуратно открывается справа вверху.") }),
+            .fixed("2026-12-08-save-migration-robust", { $0.t(
+                "이름 변경 후 저장 데이터가 비어 보일 수 있던 문제를 고쳤어요. 이전 저장을 더 확실하게 가져오고, 예전 폴더는 백업으로 남겨 둬요. 진행 상황은 사라지지 않아요.",
+                "Fixed a case where your save could look empty after the rename: the old save is now brought over more reliably, and the old folder is kept as a backup. Your progress is not lost.",
+                "名前の変更後にセーブが空に見えることがある問題を修正しました。以前のセーブをより確実に引き継ぎ、古いフォルダはバックアップとして残します。進行状況は失われません。",
+                "Corregido un caso en que tu partida podía verse vacía tras el cambio de nombre: la partida antigua se traslada de forma más fiable y la carpeta anterior se conserva como copia. Tu progreso no se pierde.",
+                "Correction d'un cas où ta sauvegarde pouvait sembler vide après le renommage : l'ancienne sauvegarde est reprise de façon plus fiable, et l'ancien dossier est gardé en copie. Ta progression n'est pas perdue.",
+                "Corrigido um caso em que seu save podia parecer vazio após a renomeação: o save antigo é trazido de forma mais confiável e a pasta antiga é mantida como backup. Seu progresso não se perde.",
+                "Ein Fall behoben, in dem dein Spielstand nach der Umbenennung leer wirken konnte: Der alte Spielstand wird jetzt zuverlässiger übernommen und der alte Ordner als Sicherung behalten. Dein Fortschritt geht nicht verloren.",
+                "Исправлен случай, когда сохранение могло выглядеть пустым после переименования: старое сохранение теперь переносится надёжнее, а старая папка остаётся как резервная копия. Прогресс не теряется.") }),
             .fixed("2026-12-08-rename-update-loop", { $0.t(
                 "이름이 바뀐 뒤 업데이트가 계속 떠 있던 문제를 고쳤어요. 설치 시 이전 앱(PokeTokenLBI)과 그 로그인 항목을 정리해서 Tokédex 하나만 남겨요.",
                 "Fixed an update that kept showing after the rename: installing now cleans up the old app (PokeTokenLBI) and its login item, leaving only Tokédex.",
