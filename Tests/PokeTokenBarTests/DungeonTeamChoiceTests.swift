@@ -57,8 +57,8 @@ final class DungeonTeamChoiceTests: XCTestCase {
         let weak = try [10, 13, 129, 16].map { try member($0) }
         let strong = try [150, 94, 3, 248].map { try member($0) }
         let choice = DungeonTeamBuilder.ComposeChoice(teams: [weak, strong], dungeon: dungeon, boss: nil)
-        XCTAssertEqual(choice.run(.init(screen: 6, climbs: 0, rounds: [])), strong.map(\.entryID))
-        XCTAssertEqual(DungeonTeamBuilder.ComposeChoice(teams: [weak], dungeon: dungeon, boss: nil).run(), weak.map(\.entryID),
+        XCTAssertEqual(choice.run(.init(screen: 6, climbs: 0, rounds: [])), strong)
+        XCTAssertEqual(DungeonTeamBuilder.ComposeChoice(teams: [weak], dungeon: dungeon, boss: nil).run(), weak,
                        "one team: no run")
         XCTAssertEqual(DungeonTeamBuilder.ComposeChoice(teams: [], dungeon: dungeon, boss: nil).run(), [])
     }
@@ -88,9 +88,27 @@ final class DungeonTeamChoiceTests: XCTestCase {
         XCTAssertEqual(Set(one.map { Set($0) }).count, one.count, "no team twice")
         XCTAssertLessThanOrEqual(one.count, 4)
         let start = DungeonTeamBuilder.searchStart(pool, dungeon: moon, size: 4, rules: moon.rules)
-        XCTAssertEqual(start.teams, teams)
-        XCTAssertTrue(Set(teams.flatMap { $0 }).isSubset(of: Set(start.bench)), "the starting teams' members on the bench")
-        XCTAssertEqual(Set(start.bench).count, start.bench.count, "each once")
+        let benched = start.bench.map(\.candidate.entryID)
+        XCTAssertEqual(start.teams.map { $0.map(\.candidate.entryID) }, teams)
+        XCTAssertTrue(Set(teams.flatMap { $0 }).isSubset(of: Set(benched)), "the starting teams' members on the bench")
+        XCTAssertEqual(Set(benched).count, benched.count, "each once")
+    }
+
+    /// A Pokémon weighed in each form it may fight in: the same one in another form is one swap away, in its own slot.
+    func testTheSearchSwapsAFormIn() throws {
+        let team = try [6, 9, 3, 143].map { try member($0) }
+        let megaX = try XCTUnwrap(BattlerSpec.make(id: "m6", speciesID: 6, form: PokemonForm("mega-x"), level: 100))
+        let mega = ExpeditionMember(entryID: "m6", spec: megaX)
+        let bench = (team + [mega]).map { m in
+            DungeonTeamBuilder.ComposeChoice.Pick(
+                candidate: DungeonCandidate(entryID: m.entryID, speciesID: m.spec.speciesID,
+                                            baseID: SpeciesInfo.baseID(of: m.spec.speciesID), form: m.spec.form,
+                                            rarity: .common, isShiny: false),
+                member: m)
+        }
+        let choice = DungeonTeamBuilder.ComposeChoice(teams: [team], dungeon: DungeonCatalog.dungeon(.mtMoon), boss: nil,
+                                                      bench: bench)
+        XCTAssertEqual(choice.swaps(of: team), [[mega] + team.dropFirst()])
     }
 
     /// [Regression] The owner's day dungeon of 2026-11-13: two teams weighed, the one kept won 88% of the runs where a
@@ -113,11 +131,11 @@ final class DungeonTeamChoiceTests: XCTestCase {
         // (2026-12-01). One climb only keeps a single strong one, which this test refuses.
         let search = DungeonTeamBuilder.ComposeChoice.Search(screen: 12, climbs: 4, climbFrom: 1,
                                                               rounds: [.init(keep: 3, runs: 24)])
-        let picked = choice.run(search)
+        let picked = choice.run(search).map(\.entryID)
         XCTAssertEqual(picked.count, 4)
         XCTAssertEqual(Set(picked).count, 4)
         XCTAssertGreaterThanOrEqual(Set(picked).intersection(strong.map(\.entryID)).count, 2, "\(picked)")
-        XCTAssertEqual(choice.run(search), picked, "the same choice, the same team, whatever the threads")
+        XCTAssertEqual(choice.run(search).map(\.entryID), picked, "the same choice, the same team, whatever the threads")
         XCTAssertEqual(choice.swaps(of: weak).count, 4 * 4, "each slot, each Pokémon of the bench not in it")
     }
 

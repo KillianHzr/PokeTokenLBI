@@ -11,7 +11,7 @@ struct OakDungeon: Equatable, Sendable {
     let team: [String]
     let win: Double
     let tokens: Int
-    var forms: [OakBattleForm] = []
+    let forms: [OakBattleForm]
     var capsules: [OakCapsule] = []
 }
 
@@ -42,6 +42,7 @@ struct OakDungeonOdds {
     let inputs: Inputs
     let team: [String]?
     let win: Double
+    let forms: [OakBattleForm]
 }
 
 extension CompanionStore {
@@ -69,7 +70,7 @@ extension CompanionStore {
             }
             guard let team = pick.team, pick.win >= least else { return nil }
             return OakDungeon(id: id, reason: reason, team: team, win: pick.win, tokens: dungeonCost(id),
-                              forms: forms.filter { team.contains($0.entryID) }, capsules: oakCapsules(for: team, in: id))
+                              forms: pick.forms.filter { team.contains($0.entryID) }, capsules: oakCapsules(for: team, in: id))
         }
         for dungeon in open where dungeon.id != .hallOfOrigin && state.dungeons.wins(dungeon.id) == 0 {
             if let advice = offer(dungeon.id, .firstWin) { return advice }
@@ -197,11 +198,12 @@ extension CompanionStore {
         guard oakSearchTasks[id]?.inputs != inputs else { return nil }
         let choice = composeChoice(for: id), search = oakComposeSearch
         let task = Task { [weak self] in
-            let team = await BattleEngine.offMain { search(choice) }
+            let members = await BattleEngine.offMain { search(choice) }
             guard let self, self.oakSearchTasks[id]?.inputs == inputs else { return }
-            let win = self.reachEstimate(team: team, for: id).map(self.oakWinOdds)
+            let win = members.isEmpty ? nil : self.oakWinOdds(self.reachEstimate(members: members, for: id))
             self.oakSearchTasks[id] = nil
-            self.oakSearches[id] = OakDungeonOdds(inputs: inputs, team: win == nil ? nil : team, win: win ?? 0)
+            self.oakSearches[id] = OakDungeonOdds(inputs: inputs, team: win == nil ? nil : members.map(\.entryID),
+                                                  win: win ?? 0, forms: self.oakFormsToSet(members))
         }
         oakSearchTasks[id] = (inputs, task)
         return nil
@@ -213,8 +215,18 @@ extension CompanionStore {
         if let cached = oakDungeonCache[id], cached.inputs == inputs { return cached }
         let team = composeTeam(for: id, forms: worn)
         let win = reachEstimate(team: team, for: id, forms: worn).map(oakWinOdds)
-        let odds = OakDungeonOdds(inputs: inputs, team: win == nil ? nil : team, win: win ?? 0)
+        let odds = OakDungeonOdds(inputs: inputs, team: win == nil ? nil : team, win: win ?? 0, forms: forms)
         oakDungeonCache[id] = odds
         return odds
+    }
+
+    /// The battle forms the search put on its team that its members do not wear yet.
+    private func oakFormsToSet(_ members: [ExpeditionMember]) -> [OakBattleForm] {
+        members.compactMap { member in
+            guard let form = BattleForms.form(speciesID: member.spec.speciesID, form: member.spec.form),
+                  let entry = state.dex.first(where: { $0.id == member.entryID }), battleFormChoice(for: entry) != form
+            else { return nil }
+            return OakBattleForm(entryID: member.entryID, form: form)
+        }
     }
 }
