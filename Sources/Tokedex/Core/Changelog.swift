@@ -67,6 +67,15 @@ enum Changelog {
 
     static let days: [ChangelogDay] = [
         ChangelogDay(date: "2026-12-08", entries: [
+            .fixed("2026-12-08-popover-anchor-fallback", { $0.t(
+                "메뉴 바 아이콘이 가려져 있을 때(예: 노치 뒤) 창이 화면 왼쪽 위로 튀던 문제를 고쳤어요. 이제 화면 오른쪽 위에 깔끔하게 열려요.",
+                "Fixed the window jumping to the top left when the menu bar icon is hidden (for example behind a notch): it now opens tidily at the top right instead.",
+                "メニューバーのアイコンが隠れているとき（ノッチの裏など）に、ウィンドウが画面左上に飛んでいた問題を修正しました。今は画面右上にきちんと開きます。",
+                "Corregida la ventana que saltaba a la esquina superior izquierda cuando el icono de la barra de menús está oculto (por ejemplo tras una muesca): ahora se abre ordenadamente arriba a la derecha.",
+                "Correction de la fenêtre qui sautait en haut à gauche quand l'icône de la barre de menus est cachée (par exemple derrière une encoche) : elle s'ouvre maintenant proprement en haut à droite.",
+                "Corrigida a janela que pulava para o canto superior esquerdo quando o ícone da barra de menus está oculto (por exemplo atrás de um notch): agora abre direitinho no canto superior direito.",
+                "Das Fenster sprang nach links oben, wenn das Menüleistensymbol verborgen ist (etwa hinter einer Notch). Jetzt öffnet es ordentlich rechts oben.",
+                "Исправлено: окно прыгало в левый верхний угол, когда значок в строке меню скрыт (например, за вырезом). Теперь оно аккуратно открывается справа вверху.") }),
             .fixed("2026-12-08-save-migration-robust", { $0.t(
                 "이름 변경 후 저장 데이터가 비어 보일 수 있던 문제를 고쳤어요. 이전 저장을 더 확실하게 가져오고, 예전 폴더는 백업으로 남겨 둬요. 진행 상황은 사라지지 않아요.",
                 "Fixed a case where your save could look empty after the rename: the old save is now brought over more reliably, and the old folder is kept as a backup. Your progress is not lost.",
