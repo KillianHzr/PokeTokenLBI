@@ -61,7 +61,7 @@ final class ZZRunReview: XCTestCase {
             print("REVIEW candidate \(i) \(t.map { "\($0.spec.speciesID)\($0.spec.form.map { "-\($0.rawValue)" } ?? "")" }) reach \(o.reach) win \(o.win) same \(Set(t.map(\.entryID)) == Set(team.map(\.entryID)))")
         }
         let picked = choice.run()
-        print("REVIEW composer picks the running team: \(Set(picked) == Set(team.map(\.entryID)))")
+        print("REVIEW composer picks the running team: \(Set(picked.map(\.entryID)) == Set(team.map(\.entryID)))")
     }
 
     /// From where the run stands now, the rest walked many times over: how often the boss falls.

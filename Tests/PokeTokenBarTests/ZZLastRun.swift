@@ -81,7 +81,7 @@ final class ZZLastRun: XCTestCase {
             print("LAST candidate \(i) attack first reach \(o.reach) win \(o.win) loops \(attackFirst.map(\.spec.moves))")
         }
         let picked = choice.run()
-        print("LAST composer picks the team used: \(Set(picked) == Set(team.map(\.entryID))) picked \(picked.prefix(6))")
+        print("LAST composer picks the team used: \(Set(picked.map(\.entryID)) == Set(team.map(\.entryID))) picked \(picked.prefix(6).map(\.entryID))")
     }
 
     /// How long a run of the day's dungeon takes, for the compose budget.
@@ -114,10 +114,8 @@ final class ZZLastRun: XCTestCase {
             for t in choice.teams { neighbours += choice.swaps(of: t).count }
             print("NOW \(id) swaps from the starts \(neighbours)")
             let start = Date()
-            let picked = choice.run()
+            let team = choice.run()
             print("NOW \(id) search \(Date().timeIntervalSince(start)) s")
-            let all = choice.bench.map(\.member)
-            let team = picked.compactMap { pid in all.first { $0.entryID == pid } }
             let dungeon = DungeonCatalog.dungeon(id)
             let o = DungeonTeamBuilder.odds(team: team, dungeon: dungeon, runs: 600, seed: 99, berries: choice.berries,
                                             revives: choice.revives, boss: choice.boss)
@@ -305,7 +303,7 @@ final class ZZLastRun: XCTestCase {
         print("WEEKLY boss \(boss.map { "\($0.speciesID) \($0.form.rawValue)" } ?? "none") rules \(store.teamRules(.weekly))")
         let names: [String: String] = Dictionary(store.dungeonCandidates.map { ($0.id, "\($0.finalID)\($0.form.map { "-" + $0.rawValue } ?? "")") }, uniquingKeysWith: { a, _ in a })
         let choice = store.composeChoice(for: .weekly)
-        let ids = await BattleEngine.offMain { choice.run() }
+        let ids = await BattleEngine.offMain { choice.run().map(\.entryID) }
         print("WEEKLY team \(ids.map { names[$0] ?? $0 })")
         let mega = store.dungeonCandidates.first { $0.finalID == 445 && $0.form != nil }
         let plain = store.dungeonCandidates.first { $0.finalID == 445 && $0.form == nil }
