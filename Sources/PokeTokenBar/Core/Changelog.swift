@@ -67,6 +67,15 @@ enum Changelog {
 
     static let days: [ChangelogDay] = [
         ChangelogDay(date: "2026-12-08", entries: [
+            .new("2026-12-08-missing-shiny-filter", { $0.t(
+                "컬렉션의 '미보유'에서 이로치 필터를 켜면, 아직 이로치로 없는 포켓몬이 모두 보여요. 기본 포켓몬을 가지고 있으면 보통 색으로, 없으면 실루엣으로 나와요.",
+                "In the collection's Missing tab, turning on the shiny filter now shows every Pokémon you don't have shiny yet: in colour when you own the base one, as a silhouette when you don't.",
+                "コレクションの「未入手」で色違いフィルターをオンにすると、まだ色違いで持っていないポケモンがすべて表示されます。通常のポケモンを持っていれば通常色で、いなければシルエットで表示されます。",
+                "En la pestaña Faltan de la colección, al activar el filtro variocolor ahora se ven todos los Pokémon que aún no tienes variocolor: en color si tienes el normal, en silueta si no.",
+                "Dans l'onglet Manquants de la collection, activer le filtre chromatique montre maintenant tous les Pokémon que tu n'as pas encore en chromatique : en couleur si tu as le normal, en silhouette sinon.",
+                "Na aba Faltando da coleção, ativar o filtro shiny agora mostra todos os Pokémon que você ainda não tem shiny: coloridos se você tem o normal, em silhueta se não.",
+                "Im Reiter „Fehlend“ der Sammlung zeigt der Schillernd-Filter jetzt jedes Pokémon, das du noch nicht schillernd hast: farbig, wenn du das normale besitzt, sonst als Silhouette.",
+                "Во вкладке «Не хватает» коллекции фильтр по шайни теперь показывает всех покемонов, которых у тебя ещё нет в шайни: в цвете, если обычный уже есть, иначе силуэтом.") }),
             .improved("2026-12-08-mt-coronet-longer", { l in l.t(
                 "\(l.dungeonName(.mtCoronet))이 이제 더 길어요. 가장 어려운 T4 던전(전설만, 보스 셋)이라서, 보통 T4보다 토큰이 3분의 1 더 들어요.",
                 "\(l.dungeonName(.mtCoronet)) is now a longer climb: as the hardest T4 dungeon (legendaries only, three bosses), it takes a third more tokens than a plain T4.",

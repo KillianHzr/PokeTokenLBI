@@ -34,6 +34,19 @@ final class FullDexTests: XCTestCase {
                        "the search and the filter both apply")
     }
 
+    /// Missing + shiny: every species not caught shiny stays, base caught or not (the cell draws the colour or a
+    /// silhouette); a species caught shiny drops out. The search still applies.
+    func testMissingShinyKeepsEverySpeciesNotCaughtShiny() {
+        // Pikachu and Eevee caught, only Pikachu caught shiny.
+        XCTAssertEqual(FullDexView.missingShinyIDs(names: names, caughtShiny: [25], query: "").count, 1024,
+                       "every species but the one caught shiny")
+        let eevee = FullDexView.missingShinyIDs(names: names, caughtShiny: [25], query: "eevee")
+        XCTAssertEqual(eevee, [133], "a caught base with no shiny is still listed, by its name")
+        XCTAssertEqual(FullDexView.missingShinyIDs(names: names, caughtShiny: [25], query: "pika"), [],
+                       "the one caught shiny is out, even when the search names it")
+        XCTAssertFalse(FullDexView.missingShinyIDs(names: names, caughtShiny: [25], query: "").contains(25))
+    }
+
     /// The family filter brings the whole line of what the search finds, its missing members too; Missing keeps those.
     func testTheFamilyFilterBringsTheWholeLineMissingMembersIncluded() {
         let caught = [4: "Charmander", 133: "Eevee"]
