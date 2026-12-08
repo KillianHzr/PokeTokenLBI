@@ -213,6 +213,29 @@ extension CompanionStore {
         BattleForms.forms(speciesID: entry.finalID).filter { state.dungeons.battleForms.contains($0.key) && wears(entry, $0) }
     }
 
+    /// The graduated Pokémon able to wear a battle form won, for the Pokédex page of that form.
+    func battleFormIndividuals(_ form: BattleForm) -> [DexEntry] {
+        guard state.dungeons.battleForms.contains(form.key) else { return [] }
+        return dexEntriesSorted.filter {
+            !$0.isReleased && $0.finalID == form.speciesID && $0.profile != nil && wears($0, form)
+        }
+    }
+
+    /// A Pokémon as it fights in a battle form: its stats in the dungeons, and the form's ability.
+    func battleFormSelf(_ entry: DexEntry, in form: BattleForm) -> (stats: [PokemonComputedStat], ability: String?)? {
+        var worn = entry
+        worn.form = form.form
+        guard let profile = entry.profile, let spec = DungeonTeamBuilder.spec(for: worn),
+              let data = SpeciesBattleTable.data(speciesID: form.speciesID, form: form.form) else { return nil }
+        let s = spec.stats
+        let values = [s.hp, s.attack, s.defense, s.specialAttack, s.specialDefense, s.speed]
+        let stats = PokemonStatCalculator.order.enumerated().map { i, name in
+            PokemonComputedStat(name: name, base: data.baseStats[i], iv: form.kind == .armor ? 31 : profile.ivs[name],
+                                value: values[i])
+        }
+        return (stats, spec.ability)
+    }
+
     /// The battle forms won for this species, for its Pokédex page.
     func wonBattleForms(speciesID: Int) -> [BattleForm] {
         BattleForms.forms(speciesID: speciesID).filter { state.dungeons.battleForms.contains($0.key) }

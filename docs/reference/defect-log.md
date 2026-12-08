@@ -2133,6 +2133,14 @@ read_when:
   (`PokemonForm.battleBase`). Guard: `BattleFormLabelTests` checks every species' battle forms read apart in every
   language.
 
+- **A page about the player's Pokémon shows its own numbers in every look it can take.** A battle form's Pokédex page found
+  no individual "caught in this look" and fell back to the species' base stats: a Mewtwo read 190 Attack in Mega X against
+  its 256 in its usual form, which a player took for a nerf, though its battles used the form's stats all along. **Why it
+  was missed:** the preview was made for forms never caught, and a battle form is never caught, only worn. The page now
+  shows the Pokémon able to wear a won battle form, with the stats it fights with in the dungeons and the form's ability
+  (`battleFormIndividuals`, `battleFormSelf`; `DungeonStoreTests.testABattleFormsPageShowsItsWearersAsTheyFight`). Sweep:
+  the other base-stats card is the Species tab, about the species on purpose.
+
 ## 에너지 (상시 표시 애니메이션)
 
 - **Every stream of usage writes takes the coalesced write.** The fix above left a second path: while a team

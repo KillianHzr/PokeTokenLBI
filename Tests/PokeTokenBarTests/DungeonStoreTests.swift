@@ -1455,6 +1455,25 @@ final class DungeonStoreTests: XCTestCase {
         XCTAssertGreaterThan(choice.bench.count, 6, "more than a team to swap from")
     }
 
+    /// [Regression] A battle form's Pokédex page showed its species' base stats, never the Pokémon's own: a Mewtwo read
+    /// 190 Attack in Mega X against its 256 in its usual form. The page shows each wearer as it fights in the dungeons.
+    func testABattleFormsPageShowsItsWearersAsTheyFight() throws {
+        var mewtwo = graduated(150, rarity: .legendary)
+        var profile = PokemonProfile.generate(seed: 1)
+        profile.level = 100
+        profile.ivs = PokemonIVs(hp: 31, attack: 31, defense: 31, specialAttack: 31, specialDefense: 31, speed: 31)
+        mewtwo.profile = profile
+        mewtwo.nature = .lax
+        let megaX = try XCTUnwrap(BattleForms.form(key: "150-mega-x"))
+        XCTAssertEqual(try store(dex: [mewtwo]).battleFormIndividuals(megaX).map(\.id), [], "not won yet")
+        let s = try store(dex: [mewtwo]) { $0.dungeons.battleForms = ["150-mega-x"] }
+        XCTAssertEqual(s.battleFormIndividuals(megaX).map(\.id), ["e150"])
+        let fights = try XCTUnwrap(s.battleFormSelf(mewtwo, in: megaX))
+        XCTAssertEqual(fights.stats.map(\.value), [441, 520, 324, 430, 265, 370])
+        XCTAssertEqual(fights.stats.map(\.iv), Array(repeating: 31, count: 6))
+        XCTAssertEqual(fights.ability, "steadfast")
+    }
+
     /// [Regression #182] While a team explores, tokens walking toward the next floor wait with the usage writes: each
     /// live read wrote the whole save (1.5 MB). A floor's event is written at once.
     func testAQuietStepWaitsForTheUsageWriteAndAnEventDoesNot() throws {
