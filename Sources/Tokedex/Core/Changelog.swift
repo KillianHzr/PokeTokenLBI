@@ -67,6 +67,15 @@ enum Changelog {
 
     static let days: [ChangelogDay] = [
         ChangelogDay(date: "2026-12-08", entries: [
+            .fixed("2026-12-08-rename-update-loop", { $0.t(
+                "이름이 바뀐 뒤 업데이트가 계속 떠 있던 문제를 고쳤어요. 설치 시 이전 앱(PokeTokenLBI)과 그 로그인 항목을 정리해서 Tokédex 하나만 남겨요.",
+                "Fixed an update that kept showing after the rename: installing now cleans up the old app (PokeTokenLBI) and its login item, leaving only Tokédex.",
+                "名前の変更後にアップデートが出続ける問題を修正しました。インストール時に以前のアプリ（PokeTokenLBI）とそのログイン項目を片付け、Tokédex だけを残します。",
+                "Corregida una actualización que seguía apareciendo tras el cambio de nombre: al instalar se limpia la app antigua (PokeTokenLBI) y su elemento de inicio, dejando solo Tokédex.",
+                "Correction d'une mise à jour qui restait proposée après le renommage : l'installation nettoie maintenant l'ancienne app (PokeTokenLBI) et son ouverture au login, et ne laisse que Tokédex.",
+                "Corrigida uma atualização que continuava aparecendo após a renomeação: a instalação agora remove o app antigo (PokeTokenLBI) e seu item de login, deixando só o Tokédex.",
+                "Ein Update, das nach der Umbenennung immer wieder angezeigt wurde, ist behoben: Die Installation räumt jetzt die alte App (PokeTokenLBI) und ihren Anmeldeobjekt-Eintrag auf und lässt nur Tokédex zurück.",
+                "Исправлено обновление, которое всё время показывалось после переименования: при установке теперь убирается старое приложение (PokeTokenLBI) и его элемент входа, остаётся только Tokédex.") }),
             .improved("2026-12-08-renamed-tokedex", { $0.t(
                 "앱 이름이 Tokédex 로 바뀌었어요. 네 컬렉션과 진행 상황은 그대로예요, 자동으로 옮겨져요.",
                 "The app is now called Tokédex. Your collection and progress are kept, moved over for you.",
