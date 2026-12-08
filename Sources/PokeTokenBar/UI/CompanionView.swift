@@ -2577,8 +2577,11 @@ struct PokemonDetailView: View {
         return formSpecies.first { $0.form == selectedForm } ?? store.dexCover(for: species)
     }
 
+    private var shownBattleForm: BattleForm? { BattleForms.form(speciesID: species.id, form: displayedSpecies.form) }
+
     private var allIndividuals: [DexEntry] {
-        store.pokemonIndividuals(speciesID: species.id, form: displayedSpecies.form)
+        if let form = shownBattleForm { return store.battleFormIndividuals(form) }
+        return store.pokemonIndividuals(speciesID: species.id, form: displayedSpecies.form)
     }
     /// Shiny unless Normal is picked: a species caught shiny opens shiny, even when its latest catch is normal. Normal
     /// can always be looked at, as a preview when none was caught in this form; shiny only once caught shiny.
@@ -2664,7 +2667,8 @@ struct PokemonDetailView: View {
                         switch current {
                         case .individual:
                             if let individual, let profile = individual.profile {
-                                individualSection(entry: individual, profile: profile, details: details)
+                                individualSection(entry: individual, profile: profile, details: details,
+                                                  battleForm: shownBattleForm)
                             } else {
                                 baseStatsSection(details)
                             }
@@ -3143,9 +3147,10 @@ struct PokemonDetailView: View {
         .accessibilityAddTraits(liked ? .isSelected : [])
     }
 
-    private func individualSection(entry: DexEntry, profile: PokemonProfile,
-                                   details: PokemonDetails) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
+    private func individualSection(entry: DexEntry, profile: PokemonProfile, details: PokemonDetails,
+                                   battleForm: BattleForm?) -> some View {
+        let fights = battleForm.flatMap { store.battleFormSelf(entry, in: $0) }
+        return VStack(alignment: .leading, spacing: 8) {
             HStack {
                 detailTitle(store.l.pokemonIndividual)
                 Spacer()
@@ -3157,7 +3162,10 @@ struct PokemonDetailView: View {
             }
             VStack(alignment: .leading, spacing: 1) {
                 Text(store.l.ability).font(.system(size: 11)).foregroundStyle(.secondary)
-                if let name = profile.abilityName {
+                if let ability = fights?.ability {
+                    PokemonNameLabel(.ability, ability, language: store.language)
+                        .font(.callout.weight(.semibold))
+                } else if let name = profile.abilityName {
                     PokemonNameLabel(.ability, name, language: store.language,
                                      suffix: profile.abilityIsHidden ? " · " + store.l.hiddenAbility : "")
                         .font(.callout.weight(.semibold))
@@ -3165,7 +3173,12 @@ struct PokemonDetailView: View {
                     Text("-").font(.callout.weight(.semibold))
                 }
             }
-            statsSection(PokemonStatCalculator.stats(details: details, profile: profile, nature: entry.nature))
+            if let fights {
+                statsSection(fights.stats, title: store.l.dungeonStats)
+            } else {
+                statsSection(PokemonStatCalculator.stats(details: details, profile: profile, nature: entry.nature),
+                             title: store.l.actualStats)
+            }
             detailTitle(store.l.activeMoves)
             if profile.moves.isEmpty {
                 Text(store.l.noLevelMoves).font(.callout).foregroundStyle(.secondary)
@@ -3195,10 +3208,10 @@ struct PokemonDetailView: View {
         .detailCard()
     }
 
-    private func statsSection(_ stats: [PokemonComputedStat]) -> some View {
+    private func statsSection(_ stats: [PokemonComputedStat], title: String) -> some View {
         let scaleMaximum = PokemonStatCalculator.displayScaleMaximum(for: stats.map(\.value))
         return VStack(alignment: .leading, spacing: 5) {
-            detailTitle(store.l.actualStats)
+            detailTitle(title)
             ForEach(stats) { stat in
                 statRow(name: stat.name, value: stat.value, iv: stat.iv, scaleMaximum: scaleMaximum)
             }

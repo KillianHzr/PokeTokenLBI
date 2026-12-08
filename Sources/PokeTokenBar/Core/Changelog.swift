@@ -67,6 +67,15 @@ enum Changelog {
 
     static let days: [ChangelogDay] = [
         ChangelogDay(date: "2026-12-08", entries: [
+            .fixed("2026-12-08-battle-form-own-stats", { $0.t(
+                "전투 형태의 도감 페이지에 이제 그 형태가 된 내 포켓몬이 보여요. 던전 능력치와 그 형태의 특성이 나와요. 전에는 종족값만 보여서 내 포켓몬의 능력치보다 낮아 보였어요.",
+                "A battle form's Pokédex page now shows your Pokémon in it: its stats in the dungeons and the form's ability. It only showed the species' base stats, which looked lower than your Pokémon's own.",
+                "バトルのすがたの図鑑ページに、そのすがたになった自分のポケモンが表示されるようになりました。ダンジョンでの能力値と、そのすがたの特性が出ます。これまでは種族値だけが表示され、自分のポケモンの能力値より低く見えていました。",
+                "La página de la Pokédex de una forma de combate muestra ahora a tu Pokémon con ella: sus estadísticas en las mazmorras y la habilidad de la forma. Solo mostraba las estadísticas base de la especie, que parecían más bajas que las de tu Pokémon.",
+                "La page Pokédex d'une forme de combat montre maintenant ton Pokémon sous cette forme : ses stats en donjon et le talent de la forme. Elle n'affichait que les stats de base de l'espèce, qui semblaient plus basses que celles de ton Pokémon.",
+                "A página da Pokédex de uma forma de batalha agora mostra seu Pokémon nela: os atributos nas masmorras e a habilidade da forma. Antes mostrava só os atributos base da espécie, que pareciam menores que os do seu Pokémon.",
+                "Die Pokédex-Seite einer Kampfform zeigt jetzt dein Pokémon in dieser Form: seine Werte in Dungeons und die Fähigkeit der Form. Bisher standen dort nur die Basiswerte der Art, die niedriger wirkten als die deines Pokémon.",
+                "Страница покедекса боевой формы теперь показывает твоего покемона в этой форме: его характеристики в подземельях и способность формы. Раньше там были только базовые характеристики вида, которые казались ниже, чем у твоего покемона.") }),
             .fixed("2026-12-08-compose-battle-forms", { l in
                 let mega = l.battleFormKindName(.mega), gmax = l.battleFormKindName(.gigantamax), hall = l.dungeonName(.hallOfOrigin)
                 return l.t(
