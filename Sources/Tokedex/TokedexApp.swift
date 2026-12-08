@@ -19,6 +19,9 @@ struct TokedexApp: App {
 final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     private var statusItem: NSStatusItem!
     private let popover = NSPopover()
+    /// An invisible 1pt window used to anchor the popover near the top right when the status item has no valid on-screen
+    /// position (its icon hidden in the menu bar overflow, e.g. under a notch): without it the popover lands top-left.
+    private var fallbackAnchor: NSWindow?
     private var outsideClickMonitor = OutsideClickMonitor()
     private var store: UsageStore!
     private var companion: CompanionStore!
@@ -783,11 +786,39 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         buildPopoverContent()   // 열 때 호스팅 트리 생성(닫힐 때 해제)
         // LSUIElement 앱이 비활성이면 팝오버 내부 버튼 클릭이 무시됨 — show 전에 활성화 보장
         NSApp.activate(ignoringOtherApps: true)
-        popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
+        if let anchor = statusItemAnchorIsOnScreen(button) ? nil : makeFallbackAnchor(), let view = anchor.contentView {
+            fallbackAnchor = anchor
+            popover.show(relativeTo: view.bounds, of: view, preferredEdge: .minY)
+        } else {
+            popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
+        }
         popover.contentViewController?.view.window?.makeKeyAndOrderFront(nil)
         syncMenuAnimation()   // 팝오버 열림 → 메뉴바 애니메이션 정지(중복 + WindowServer 부하 회피)
         store.requestNotificationAuthorizationIfNeeded()   // 알림 권한은 사용자가 앱을 처음 열 때 요청
         Task { await updater.check() }   // 팝오버 열 때 재확인(내부 minInterval 디바운스)
+    }
+
+    /// The status item icon has a real on-screen spot to anchor the popover to: its window exists and sits on a screen.
+    /// False when the icon is in the menu bar overflow (hidden, e.g. under a notch): its window is off every screen.
+    private func statusItemAnchorIsOnScreen(_ button: NSStatusBarButton) -> Bool {
+        guard let frame = button.window?.frame, frame.width > 0, frame.height > 0 else { return false }
+        return NSScreen.screens.contains { $0.frame.intersects(frame) }
+    }
+
+    /// A 1pt invisible window at the top right of the active screen, just under the menu bar, to anchor the popover to
+    /// when the status item cannot. Closed in `popoverDidClose`.
+    private func makeFallbackAnchor() -> NSWindow? {
+        let screen = NSScreen.main ?? NSScreen.screens.first
+        guard let visible = screen?.visibleFrame else { return nil }
+        let rect = NSRect(x: visible.maxX - 8, y: visible.maxY - 1, width: 1, height: 1)
+        let window = NSWindow(contentRect: rect, styleMask: .borderless, backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.level = .popUpMenu
+        window.backgroundColor = .clear
+        window.alphaValue = 0
+        window.ignoresMouseEvents = true
+        window.orderFrontRegardless()
+        return window
     }
 
     /// Start and stop are both delegate-driven so a second `show` path cannot
@@ -800,6 +831,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     /// 팝오버가 닫히면 호스팅 컨트롤러 해제(숨은 트리 재레이아웃 비용 제거) + 메뉴바 애니메이션 재개.
     func popoverDidClose(_ notification: Notification) {
         stopOutsideClickMonitor()
+        fallbackAnchor?.close()
+        fallbackAnchor = nil
         popover.contentViewController = nil
         syncMenuAnimation()
     }
