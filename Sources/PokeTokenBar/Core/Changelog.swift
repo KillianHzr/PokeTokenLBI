@@ -67,6 +67,26 @@ enum Changelog {
 
     static let days: [ChangelogDay] = [
         ChangelogDay(date: "2026-12-08", entries: [
+            .fixed("2026-12-08-battle-form-own-stats", { $0.t(
+                "전투 형태의 도감 페이지에 이제 그 형태가 된 내 포켓몬이 보여요. 던전 능력치와 그 형태의 특성이 나와요. 전에는 종족값만 보여서 내 포켓몬의 능력치보다 낮아 보였어요.",
+                "A battle form's Pokédex page now shows your Pokémon in it: its stats in the dungeons and the form's ability. It only showed the species' base stats, which looked lower than your Pokémon's own.",
+                "バトルのすがたの図鑑ページに、そのすがたになった自分のポケモンが表示されるようになりました。ダンジョンでの能力値と、そのすがたの特性が出ます。これまでは種族値だけが表示され、自分のポケモンの能力値より低く見えていました。",
+                "La página de la Pokédex de una forma de combate muestra ahora a tu Pokémon con ella: sus estadísticas en las mazmorras y la habilidad de la forma. Solo mostraba las estadísticas base de la especie, que parecían más bajas que las de tu Pokémon.",
+                "La page Pokédex d'une forme de combat montre maintenant ton Pokémon sous cette forme : ses stats en donjon et le talent de la forme. Elle n'affichait que les stats de base de l'espèce, qui semblaient plus basses que celles de ton Pokémon.",
+                "A página da Pokédex de uma forma de batalha agora mostra seu Pokémon nela: os atributos nas masmorras e a habilidade da forma. Antes mostrava só os atributos base da espécie, que pareciam menores que os do seu Pokémon.",
+                "Die Pokédex-Seite einer Kampfform zeigt jetzt dein Pokémon in dieser Form: seine Werte in Dungeons und die Fähigkeit der Form. Bisher standen dort nur die Basiswerte der Art, die niedriger wirkten als die deines Pokémon.",
+                "Страница покедекса боевой формы теперь показывает твоего покемона в этой форме: его характеристики в подземельях и способность формы. Раньше там были только базовые характеристики вида, которые казались ниже, чем у твоего покемона.") }),
+            .fixed("2026-12-08-compose-battle-forms", { l in
+                let mega = l.battleFormKindName(.mega), gmax = l.battleFormKindName(.gigantamax), hall = l.dungeonName(.hallOfOrigin)
+                return l.t(
+                "\"자동 편성\"이 이제 각 포켓몬을 얻어 둔 \(mega)·\(gmax) 형태를 쓸 때와 안 쓸 때로 모두 따져 보고, 가장 많이 이기는 형태로 바꿔 줘요. 아직 아무 형태도 고르지 않았어도 \(hall) 팀을 짜 줘요.",
+                "\"Compose for me\" now weighs each Pokémon with and without the \(mega) and \(gmax) forms you won for it, and puts it in the one that wins most. It also builds a \(hall) team when no form was set yet.",
+                "「おまかせ編成」は、手に入れた\(mega)や\(gmax)のすがたを使う場合と使わない場合の両方で各ポケモンを比べ、いちばん勝つすがたにするようになりました。まだすがたを選んでいなくても\(hall)のチームを組めます。",
+                "\"Componer por mí\" prueba ahora cada Pokémon con y sin las formas \(mega) y \(gmax) que has ganado para él, y le pone la que más gana. También arma un equipo para la \(hall) aunque aún no hayas elegido ninguna forma.",
+                "\"Composer pour moi\" essaie maintenant chaque Pokémon avec et sans les formes \(mega) et \(gmax) que tu as gagnées pour lui, et lui met celle qui gagne le plus. Il compose aussi une équipe pour la \(hall) même si aucune forme n'était encore choisie.",
+                "\"Montar para mim\" agora testa cada Pokémon com e sem as formas \(mega) e \(gmax) que você ganhou para ele, e coloca a que mais vence. Também monta uma equipe para o \(hall) mesmo sem nenhuma forma escolhida ainda.",
+                "\"Für mich zusammenstellen\" probiert jetzt jedes Pokémon mit und ohne die gewonnenen \(mega)- und \(gmax)-Formen aus und wählt die, die am häufigsten gewinnt. Es stellt auch ein Team für den \(hall) zusammen, wenn noch keine Form gewählt war.",
+                "\"Собрать за меня\" теперь пробует каждого покемона с полученными формами \(mega) и \(gmax) и без них и выбирает ту, что чаще побеждает. Он также собирает команду для подземелья \(hall), даже если форма ещё не выбрана.") }),
             .fixed("2026-12-08-haiku-fable-pricing", { $0.t(
                 "Haiku 5.5와 Fable 5.2 모델의 가격을 추가했어요. 이 모델을 쓰면 통계의 달러 비용이 이제 제대로 계산돼요.",
                 "Added the prices for the Haiku 5.5 and Fable 5.2 models: if you use them, the dollar cost in your stats is now counted properly instead of showing as unavailable.",

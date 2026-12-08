@@ -902,6 +902,17 @@ read_when:
   (`SaveTransferTests`, the `e150` choice). Sweep: every other use of `BattleForms.all` is a count, a medal or a draw,
   which leave the armor out on purpose.
 
+- **A search that picks a team weighs every form a member may fight in.** "Compose for me" built its pool from the battle
+  forms already chosen on the team screen (`dungeonCandidates`) and never put one on: a won Mega, free to wear and
+  stronger, was left out of the best team, and the Hall of Origin, which asks for a Mega or a Primal and a Gigantamax, got
+  no team at all without forms set by hand, so the button did nothing. **Why it was missed:** `HallOfOriginTeamTests` gave
+  the builder a pool already in its forms, and no test composed from a save with forms won but none chosen. The pool now
+  holds each Pokémon in its usual form and in each won form it wears (`composeForms`), the search swaps a form in as it
+  swaps a Pokémon, and the team kept goes in its forms (`wearForms`; `DungeonStoreTests.testComposeWearsTheWonBattleForms`,
+  `DungeonTeamChoiceTests.testTheSearchSwapsAFormIn`). Prof. Oak runs the same search: his odds read the team in its forms
+  and his advice names the forms to put on (`OakDungeonTests.testTheDungeonProposedSaysWhichFormTheSearchPutOn`). Sweep:
+  the ambush defenders picked without a saved team (`ambushDefenders`) also read the chosen forms only; not changed here.
+
 ## 외부 로그·사용량 소스
 
 - **토큰 파일 파서는 외부 도구의 실제 직렬화 구조체(중첩 객체)를 반영해야 한다.** `jetski-standalone-oauth-token`
@@ -2132,6 +2143,14 @@ read_when:
   species' forms adds that form's name ("Mega (Curly Form)"), in the chooser, the Pokédex and the boss's name
   (`PokemonForm.battleBase`). Guard: `BattleFormLabelTests` checks every species' battle forms read apart in every
   language.
+
+- **A page about the player's Pokémon shows its own numbers in every look it can take.** A battle form's Pokédex page found
+  no individual "caught in this look" and fell back to the species' base stats: a Mewtwo read 190 Attack in Mega X against
+  its 256 in its usual form, which a player took for a nerf, though its battles used the form's stats all along. **Why it
+  was missed:** the preview was made for forms never caught, and a battle form is never caught, only worn. The page now
+  shows the Pokémon able to wear a won battle form, with the stats it fights with in the dungeons and the form's ability
+  (`battleFormIndividuals`, `battleFormSelf`; `DungeonStoreTests.testABattleFormsPageShowsItsWearersAsTheyFight`). Sweep:
+  the other base-stats card is the Species tab, about the species on purpose.
 
 ## 에너지 (상시 표시 애니메이션)
 

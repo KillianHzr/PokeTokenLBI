@@ -56,8 +56,16 @@ final class OakDungeonTests: XCTestCase {
         addTeardownBlock { try? FileManager.default.removeItem(at: url) }
         let s = CompanionStore(provider: DungeonIndexProvider(index: index), clock: { self.now }, fileURL: url,
                                rng: SeededRNG(seed: 3), difficulty: 0.1)
-        s.oakComposeSearch = { $0.teams.first?.map(\.entryID) ?? [] }
+        s.oakComposeSearch = { $0.teams.first ?? [] }
         return s
+    }
+
+    private func members(_ ids: [String], of s: CompanionStore, in id: DungeonID) -> [ExpeditionMember] {
+        ids.compactMap { entryID in
+            s.dungeonCandidates.first { $0.id == entryID }.flatMap { entry in
+                s.dungeonSpec(entry, for: id).map { ExpeditionMember(entryID: entryID, spec: $0) }
+            }
+        }
     }
 
     private func settle(_ s: CompanionStore) async {
@@ -521,7 +529,8 @@ final class OakDungeonTests: XCTestCase {
         let left = try XCTUnwrap(withIVs.map(\.id).first { !greedy.contains($0) })
         let picked = [left] + greedy.dropFirst()
         XCTAssertNotEqual(s.oakCapsules(for: picked, in: .viridianForest), s.oakCapsules(for: greedy, in: .viridianForest))
-        s.oakComposeSearch = { _ in picked }
+        let team = members(picked, of: s, in: .viridianForest)
+        s.oakComposeSearch = { _ in team }
         s.oakWinOdds = { _ in 1 }
         await settle(s)
         let advice = try XCTUnwrap(s.oakDungeon)
@@ -533,12 +542,28 @@ final class OakDungeonTests: XCTestCase {
         XCTAssertNil(s.oakDungeon, "a dungeon's threshold reads Prof. Oak's own team")
     }
 
+    func testTheDungeonProposedSaysWhichFormTheSearchPutOn() async throws {
+        let s = try store(dex: withIVs) { $0.dungeons.battleForms = ["6-mega-x"] }
+        let greedy = s.composeTeam(for: .viridianForest)
+        var charizard = try XCTUnwrap(s.dungeonCandidates.first { $0.id == "e6" })
+        charizard.form = PokemonForm("mega-x")
+        let mega = ExpeditionMember(entryID: "e6", spec: try XCTUnwrap(s.dungeonSpec(charizard, for: .viridianForest)))
+        let team = [mega] + members(Array(greedy.filter { $0 != "e6" }.prefix(greedy.count - 1)), of: s, in: .viridianForest)
+        s.oakComposeSearch = { _ in team }
+        s.oakWinOdds = { $0.team.contains { $0.spec.form == PokemonForm("mega-x") } ? 1 : 0.6 }
+        await settle(s)
+        let advice = try XCTUnwrap(s.oakDungeon)
+        XCTAssertEqual(advice.win, 1, "judged in the Mega the search put on")
+        XCTAssertEqual(advice.forms, [OakBattleForm(entryID: "e6", form: try XCTUnwrap(BattleForms.form(key: "6-mega-x")))])
+    }
+
     func testAChallengeIsJudgedOnTheTeamComposeForMePicks() async throws {
         let s = try store(dex: withIVs) { $0.dungeons.wins = self.wins(self.belowT4) }
         let greedy = s.composeTeam(for: .daily)
         let left = try XCTUnwrap(withIVs.map(\.id).first { !greedy.contains($0) })
         let picked = [left] + greedy.dropFirst()
-        s.oakComposeSearch = { _ in picked }
+        let team = members(picked, of: s, in: .daily)
+        s.oakComposeSearch = { _ in team }
         s.oakWinOdds = { $0.dungeon.id == .daily && Set($0.team.map(\.entryID)) == Set(picked) ? 0.6 : 0 }
         await settle(s)
         XCTAssertEqual(s.oakDungeon?.id, .daily)

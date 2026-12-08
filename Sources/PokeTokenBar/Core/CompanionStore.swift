@@ -43,7 +43,7 @@ final class CompanionStore {
             oakSearches = [:]
         }
     }
-    @ObservationIgnored var oakComposeSearch: @Sendable (DungeonTeamBuilder.ComposeChoice) -> [String] = { $0.run() } {
+    @ObservationIgnored var oakComposeSearch: @Sendable (DungeonTeamBuilder.ComposeChoice) -> [ExpeditionMember] = { $0.run() } {
         didSet { oakSearches = [:] }
     }
     var oakSearches: [DungeonID: OakDungeonOdds] = [:]
