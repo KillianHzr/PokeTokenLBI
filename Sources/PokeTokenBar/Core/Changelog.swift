@@ -66,6 +66,35 @@ enum Changelog {
     }
 
     static let days: [ChangelogDay] = [
+        ChangelogDay(date: "2026-12-08", entries: [
+            .fixed("2026-12-08-haiku-fable-pricing", { $0.t(
+                "Haiku 5.5와 Fable 5.2 모델의 가격을 추가했어요. 이 모델을 쓰면 통계의 달러 비용이 이제 제대로 계산돼요.",
+                "Added the prices for the Haiku 5.5 and Fable 5.2 models: if you use them, the dollar cost in your stats is now counted properly instead of showing as unavailable.",
+                "Haiku 5.5とFable 5.2モデルの価格を追加しました。これらを使うと、統計のドル換算コストが「利用不可」ではなく正しく計算されます。",
+                "Añadidos los precios de los modelos Haiku 5.5 y Fable 5.2: si los usas, el coste en dólares de tus estadísticas ahora se calcula bien en vez de aparecer como no disponible.",
+                "Ajout des prix des modèles Haiku 5.5 et Fable 5.2 : si tu les utilises, le coût en dollars de tes stats est maintenant calculé correctement au lieu d'être indisponible.",
+                "Adicionados os preços dos modelos Haiku 5.5 e Fable 5.2: se você os usa, o custo em dólares das suas estatísticas agora é calculado corretamente em vez de aparecer como indisponível.",
+                "Preise für die Modelle Haiku 5.5 und Fable 5.2 ergänzt: Wenn du sie nutzt, werden die Dollarkosten in deinen Statistiken jetzt richtig berechnet statt als nicht verfügbar angezeigt.",
+                "Добавлены цены на модели Haiku 5.5 и Fable 5.2: если ты их используешь, стоимость в долларах в статистике теперь считается правильно, а не показывается как недоступная.") }),
+            .new("2026-12-08-missing-shiny-filter", { $0.t(
+                "컬렉션의 '미보유'에서 이로치 필터를 켜면, 아직 이로치로 없는 포켓몬이 모두 보여요. 기본 포켓몬을 가지고 있으면 보통 색으로, 없으면 실루엣으로 나와요.",
+                "In the collection's Missing tab, turning on the shiny filter now shows every Pokémon you don't have shiny yet: in colour when you own the base one, as a silhouette when you don't.",
+                "コレクションの「未入手」で色違いフィルターをオンにすると、まだ色違いで持っていないポケモンがすべて表示されます。通常のポケモンを持っていれば通常色で、いなければシルエットで表示されます。",
+                "En la pestaña Faltan de la colección, al activar el filtro variocolor ahora se ven todos los Pokémon que aún no tienes variocolor: en color si tienes el normal, en silueta si no.",
+                "Dans l'onglet Manquants de la collection, activer le filtre chromatique montre maintenant tous les Pokémon que tu n'as pas encore en chromatique : en couleur si tu as le normal, en silhouette sinon.",
+                "Na aba Faltando da coleção, ativar o filtro shiny agora mostra todos os Pokémon que você ainda não tem shiny: coloridos se você tem o normal, em silhueta se não.",
+                "Im Reiter 'Fehlend' der Sammlung zeigt der Schillernd-Filter jetzt jedes Pokémon, das du noch nicht schillernd hast: farbig, wenn du das normale besitzt, sonst als Silhouette.",
+                "Во вкладке 'Не хватает' коллекции фильтр по шайни теперь показывает всех покемонов, которых у тебя ещё нет в шайни: в цвете, если обычный уже есть, иначе силуэтом.") }),
+            .improved("2026-12-08-mt-coronet-longer", { l in l.t(
+                "\(l.dungeonName(.mtCoronet))이 이제 더 길어요. 가장 어려운 T4 던전(전설만, 보스 셋)이라서, 보통 T4보다 토큰이 3분의 1 더 들어요.",
+                "\(l.dungeonName(.mtCoronet)) is now a longer climb: as the hardest T4 dungeon (legendaries only, three bosses), it takes a third more tokens than a plain T4.",
+                "\(l.dungeonName(.mtCoronet))が長くなりました。最も手強いT4ダンジョン（伝説のみ、ボス3体）なので、通常のT4より3分の1多くトークンがかかります。",
+                "\(l.dungeonName(.mtCoronet)) ahora es más largo: al ser la mazmorra T4 más difícil (solo legendarios, tres jefes), cuesta un tercio más de tokens que un T4 normal.",
+                "\(l.dungeonName(.mtCoronet)) est maintenant plus long : étant le donjon T4 le plus dur (légendaires seulement, trois boss), il coûte un tiers de jetons de plus qu'un T4 ordinaire.",
+                "\(l.dungeonName(.mtCoronet)) agora é mais longo: por ser a masmorra T4 mais difícil (só lendários, três chefes), custa um terço a mais de tokens que um T4 comum.",
+                "\(l.dungeonName(.mtCoronet)) ist jetzt länger: Als schwerster T4-Dungeon (nur Legendäre, drei Bosse) kostet er ein Drittel mehr Tokens als ein gewöhnlicher T4.",
+                "\(l.dungeonName(.mtCoronet)) теперь длиннее: как самое сложное подземелье T4 (только легендарные, три босса), оно требует на треть больше токенов, чем обычный T4.") }),
+        ]),
         ChangelogDay(date: "2026-12-07", entries: [
             .fixed("2026-12-07-dungeon-egg-tooltip-name", { $0.t(
                 "탐험 중 가방 줄에 뜬 알 위에 마우스를 올리면 이름이 \"...의 알\"처럼 잘려 보이던 문제를 고쳤어요. 이제 어떤 포켓몬의 알인지 전체 이름이 보여요.",
