@@ -133,7 +133,7 @@ enum SaveTransfer {
         decoder.dateDecodingStrategy = .iso8601
         // 헤더를 먼저 읽는다 — 본문이 상위 스키마라 못 읽혀도 "새 버전 세이브"로 정확히 안내하기 위해.
         guard let header = try? decoder.decode(SaveHeader.self, from: data),
-              header.format == SaveEnvelope.formatID else {
+              header.format == SaveEnvelope.formatID || header.format == LegacyInstall.saveFormatID else {
             throw SaveTransferError.notASaveFile
         }
         guard header.schema <= SaveEnvelope.schemaVersion else {

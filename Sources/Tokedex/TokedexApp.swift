@@ -86,6 +86,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         // the popover closes quickly. Registration domain only, so a user `defaults write` still wins.
         UserDefaults.standard.register(defaults: ["NSInitialToolTipDelay": 600])
         Self.migrateLegacyStorageIfNeeded()   // TokenMac → Tokedex 리네임: 기존 companion/캐시 보존
+        // The settings and the token history of before the rename, before any store reads them.
+        if AppEnv.isBundledApp, let id = Bundle.main.bundleIdentifier { LegacyInstall.bringSettingsOver(domain: id) }
         // 로그인아이템·SMAppService 에이전트 → LaunchAgent plist(크래시 자동 재실행). The real app only: a `swift run`
         // binary would point the agent at itself.
         if AppEnv.isBundledApp {

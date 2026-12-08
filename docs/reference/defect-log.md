@@ -2665,3 +2665,13 @@ read_when:
   date to come until then), and the replay counts the battle forms of the state it rebuilds, not today's. Sweep: no
   other draw item's condition changed on the branch. A change to what an achievement or a draw item asks takes a case
   in `HatchRules`.
+- **Renaming the app moves every place macOS files its data under the app's name.** The rename of 2026-12-08 carried
+  the save folder only. The bundle identifier also names the `UserDefaults` domain: 78 days of token history, the
+  records and every setting looked lost, though they sat untouched under the old identifier. Same class, found in the
+  sweep: the `format` of exported saves and restore points (refused on import), the typed logins (`session-key*.json`),
+  and "open at login" (`build-app.sh` deleted the old agent before the app could take it over). The save itself was
+  judged by its file size, which a game started over outgrows. **Why missed:** the tests built a new folder from
+  scratch and never went from an installed old app to the new one, and the settings had no test at all. `LegacyInstall`
+  holds the old names; `LegacyInstallTests` and `AppStatePathsTests` start from old data beside new data. An identifier
+  (bundle id, folder, file format, agent label) changes only with the bring-over of what it names, rehearsed on a copy
+  of a real player's data.

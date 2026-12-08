@@ -149,12 +149,17 @@ rm -rf "$PREVIOUS"
 
 # One-time switch from the app before the 2026-12-08 rename (PokeTokenLBI -> Tokedex). That old app updates by building
 # this (Tokedex) app, but its own reopen step still points at /Applications/PokeTokenLBI.app, so it would loop on the
-# update forever. The update runs this script, so we make the switch ourselves: drop the old app and its login agent,
-# quit the old instance, and open Tokedex. Only on that transition (old bundle present), never on a normal update.
+# update forever. The update runs this script, so we make the switch ourselves: drop the old app, quit the old instance,
+# and open Tokedex. Its login agent is left for Tokedex, which takes "open at login" over from it, then deletes it.
+# Only on that transition (old bundle present), never on a normal update.
 if [ "$APP_NAME" = "Tokedex" ] && [ -d "/Applications/PokeTokenLBI.app" ]; then
-    rm -f "$HOME/Library/LaunchAgents/io.github.chattymin.poketokenbar.launch.plist" 2>/dev/null || true
     rm -rf "/Applications/PokeTokenLBI.app"
     pkill -x PokeTokenLBI 2>/dev/null || true
+    # Tokedex copies the save at its first launch: the old app writes its last changes on quitting, so wait for it.
+    for _ in $(seq 1 20); do
+        pgrep -x PokeTokenLBI >/dev/null 2>&1 || break
+        sleep 0.5
+    done
     open "/Applications/Tokedex.app" 2>/dev/null || true
 fi
 
