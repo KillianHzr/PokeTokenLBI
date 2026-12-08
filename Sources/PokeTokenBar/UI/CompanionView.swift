@@ -1530,6 +1530,7 @@ struct CollectionView: View {
                     // The three scopes in one layout, by region with the same cells (the owner, 2026-11-18).
                     FullDexView(store: store, searchText: searchText, missingOnly: nav.dexScope == .missing,
                                 shinyOnly: shinyOnly && nav.dexScope != .missing,
+                                shinyMissing: shinyOnly && nav.dexScope == .missing,
                                 favoritesOnly: favoritesOnly && nav.dexScope != .missing, evolutionFamily: evolutionFamily,
                                 scope: $nav.dexScope, caughtOnly: nav.dexScope == .caught,
                                 rarityFilter: $selectedRarity, sort: nav.dexScope == .caught ? dexSort : .numberAsc,
@@ -1554,10 +1555,11 @@ struct CollectionView: View {
 
     /// The sort orders individuals and the caught grid; the whole Pokédex keeps its regions' order.
     private var sortsCaught: Bool { navigation.showingCollectionLog || navigation.dexScope == .caught }
-    /// Shiny only: individuals, caught species, the whole Pokédex's; the missing species have no shiny.
-    private var filtersShiny: Bool { navigation.showingCollectionLog || navigation.dexScope != .missing }
+    /// Shiny only: available in every scope. In "Missing" it lists the shinies still to get (the owner, 2026-12-08):
+    /// the species in colour if their base is caught, as silhouettes otherwise.
+    private var filtersShiny: Bool { true }
     /// Favorites only: the liked individuals, the species they went through; the missing species have none.
-    private var filtersFavorites: Bool { filtersShiny }
+    private var filtersFavorites: Bool { navigation.showingCollectionLog || navigation.dexScope != .missing }
 
     private var filterToolbar: some View {
         HStack(spacing: 6) {
@@ -1978,6 +1980,9 @@ struct FullDexView: View {
     let missingOnly: Bool
     /// Only the species caught shiny.
     var shinyOnly = false
+    /// In the "Missing" scope: list the species not caught shiny, in colour where the base is caught, as silhouettes
+    /// where it is not (the owner, 2026-12-08). Takes over the missing-only exclusion when on.
+    var shinyMissing = false
     /// Only the species a liked Pokémon went through.
     var favoritesOnly = false
     /// The search finds whole evolution families, their missing members included.
@@ -2018,9 +2023,17 @@ struct FullDexView: View {
         }
         let lines = store.speciesRarities
         // The scope and the other filters first: the rarity chips count what they would show.
-        let inScope = Self.visibleIDs(names: names, missingOnly: missingOnly, query: searchText, shinies: kept,
+        let inScope: Set<Int>
+        if shinyMissing {
+            // Every species not caught shiny: the cell draws the base in colour where caught, a silhouette otherwise.
+            let caughtShiny = Set(store.dexSpecies.filter(\.isShiny).map(\.id))
+            inScope = Self.missingShinyIDs(names: names, caughtShiny: caughtShiny, query: searchText,
+                                           family: evolutionFamily)
+        } else {
+            inScope = Self.visibleIDs(names: names, missingOnly: missingOnly, query: searchText, shinies: kept,
                                       family: evolutionFamily)
-            .filter { !caughtOnly || names[$0] != nil }
+                .filter { !caughtOnly || names[$0] != nil }
+        }
         let visible = selectedRarity.map { wanted in inScope.filter { rarity($0, species, lines) == wanted } } ?? inScope
         func shows(_ id: Int) -> Bool { visible.contains(id) }
         return VStack(alignment: .leading, spacing: 6) {
@@ -2109,6 +2122,17 @@ struct FullDexView: View {
         return ids.filter { id in
             (!missingOnly || names[id] == nil) && (shinies.map { $0.contains(id) } ?? true)
         }
+    }
+
+    /// The "Missing" scope filtered by shiny: every species whose shiny is still to get, that is, not in `caughtShiny`,
+    /// among those the search finds (whole families when `family` is on). A species whose base is caught stays in the
+    /// list: the cell draws it in colour, the others as silhouettes.
+    static func missingShinyIDs(names: [Int: String], caughtShiny: Set<Int>, query: String,
+                                family: Bool = false) -> Set<Int> {
+        let every = PokemonTypeData.generations.flatMap { Array($0) }
+        var ids = Set(every.filter { found($0, names: names, query: query) })
+        if family, !normalized(query).isEmpty { ids = Set(ids.flatMap(Self.family)) }
+        return ids.subtracting(caughtShiny)
     }
 
     /// Every species of the line `id` is in, from its first one down every branch.
