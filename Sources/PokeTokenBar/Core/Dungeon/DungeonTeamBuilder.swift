@@ -72,13 +72,15 @@ enum DungeonTeamBuilder {
     static func candidateTeams(_ pool: [(candidate: DungeonCandidate, spec: BattlerSpec)], dungeon: Dungeon, size: Int,
                                rules: [DungeonRule], keep: Int = 6, boss: ExpeditionBoss? = nil) -> [[String]] {
         searchStart(pool, dungeon: dungeon, size: size, rules: rules, keep: keep, boss: boss).teams
+            .map { $0.map(\.candidate.entryID) }
     }
 
     /// `candidateTeams`, and the bench a search swaps their members with: the best `benchSize` by each score, and in
-    /// each starting team's group (its type, its region) its best by the theme and the bosses.
+    /// each starting team's group (its type, its region) its best by the theme and the bosses. The pool may hold a
+    /// Pokémon more than once, in each form it may fight in: a team takes it once, the bench in each form.
     static func searchStart(_ pool: [(candidate: DungeonCandidate, spec: BattlerSpec)], dungeon: Dungeon, size: Int,
-                            rules: [DungeonRule], keep: Int = 6, boss: ExpeditionBoss? = nil,
-                            benchSize: Int = 12) -> (teams: [[String]], bench: [String]) {
+                            rules: [DungeonRule], keep: Int = 6, boss: ExpeditionBoss? = nil, benchSize: Int = 12)
+        -> (teams: [[(candidate: DungeonCandidate, spec: BattlerSpec)]], bench: [(candidate: DungeonCandidate, spec: BattlerSpec)]) {
         let foes = sampleFoes(dungeon)
         var random = BattleRandom(seed: 1)
         let bosses = boss.map { known in
@@ -100,8 +102,8 @@ enum DungeonTeamBuilder {
             return Double(s.hp + s.attack + s.defense + s.specialAttack + s.specialDefense + s.speed)
                 + Double(max(s.attack, s.specialAttack)) / 2
         }
-        func greedy(_ order: [Int], _ score: [Double]) -> (ids: [String], score: Double)? {
-            var team: [DungeonCandidate] = [], total = 0.0
+        func greedy(_ order: [Int], _ score: [Double]) -> (ids: [Int], score: Double)? {
+            var team: [DungeonCandidate] = [], picked: [Int] = [], total = 0.0
             func take(_ i: Int) -> Bool {
                 let item = admitted[i]
                 guard team.count < size, !team.contains(where: { $0.speciesID == item.candidate.speciesID }) else { return false }
@@ -110,6 +112,7 @@ enum DungeonTeamBuilder {
                     DungeonTeamRules.holds(rule, for: next) || rule == .sharedType || rule == .oneRegion || rule.isTeamMinimum
                 }) else { return false }
                 team = next
+                picked.append(i)
                 total += score[i]
                 return true
             }
@@ -129,7 +132,7 @@ enum DungeonTeamBuilder {
             for i in order where team.count < size { _ = take(i) }
             guard team.count == size, rules.filter(\.isTeamMinimum).allSatisfy({ DungeonTeamRules.holds($0, for: team) })
             else { return nil }
-            return (team.map(\.entryID), total)
+            return (picked, total)
         }
         var groups: [[Int]] = [Array(admitted.indices)]
         if rules.contains(.sharedType) {
@@ -140,24 +143,27 @@ enum DungeonTeamBuilder {
             groups = groups.flatMap { group in regions.map { region in group.filter { admitted[$0].candidate.generation == region } } }
         }
         func best(_ indices: [Int], by score: [Double]) -> [Int] {
-            indices.sorted { (score[$0], admitted[$0].candidate.entryID) > (score[$1], admitted[$1].candidate.entryID) }
+            indices.sorted { a, b in
+                (score[a], admitted[a].candidate.entryID, admitted[a].candidate.form?.rawValue ?? "")
+                    > (score[b], admitted[b].candidate.entryID, admitted[b].candidate.form?.rawValue ?? "")
+            }
         }
-        func ranked(_ score: [Double]) -> [(ids: [String], score: Double, group: Int)] {
+        func ranked(_ score: [Double]) -> [(ids: [Int], score: Double, group: Int)] {
             groups.indices.compactMap { g in
                 greedy(best(groups[g], by: score), score).map { ($0.ids, $0.score, g) }
             }
             .sorted { $0.score > $1.score }
         }
-        var teams: [[String]] = [], seedGroups: [Int] = []
+        var teams: [[Int]] = [], seedGroups: [Int] = []
         let starts = ranked(theme).prefix(keep) + ranked(withBosses).prefix(keep / 2)
             + (bosses.isEmpty ? [] : ranked(bossFirst).prefix(keep / 2)) + ranked(power).prefix(keep / 2)
         for start in starts where !teams.contains(where: { Set($0) == Set(start.ids) }) {
             teams.append(start.ids)
             seedGroups.append(start.group)
         }
-        var bench: [String] = []
+        var bench: [Int] = []
         func add(_ indices: some Sequence<Int>) {
-            for i in indices where !bench.contains(admitted[i].candidate.entryID) { bench.append(admitted[i].candidate.entryID) }
+            for i in indices where !bench.contains(i) { bench.append(i) }
         }
         let all = Array(admitted.indices)
         add(best(all, by: withBosses).prefix(benchSize))
@@ -166,8 +172,8 @@ enum DungeonTeamBuilder {
         if groups.count > 1 {
             for g in Set(seedGroups).sorted() { add(best(groups[g], by: withBosses).prefix(benchSize / 2)) }
         }
-        for team in teams { for id in team where !bench.contains(id) { bench.append(id) } }
-        return (teams, bench)
+        for team in teams { add(team) }
+        return (teams.map { $0.map { admitted[$0] } }, bench.map { admitted[$0] })
     }
 
     /// "Compose for me" off the main thread (the owner, 2026-11-13: "il faut simuler plein d'équipes même si on a un
@@ -224,11 +230,12 @@ enum DungeonTeamBuilder {
             }
         }
 
-        func run(_ search: Search = Search()) -> [String] {
+        /// The team kept, each member in the form it fights in.
+        func run(_ search: Search = Search()) -> [ExpeditionMember] {
             guard let first = teams.first else { return [] }
-            guard teams.count > 1 || !bench.isEmpty else { return first.map(\.entryID) }
+            guard teams.count > 1 || !bench.isEmpty else { return first }
             var tried: [[ExpeditionMember]] = [], tallies: [Tally] = [], seen = Set<[String]>()
-            func fresh(_ team: [ExpeditionMember]) -> Bool { seen.insert(team.map(\.entryID).sorted()).inserted }
+            func fresh(_ team: [ExpeditionMember]) -> Bool { seen.insert(team.map(Self.key).sorted()).inserted }
             func play(_ indices: [Int], from: Int, to: Int) {
                 guard to > from else { return }
                 let chunk = 8
@@ -274,16 +281,20 @@ enum DungeonTeamBuilder {
                 played = round.runs
                 alive = ranking(alive)
             }
-            return tried[alive[0]].map(\.entryID)
+            return tried[alive[0]]
         }
 
-        /// Every valid team one Pokémon of the bench away from `team`, the swapped one in its place.
+        private static func key(_ member: ExpeditionMember) -> String { "\(member.entryID)|\(member.spec.form?.rawValue ?? "")" }
+
+        /// Every valid team one Pokémon of the bench away from `team`, the swapped one in its place: another Pokémon, or
+        /// the same one in another form.
         func swaps(of team: [ExpeditionMember]) -> [[ExpeditionMember]] {
-            let known = Dictionary(bench.map { ($0.member.entryID, $0.candidate) }, uniquingKeysWith: { first, _ in first })
-            guard let members = Optional(team.compactMap { known[$0.entryID] }), members.count == team.count else { return [] }
+            let known = Dictionary(bench.map { (Self.key($0.member), $0.candidate) }, uniquingKeysWith: { first, _ in first })
+            guard let members = Optional(team.compactMap { known[Self.key($0)] }), members.count == team.count else { return [] }
             var out: [[ExpeditionMember]] = []
             for slot in team.indices {
-                for pick in bench where !team.contains(where: { $0.entryID == pick.member.entryID }) {
+                for pick in bench where Self.key(pick.member) != Self.key(team[slot])
+                    && !team.indices.contains(where: { $0 != slot && team[$0].entryID == pick.member.entryID }) {
                     var candidates = members
                     candidates[slot] = pick.candidate
                     guard DungeonTeamRules.isValid(candidates, size: team.count, rules: rules) else { continue }

@@ -902,6 +902,17 @@ read_when:
   (`SaveTransferTests`, the `e150` choice). Sweep: every other use of `BattleForms.all` is a count, a medal or a draw,
   which leave the armor out on purpose.
 
+- **A search that picks a team weighs every form a member may fight in.** "Compose for me" built its pool from the battle
+  forms already chosen on the team screen (`dungeonCandidates`) and never put one on: a won Mega, free to wear and
+  stronger, was left out of the best team, and the Hall of Origin, which asks for a Mega or a Primal and a Gigantamax, got
+  no team at all without forms set by hand, so the button did nothing. **Why it was missed:** `HallOfOriginTeamTests` gave
+  the builder a pool already in its forms, and no test composed from a save with forms won but none chosen. The pool now
+  holds each Pokémon in its usual form and in each won form it wears (`composeForms`), the search swaps a form in as it
+  swaps a Pokémon, and the team kept goes in its forms (`wearForms`; `DungeonStoreTests.testComposeWearsTheWonBattleForms`,
+  `DungeonTeamChoiceTests.testTheSearchSwapsAFormIn`). Prof. Oak runs the same search: his odds read the team in its forms
+  and his advice names the forms to put on (`OakDungeonTests.testTheDungeonProposedSaysWhichFormTheSearchPutOn`). Sweep:
+  the ambush defenders picked without a saved team (`ambushDefenders`) also read the chosen forms only; not changed here.
+
 ## 외부 로그·사용량 소스
 
 - **토큰 파일 파서는 외부 도구의 실제 직렬화 구조체(중첩 객체)를 반영해야 한다.** `jetski-standalone-oauth-token`
