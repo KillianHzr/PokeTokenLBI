@@ -33,6 +33,12 @@ struct UsageLedger: Equatable, Sendable {
         }
     }
 
+    /// Takes another ledger's days, each at its larger total (`LegacyInstall`).
+    mutating func merge(_ other: UsageLedger) {
+        tokensByDay.merge(other.tokensByDay, uniquingKeysWith: max)
+        coveredSince = [coveredSince, other.coveredSince].compactMap { $0 }.min()
+    }
+
     /// Drops what no recap can reach any more. Day keys are `yyyy-MM-dd`, which sorts
     /// lexicographically the same way it sorts chronologically.
     mutating func prune(before cutoff: String) {

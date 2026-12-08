@@ -29,6 +29,12 @@ struct CostLedger: Equatable, Sendable {
         }
     }
 
+    /// Takes another ledger's days, each at its larger cost (`LegacyInstall`).
+    mutating func merge(_ other: CostLedger) {
+        costByDay.merge(other.costByDay, uniquingKeysWith: max)
+        pricedTokensByDay.merge(other.pricedTokensByDay, uniquingKeysWith: max)
+    }
+
     mutating func prune(before cutoff: String) {
         costByDay = costByDay.filter { $0.key >= cutoff }
         pricedTokensByDay = pricedTokensByDay.filter { $0.key >= cutoff }
@@ -377,6 +383,11 @@ extension StatsRecords {
         var isEmpty: Bool { bestDay == nil && longestStreak == 0 }
 
         mutating func merge(_ records: StatsRecords) {
+            merge(Kept(bestDay: records.bestDay, bestWeek: records.bestWeek, bestMonth: records.bestMonth,
+                       longestStreak: records.longestStreak))
+        }
+
+        mutating func merge(_ records: Kept) {
             func best(_ a: Record?, _ b: Record?) -> Record? {
                 guard let a else { return b }
                 guard let b else { return a }
