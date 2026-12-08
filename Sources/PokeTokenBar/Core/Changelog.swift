@@ -66,6 +66,17 @@ enum Changelog {
     }
 
     static let days: [ChangelogDay] = [
+        ChangelogDay(date: "2026-12-08", entries: [
+            .improved("2026-12-08-mt-coronet-longer", { l in l.t(
+                "\(l.dungeonName(.mtCoronet))이 이제 더 길어요. 가장 어려운 T4 던전(전설만, 보스 셋)이라서, 보통 T4보다 토큰이 3분의 1 더 들어요.",
+                "\(l.dungeonName(.mtCoronet)) is now a longer climb: as the hardest T4 dungeon (legendaries only, three bosses), it takes a third more tokens than a plain T4.",
+                "\(l.dungeonName(.mtCoronet))が長くなりました。最も手強いT4ダンジョン（伝説のみ、ボス3体）なので、通常のT4より3分の1多くトークンがかかります。",
+                "\(l.dungeonName(.mtCoronet)) ahora es más largo: al ser la mazmorra T4 más difícil (solo legendarios, tres jefes), cuesta un tercio más de tokens que un T4 normal.",
+                "\(l.dungeonName(.mtCoronet)) est maintenant plus long : étant le donjon T4 le plus dur (légendaires seulement, trois boss), il coûte un tiers de jetons de plus qu'un T4 ordinaire.",
+                "\(l.dungeonName(.mtCoronet)) agora é mais longo: por ser a masmorra T4 mais difícil (só lendários, três chefes), custa um terço a mais de tokens que um T4 comum.",
+                "\(l.dungeonName(.mtCoronet)) ist jetzt länger: Als schwerster T4-Dungeon (nur Legendäre, drei Bosse) kostet er ein Drittel mehr Tokens als ein gewöhnlicher T4.",
+                "\(l.dungeonName(.mtCoronet)) теперь длиннее: как самое сложное подземелье T4 (только легендарные, три босса), оно требует на треть больше токенов, чем обычный T4.") }),
+        ]),
         ChangelogDay(date: "2026-12-07", entries: [
             .fixed("2026-12-07-dungeon-egg-tooltip-name", { $0.t(
                 "탐험 중 가방 줄에 뜬 알 위에 마우스를 올리면 이름이 \"...의 알\"처럼 잘려 보이던 문제를 고쳤어요. 이제 어떤 포켓몬의 알인지 전체 이름이 보여요.",

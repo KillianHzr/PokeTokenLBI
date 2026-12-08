@@ -80,6 +80,9 @@ final class DungeonTests: XCTestCase {
         XCTAssertEqual(DungeonCatalog.dungeon(.daily).cost(difficulty: difficulty), 200_000_000)
         XCTAssertEqual(DungeonCatalog.dungeon(.weekly).cost(difficulty: difficulty), 600_000_000)
         XCTAssertEqual([DungeonCatalog.dungeon(.daily).floors, DungeonCatalog.dungeon(.weekly).floors], [8, 12])
+        // Mt. Coronet, the hardest T4, is a third longer than a plain T4 like Cerulean Cave (the owner, 2026-12-08).
+        XCTAssertEqual(DungeonCatalog.dungeon(.ceruleanCave).cost(difficulty: difficulty), 600_000_000)
+        XCTAssertEqual(DungeonCatalog.dungeon(.mtCoronet).cost(difficulty: difficulty), 800_000_000)
         XCTAssertEqual(DungeonTier.t1.cost(difficulty: difficulty), 75_000_000)
         XCTAssertEqual(DungeonTier.t2.cost(difficulty: difficulty), 187_500_000)
         XCTAssertEqual(DungeonTier.t3.cost(difficulty: difficulty), 300_000_000)
