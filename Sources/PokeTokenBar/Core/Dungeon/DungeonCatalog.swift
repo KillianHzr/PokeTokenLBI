@@ -179,11 +179,13 @@ struct Dungeon: Sendable, Equatable {
     }
 
     /// Q2: the tier's cost; the daily dungeon 200M (the owner, 2026-11-02: friends spend 500M to 1.2B a day) and the
-    /// weekly one a T4's, at today's difficulty, both scaled as every cost.
+    /// weekly one a T4's, at today's difficulty, both scaled as every cost. Mt. Coronet, the hardest T4 (only
+    /// legendaries, three bosses), is a third longer than a plain T4, 800M at today's difficulty (the owner, 2026-12-08).
     func cost(difficulty: Double) -> Int {
         switch id {
         case .daily: DungeonTier.t3.cost(difficulty: difficulty) * 2 / 3
         case .weekly: DungeonTier.t4.cost(difficulty: difficulty)
+        case .mtCoronet: PokemonBalance.scaled(PokemonBalance.graduationTotal(.legendary) * 4 / 3, by: difficulty)
         // A hideout costs its floors' share of its tier's dungeon.
         default: id.isHideout ? tier.cost(difficulty: difficulty) * floors / tier.floors : tier.cost(difficulty: difficulty)
         }
