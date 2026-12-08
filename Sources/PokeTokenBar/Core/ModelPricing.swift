@@ -38,9 +38,13 @@ enum ModelPricing {
         "claude-opus-4-7":            .perMillion(5, 25, 6.25, 0.5),
         "claude-sonnet-4-6":          .perMillion(3, 15, 3.75, 0.3),
         "claude-haiku-4-5-20251001":  .perMillion(1, 5, 1.25, 0.1),
+        // Haiku 5.5, checked 2026-12-08: $0.10/$0.50 per MTok (prompts up to 100K), 5m cache write $0.125, read $0.01.
+        "claude-haiku-5-5":           .perMillion(0.1, 0.5, 0.125, 0.01),
         "claude-fable-5":             .perMillion(10, 50, 12.5, 1.0), // LiteLLM 스냅샷 가격 등재됨(2026-08) — 기존 미가격 $0 플레이스홀더 대체
         // Fable 5.1: same base rates as Fable 5, cache read cut to $0.25/MTok (0.025× input).
         "claude-fable-5-1":           .perMillion(10, 50, 12.5, 0.25),
+        // Fable 5.2, checked 2026-12-08: cheaper than 5.1, $8/$40 per MTok, 5m cache write $10, cache read $0.20.
+        "claude-fable-5-2":           .perMillion(8, 40, 10, 0.2),
         "gpt-6-astra":                .perMillion(10, 50, 12.5, 1),
         // GPT-6 Sol variants and Luna rates checked 2026-09-30 against the official API pricing page above.
         "gpt-6-sol":                  .perMillion(2, 10, 2.5, 0.2),
