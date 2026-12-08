@@ -2,7 +2,7 @@
 """Generate the battle tables the dungeons' engine reads, from PokéAPI's GraphQL endpoint, and the move flags PokéAPI
 lacks from Pokémon Showdown's move data (MIT), pinned to a commit and read as text, never run.
 
-Writes Sources/PokeTokenBar/Core/Battle/BattleData.generated.swift: every move's battle data, and every Pokémon
+Writes Sources/Tokedex/Core/Battle/BattleData.generated.swift: every move's battle data, and every Pokémon
 variety's base stats, abilities and the four moves a wild one or a boss loops. Facts only, no names or texts: the app
 fetches the localized names at runtime, as it does today.
 
@@ -33,7 +33,7 @@ SHOWDOWN_FLAGS = {"contact": "contact", "sound": "sound", "punch": "punch", "sli
 # Each move's Showdown flags by its national number, PokéAPI's move id (`fetch_showdown_flags`).
 SHOWDOWN = {}
 OUT = Path(os.environ.get("PTB_BATTLE_DATA_OUT") or
-           Path(__file__).resolve().parent.parent / "Sources/PokeTokenBar/Core/Battle/BattleData.generated.swift")
+           Path(__file__).resolve().parent.parent / "Sources/Tokedex/Core/Battle/BattleData.generated.swift")
 # A battle form's variety (a Mega, a Primal, a Gigantamax), by its PokéAPI name.
 BATTLE_FORM = re.compile(r"-(mega|mega-x|mega-y|mega-z|gmax|primal)$")
 
@@ -59,7 +59,7 @@ def query(text, retries=4):
     body = json.dumps({"query": text}).encode()
     for attempt in range(retries):
         try:
-            request = urllib.request.Request(ENDPOINT, data=body, headers={"Content-Type": "application/json", "User-Agent": "PokeTokenBar-battle-data"})
+            request = urllib.request.Request(ENDPOINT, data=body, headers={"Content-Type": "application/json", "User-Agent": "Tokedex-battle-data"})
             with urllib.request.urlopen(request, timeout=180) as response:
                 data = json.load(response)
             if "errors" in data:
@@ -74,7 +74,7 @@ def query(text, retries=4):
 
 def fetch_showdown_flags():
     """Each move's flags in Showdown's data, by number: its `num:` and `flags: {...}` lines, parsed as text."""
-    request = urllib.request.Request(SHOWDOWN_MOVES, headers={"User-Agent": "PokeTokenBar-battle-data"})
+    request = urllib.request.Request(SHOWDOWN_MOVES, headers={"User-Agent": "Tokedex-battle-data"})
     with urllib.request.urlopen(request, timeout=180) as response:
         text = response.read().decode("utf-8")
     flags, number = {}, None

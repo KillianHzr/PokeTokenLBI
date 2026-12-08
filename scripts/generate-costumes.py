@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Writes Sources/PokeTokenBar/Core/Costumes.generated.swift: every costumed Pokémon of Pokémon GO that PokeMiners
+"""Writes Sources/Tokedex/Core/Costumes.generated.swift: every costumed Pokémon of Pokémon GO that PokeMiners
 has an image of, and the month of the year its costume comes back in (the owner, 2026-11-13: "la collection qui se
 renouvelle", one lot a month, back every year).
 
@@ -18,8 +18,8 @@ import urllib.request
 
 REPO = "https://api.github.com/repos/PokeMiners/pogo_assets"
 FOLDER = "Images/Pokemon - 256x256"
-OUT = "Sources/PokeTokenBar/Core/Costumes.generated.swift"
-AGENT = {"User-Agent": "PokeTokenBar-costumes", "Accept": "application/vnd.github+json"}
+OUT = "Sources/Tokedex/Core/Costumes.generated.swift"
+AGENT = {"User-Agent": "Tokedex-costumes", "Accept": "application/vnd.github+json"}
 if os.environ.get("GITHUB_TOKEN"):
     AGENT["Authorization"] = "Bearer " + os.environ["GITHUB_TOKEN"]
 

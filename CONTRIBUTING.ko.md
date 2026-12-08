@@ -1,8 +1,8 @@
-# PokeTokenBar 기여 가이드
+# Tokedex 기여 가이드
 
 [English](CONTRIBUTING.md) · **한국어** · [日本語](CONTRIBUTING.ja.md)
 
-기여에 관심 가져 주셔서 감사합니다! PokeTokenBar는 작은 비상업 팬 프로젝트이며,
+기여에 관심 가져 주셔서 감사합니다! Tokedex는 작은 비상업 팬 프로젝트이며,
 크기에 상관없이 모든 기여를 환영합니다 — 버그 리포트, 수정, 새 사용량 프로바이더,
 번역, 문서.
 
@@ -70,13 +70,13 @@ CI도 모든 풀 리퀘스트에서 같은 명령을 실행합니다. 테스트 
 따르세요 (테스트로도 강제됩니다):
 
 - **사용량 소스 추가** (새 AI CLI) = `UsageProvider` 프로토콜
-  (`Sources/PokeTokenBar/Core/UsageProvider.swift`)을 새 타입 하나로 구현하고
+  (`Sources/Tokedex/Core/UsageProvider.swift`)을 새 타입 하나로 구현하고
   `UsageStore.init`의 기본 `providers:` 배열
-  (`Sources/PokeTokenBar/Core/UsageStore.swift`)에 등록합니다. 이 두 곳은 기본 진입점이며,
+  (`Sources/Tokedex/Core/UsageStore.swift`)에 등록합니다. 이 두 곳은 기본 진입점이며,
   수정 범위가 두 파일로 제한되지는 않습니다. 소스에 맞춰 리더, 공유 캐시 연동,
   사용자 지정 스캔 경로, 테스트도 추가하거나 수정하세요.
   [프로바이더 확장 규약](docs/reference/provider-extension.md)과
-  [프로바이더 기여 체크리스트](https://github.com/chattymin/PokeTokenBar/issues/115)를 따르세요.
+  [프로바이더 기여 체크리스트](https://github.com/killianhzr/Tokedex/issues/115)를 따르세요.
 - **범용 동작은 모든 프로바이더에 걸쳐 집계해야 합니다** (오늘/주/월 합계, burn tier,
   companion 리듬). 범용 계산을 한 프로바이더에만 붙이지 말고, 범용 경로에
   `providerID == "..."` 리터럴 분기를 추가하지 마세요. 프로바이더 고유 동작
@@ -89,7 +89,7 @@ CI도 모든 풀 리퀘스트에서 같은 명령을 실행합니다. 테스트 
 
 ## 법적 / 지식재산
 
-PokeTokenBar는 **비공식·비상업 팬 프로젝트**이며 Nintendo, Game Freak,
+Tokedex는 **비공식·비상업 팬 프로젝트**이며 Nintendo, Game Freak,
 Creatures Inc., The Pokémon Company와 제휴 관계가 없습니다
 ([README](README.ko.md#라이선스--면책)의 면책 참고). 프로젝트를 안전하게 유지·배포하기
 위해 기여는 **반드시** 다음 규칙을 따라야 합니다:
