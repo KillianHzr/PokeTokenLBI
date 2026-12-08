@@ -67,6 +67,15 @@ enum Changelog {
 
     static let days: [ChangelogDay] = [
         ChangelogDay(date: "2026-12-08", entries: [
+            .fixed("2026-12-08-save-migration-robust", { $0.t(
+                "이름 변경 후 저장 데이터가 비어 보일 수 있던 문제를 고쳤어요. 이전 저장을 더 확실하게 가져오고, 예전 폴더는 백업으로 남겨 둬요. 진행 상황은 사라지지 않아요.",
+                "Fixed a case where your save could look empty after the rename: the old save is now brought over more reliably, and the old folder is kept as a backup. Your progress is not lost.",
+                "名前の変更後にセーブが空に見えることがある問題を修正しました。以前のセーブをより確実に引き継ぎ、古いフォルダはバックアップとして残します。進行状況は失われません。",
+                "Corregido un caso en que tu partida podía verse vacía tras el cambio de nombre: la partida antigua se traslada de forma más fiable y la carpeta anterior se conserva como copia. Tu progreso no se pierde.",
+                "Correction d'un cas où ta sauvegarde pouvait sembler vide après le renommage : l'ancienne sauvegarde est reprise de façon plus fiable, et l'ancien dossier est gardé en copie. Ta progression n'est pas perdue.",
+                "Corrigido um caso em que seu save podia parecer vazio após a renomeação: o save antigo é trazido de forma mais confiável e a pasta antiga é mantida como backup. Seu progresso não se perde.",
+                "Ein Fall behoben, in dem dein Spielstand nach der Umbenennung leer wirken konnte: Der alte Spielstand wird jetzt zuverlässiger übernommen und der alte Ordner als Sicherung behalten. Dein Fortschritt geht nicht verloren.",
+                "Исправлен случай, когда сохранение могло выглядеть пустым после переименования: старое сохранение теперь переносится надёжнее, а старая папка остаётся как резервная копия. Прогресс не теряется.") }),
             .fixed("2026-12-08-rename-update-loop", { $0.t(
                 "이름이 바뀐 뒤 업데이트가 계속 떠 있던 문제를 고쳤어요. 설치 시 이전 앱(PokeTokenLBI)과 그 로그인 항목을 정리해서 Tokédex 하나만 남겨요.",
                 "Fixed an update that kept showing after the rename: installing now cleans up the old app (PokeTokenLBI) and its login item, leaving only Tokédex.",
