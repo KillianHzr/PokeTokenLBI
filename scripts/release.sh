@@ -12,18 +12,18 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-# PokeTokenLBI ships through its in-app update (a merge into the fork's main), not through releases, Homebrew or
+# Tokedex ships through its in-app update (a merge into the fork's main), not through releases, Homebrew or
 # Pages, and this script releases the upstream project (its repository, cask and `git push origin`). It only checks the
 # docs here, unless PTB_UPSTREAM_RELEASE=1 says the release is upstream's.
 if [[ "${1:-}" != "--check-only" && "${PTB_UPSTREAM_RELEASE:-0}" != "1" ]]; then
-  echo "release.sh releases upstream PokeTokenBar; PokeTokenLBI updates through the app (merge release into main)." >&2
+  echo "release.sh releases upstream Tokedex; Tokedex updates through the app (merge release into main)." >&2
   echo "Run with --check-only, or PTB_UPSTREAM_RELEASE=1 for an upstream release." >&2
   exit 1
 fi
 
-REPO="chattymin/PokeTokenBar"
-TAP_REPO="chattymin/homebrew-tap"
-CASK_PATH="Casks/poke-token-bar.rb"
+REPO="killianhzr/Tokedex"
+TAP_REPO="killianhzr/homebrew-tap"
+CASK_PATH="Casks/tokedex.rb"
 
 # ── 문서 일관성 검토 (배포 전 항상 실행) ───────────────────────────────────
 # 기계적으로 잡을 수 있는 것만 자동 경고. 내용(기능 설명) 변경 여부는 사람이 체크리스트로 판단.
@@ -45,7 +45,7 @@ doc_check() {
   local last_tag ui_changed shot_changed
   last_tag=$(git describe --tags --match "v*" --abbrev=0 2>/dev/null || echo "")
   if [[ -n "$last_tag" ]]; then
-    ui_changed=$(git diff --name-only "$last_tag"..HEAD -- 'Sources/PokeTokenBar/UI/' 2>/dev/null)
+    ui_changed=$(git diff --name-only "$last_tag"..HEAD -- 'Sources/Tokedex/UI/' 2>/dev/null)
     shot_changed=$(git diff --name-only "$last_tag"..HEAD -- 'assets/settings*' 'assets/screenshot*' 'assets/menubar*' 'assets/shiny*' 2>/dev/null)
     if [[ -n "$ui_changed" && -z "$shot_changed" ]]; then
       echo "  ⚠ UI 소스가 $last_tag 이후 변경됐으나 스크린샷(assets/) 갱신 없음 — README 이미지 stale 가능:"
@@ -59,7 +59,7 @@ doc_check() {
     # 2.5.0 이 정확히 그 경로로 새 나갔다: 플로팅 펫(신규 기능)이 README·랜딩에 이미지 하나 없이 배포됐고,
     # settings.png 를 갱신해 둔 탓에 위 검사는 조용히 통과했다. 신규 기능은 신규 에셋을 요구한다.
     local ui_feats new_assets
-    ui_feats=$(git log "$last_tag"..HEAD --format='%s' -- 'Sources/PokeTokenBar/UI/' 2>/dev/null \
+    ui_feats=$(git log "$last_tag"..HEAD --format='%s' -- 'Sources/Tokedex/UI/' 2>/dev/null \
                  | grep -iE '^(feat|feature)[(:]' || true)
     new_assets=$(git diff --name-only --diff-filter=A "$last_tag"..HEAD -- 'assets/' 2>/dev/null)
     if [[ -n "$ui_feats" && -z "$new_assets" ]]; then
@@ -95,7 +95,7 @@ VERSION="${1:?사용: release.sh <version>  (예: 2.1.1)}"
 PREV=$(grep -oE 'VERSION="[0-9.]+"' scripts/build-app.sh | grep -oE '[0-9.]+')
 BRANCH=$(git rev-parse --abbrev-ref HEAD)
 [[ "$BRANCH" == "main" ]] || { echo "✗ main 브랜치에서 실행하세요 (현재: $BRANCH) — 커밋/push 대상 일치 보장"; exit 1; }
-echo "=== PokeTokenBar 릴리스 $PREV → $VERSION ==="
+echo "=== Tokedex 릴리스 $PREV → $VERSION ==="
 
 # Fail before tests, version changes, local installation, or publication.
 NOTES_FILE="${PTB_NOTES_FILE:-}"
@@ -120,8 +120,8 @@ echo "▶ 코드서명 신원 게이트 (배포 전 — ad-hoc 릴리스 차단�
 # 릴리스가 ad-hoc(빌드마다 cdhash 변경) 또는 다른 인증서로 나가면, 기존 사용자의 Keychain "항상 허용"이
 # 앱의 지정요구(DR: identifier + certificate leaf)와 안 맞아 매 업그레이드마다 깨진다 → Claude 한도 조회 시
 # macOS 키체인 접근 다이얼로그가 재프롬프트된다. 안정적 자체서명 신원(고정 leaf)으로만 배포되게 강제한다.
-SIGN_IDENTITY="${CODESIGN_IDENTITY:-PokeTokenBar Local}"
-# "PokeTokenBar Local" leaf SHA-1 — 설치본 DR 의 certificate leaf pin. 인증서를 재생성/교체하면 갱신 필요.
+SIGN_IDENTITY="${CODESIGN_IDENTITY:-Tokedex Local}"
+# "Tokedex Local" leaf SHA-1 — 설치본 DR 의 certificate leaf pin. 인증서를 재생성/교체하면 갱신 필요.
 EXPECTED_LEAF="507F814330C727B38AC9A987ECBA929721C52C62"
 LEAF=$(security find-identity -v -p codesigning | awk -v id="\"$SIGN_IDENTITY\"" '$0 ~ id {print $2; exit}')
 if [[ -z "$LEAF" ]]; then
@@ -144,13 +144,13 @@ perl -pi -e "s/VERSION=\"[0-9.]+\"/VERSION=\"$VERSION\"/" scripts/build-app.sh
 
 echo "▶ 4/8 빌드 + zip (push 전 검증 — 실패해도 범프 미커밋이라 origin/main 무손상)"
 ./scripts/build-app.sh >/dev/null
-rm -f build/PokeTokenBar.zip
-ditto -c -k --keepParent build/PokeTokenBar.app build/PokeTokenBar.zip
-BUILT=$(/usr/libexec/PlistBuddy -c "Print CFBundleShortVersionString" build/PokeTokenBar.app/Contents/Info.plist)
+rm -f build/Tokedex.zip
+ditto -c -k --keepParent build/Tokedex.app build/Tokedex.zip
+BUILT=$(/usr/libexec/PlistBuddy -c "Print CFBundleShortVersionString" build/Tokedex.app/Contents/Info.plist)
 [[ "$BUILT" == "$VERSION" ]] || { echo "✗ 빌드 버전 불일치: $BUILT (수동 복구: git checkout scripts/build-app.sh)"; exit 1; }
 # v2.5.4 는 arm64 단일 바이너리로 나가 Intel 에서 "bad CPU type" 으로 실행 불가였다(#358).
-lipo build/PokeTokenBar.app/Contents/MacOS/PokeTokenBar -verify_arch arm64 x86_64 \
-  || { echo "✗ universal 바이너리 아님: $(lipo -archs build/PokeTokenBar.app/Contents/MacOS/PokeTokenBar) (arm64 + x86_64 필요)"; exit 1; }
+lipo build/Tokedex.app/Contents/MacOS/Tokedex -verify_arch arm64 x86_64 \
+  || { echo "✗ universal 바이너리 아님: $(lipo -archs build/Tokedex.app/Contents/MacOS/Tokedex) (arm64 + x86_64 필요)"; exit 1; }
 
 echo "▶ 5/8 커밋 + push (빌드 성공 후)"
 git add scripts/build-app.sh
@@ -158,8 +158,8 @@ git commit -q -m "$COMMIT_MESSAGE"
 git push -q origin main
 
 echo "▶ 6/8 GitHub Release v$VERSION"
-gh release create "v$VERSION" build/PokeTokenBar.zip --repo "$REPO" \
-  --title "PokeTokenBar v$VERSION" --target main --notes-file "$NOTES_FILE"
+gh release create "v$VERSION" build/Tokedex.zip --repo "$REPO" \
+  --title "Tokedex v$VERSION" --target main --notes-file "$NOTES_FILE"
 
 echo "▶ 7/8 Homebrew cask $VERSION"
 TMP_CASK=$(mktemp)
@@ -167,11 +167,11 @@ gh api "repos/$TAP_REPO/contents/$CASK_PATH" --jq '.content' | base64 -d \
   | perl -pe "s/version \"[0-9.]+\"/version \"$VERSION\"/" > "$TMP_CASK"
 SHA=$(gh api "repos/$TAP_REPO/contents/$CASK_PATH" --jq '.sha')
 gh api -X PUT "repos/$TAP_REPO/contents/$CASK_PATH" \
-  -f message="cask: poke-token-bar $VERSION" \
+  -f message="cask: tokedex $VERSION" \
   -f content="$(base64 -i "$TMP_CASK")" -f sha="$SHA" --jq '.commit.html_url'
 rm -f "$TMP_CASK"
 
 echo "▶ 8/8 GitHub Pages 재빌드(랜딩 동적 배지 갱신 유도)"
 gh api -X POST "repos/$REPO/pages/builds" >/dev/null 2>&1 || true
 
-echo "✓ v$VERSION 배포 완료. 검증: brew upgrade --cask poke-token-bar"
+echo "✓ v$VERSION 배포 완료. 검증: brew upgrade --cask tokedex"

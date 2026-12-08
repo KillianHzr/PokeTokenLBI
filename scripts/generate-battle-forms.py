@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Writes Sources/PokeTokenBar/Core/Dungeon/BattleForms.generated.swift: every Mega Evolution, Primal Reversion and
+"""Writes Sources/Tokedex/Core/Dungeon/BattleForms.generated.swift: every Mega Evolution, Primal Reversion and
 Gigantamax variety PokéAPI knows, with the sprites the app can show for it.
 
 Facts only, no names: the app fetches the localized form names at runtime, as for every other form. A variety with no
@@ -16,8 +16,8 @@ from concurrent.futures import ThreadPoolExecutor
 
 ENDPOINT = "https://graphql.pokeapi.co/v1beta2"
 SPRITES = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon"
-OUT = "Sources/PokeTokenBar/Core/Dungeon/BattleForms.generated.swift"
-AGENT = {"User-Agent": "PokeTokenBar-battle-data"}
+OUT = "Sources/Tokedex/Core/Dungeon/BattleForms.generated.swift"
+AGENT = {"User-Agent": "Tokedex-battle-data"}
 
 
 def query(text):

@@ -1,4 +1,4 @@
-<!-- Follow v2.5.3: https://github.com/chattymin/PokeTokenBar/releases/tag/v2.5.3
+<!-- Follow v2.5.3: https://github.com/killianhzr/Tokedex/releases/tag/v2.5.3
 Write in English. Replace every instruction with actual release content.
 Keep all sections; use 'None.' if a change category is empty. -->
 ## New
@@ -23,6 +23,6 @@ When there are none, write exactly: No external contributors in this release. --
 
 ---
 
-**Install:** `brew install --cask chattymin/tap/poke-token-bar` — or download `PokeTokenBar.zip` below.
+**Install:** `brew install --cask killianhzr/tap/tokedex` — or download `Tokedex.zip` below.
 
-**Upgrade:** `brew upgrade --cask poke-token-bar`
+**Upgrade:** `brew upgrade --cask tokedex`

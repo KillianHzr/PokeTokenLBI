@@ -16,7 +16,7 @@
 
 <!--
 Every visible UI change requires embedded images here, including changes caused
-outside `Sources/PokeTokenBar/UI/`. Use actual screenshots, local renders of the
+outside `Sources/Tokedex/UI/`. Use actual screenshots, local renders of the
 production UI, or clearly labeled illustrations of the changed UI. Label renders
 using sample data and illustrations explicitly. Existing images are acceptable
 only when they show the relevant version and state.

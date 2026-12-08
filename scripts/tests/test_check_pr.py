@@ -42,7 +42,7 @@ class ContentTests(unittest.TestCase):
         self.assertEqual([], self.errors(body()))
 
     def test_existing_ui_two_images(self):
-        ui = '| Before | After |\n| -- | -- |\n| ![Before - App screenshot](https://github.com/user-attachments/assets/before) | ![After - Sample-data render](https://raw.githubusercontent.com/chattymin/PokeTokenBar/abc123/after.png) |'
+        ui = '| Before | After |\n| -- | -- |\n| ![Before - App screenshot](https://github.com/user-attachments/assets/before) | ![After - Sample-data render](https://raw.githubusercontent.com/killianhzr/Tokedex/abc123/after.png) |'
         self.assertEqual([], self.errors(body(ui), ui=True))
 
     def test_new_screen_one_image(self):
@@ -62,12 +62,12 @@ class ContentTests(unittest.TestCase):
         self.assertTrue(self.errors(content, ui=True))
 
     def test_local_paths_and_blob_links_fail(self):
-        for path in ('/tmp/after.png', 'file:///tmp/after.png', 'assets/after.png', 'http://example.com/after.png', 'https://github.com/chattymin/PokeTokenBar/blob/main/assets/after.png'):
+        for path in ('/tmp/after.png', 'file:///tmp/after.png', 'assets/after.png', 'http://example.com/after.png', 'https://github.com/killianhzr/Tokedex/blob/main/assets/after.png'):
             with self.subTest(path=path):
                 self.assertTrue(self.errors(body(f'![After]({path})'), ui=True))
 
     def test_raw_blob_link_passes(self):
-        self.assertEqual([], self.errors(body('![After](https://github.com/chattymin/PokeTokenBar/blob/main/assets/after.png?raw=true)'), ui=True))
+        self.assertEqual([], self.errors(body('![After](https://github.com/killianhzr/Tokedex/blob/main/assets/after.png?raw=true)'), ui=True))
 
     def test_comments_and_fenced_code_do_not_count(self):
         for ui in ('<!-- ![After](https://example.com/after.png) -->', '```markdown\n![After](https://example.com/after.png)\n```', '~~~markdown\n![After](https://example.com/after.png)\n~~~'):
@@ -160,30 +160,30 @@ class CliTests(unittest.TestCase):
         self.assertEqual(0, self.cli().returncode)
 
     def test_ui_path_diff_requires_images(self):
-        self.change('Sources/PokeTokenBar/UI/HomeView.swift')
+        self.change('Sources/Tokedex/UI/HomeView.swift')
         result = self.cli()
         self.assertEqual(1, result.returncode)
         self.assertIn('must embed images', result.stderr)
 
     def test_ui_path_diff_with_images_passes(self):
-        self.change('Sources/PokeTokenBar/UI/HomeView.swift')
+        self.change('Sources/Tokedex/UI/HomeView.swift')
         self.body_path.write_text(body('No previous screen exists.\n\n![New - Illustration / mockup](https://example.com/new.png)'))
         self.assertEqual(0, self.cli().returncode)
 
     def test_visible_change_outside_ui_requires_override(self):
-        self.change('Sources/PokeTokenBar/Resources/Localizable.strings')
+        self.change('Sources/Tokedex/Resources/Localizable.strings')
         self.assertEqual(0, self.cli().returncode)
         self.assertEqual(1, self.cli('--ui-changes').returncode)
 
     def test_ui_directory_nonvisible_change_accepts_reviewed_reason(self):
-        self.change('Sources/PokeTokenBar/UI/HomeView.swift', '// Clarify a comment; runtime UI is unchanged.\n')
+        self.change('Sources/Tokedex/UI/HomeView.swift', '// Clarify a comment; runtime UI is unchanged.\n')
         reason = 'Only a source comment changes; rendered screens and states are unchanged.'
         result = self.cli('--no-ui-changes', reason)
         self.assertEqual(0, result.returncode, result.stderr)
         self.assertIn(reason, result.stdout)
 
     def test_no_ui_changes_reason_must_not_be_empty(self):
-        self.change('Sources/PokeTokenBar/UI/HomeView.swift')
+        self.change('Sources/Tokedex/UI/HomeView.swift')
         result = self.cli('--no-ui-changes', '   ')
         self.assertNotEqual(0, result.returncode)
 

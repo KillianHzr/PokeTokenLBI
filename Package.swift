@@ -2,18 +2,18 @@
 import PackageDescription
 
 let package = Package(
-    name: "PokeTokenBar",
+    name: "Tokedex",
     platforms: [.macOS(.v14)],
     targets: [
         .executableTarget(
-            name: "PokeTokenBar",
-            path: "Sources/PokeTokenBar",
+            name: "Tokedex",
+            path: "Sources/Tokedex",
             linkerSettings: [.linkedLibrary("sqlite3")]
         ),
         .testTarget(
-            name: "PokeTokenBarTests",
-            dependencies: ["PokeTokenBar"],
-            path: "Tests/PokeTokenBarTests",
+            name: "TokedexTests",
+            dependencies: ["Tokedex"],
+            path: "Tests/TokedexTests",
             resources: [
                 .copy("Fixtures/CodexFork"),
                 .copy("Fixtures/CodexSubagent"),

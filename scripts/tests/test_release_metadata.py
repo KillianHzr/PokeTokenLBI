@@ -30,9 +30,9 @@ Thank you all.
 
 ---
 
-**Install:** `brew install --cask chattymin/tap/poke-token-bar` — or download `PokeTokenBar.zip` below.
+**Install:** `brew install --cask killianhzr/tap/tokedex` — or download `Tokedex.zip` below.
 
-**Upgrade:** `brew upgrade --cask poke-token-bar`
+**Upgrade:** `brew upgrade --cask tokedex`
 """
 
 
@@ -62,7 +62,7 @@ class ReleaseMetadataTests(unittest.TestCase):
             self.check()
 
     def test_all_sections_and_install_instructions_are_required(self):
-        for value in ("## New", "## Fixed", "## Other", "## Contributors", "brew upgrade --cask poke-token-bar"):
+        for value in ("## New", "## Fixed", "## Other", "## Contributors", "brew upgrade --cask tokedex"):
             with self.subTest(value=value):
                 self.notes.write_text(NOTES.replace(value, "removed"))
                 with self.assertRaises(ValueError):

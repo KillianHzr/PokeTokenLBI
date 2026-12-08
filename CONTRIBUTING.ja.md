@@ -1,8 +1,8 @@
-# PokeTokenBar への貢献
+# Tokedex への貢献
 
 [English](CONTRIBUTING.md) · [한국어](CONTRIBUTING.ko.md) · **日本語**
 
-貢献に興味を持っていただきありがとうございます！PokeTokenBar は小さな非商用の
+貢献に興味を持っていただきありがとうございます！Tokedex は小さな非商用の
 ファンプロジェクトで、大小を問わずあらゆる貢献を歓迎します — バグ報告、修正、
 新しい使用量プロバイダー、翻訳、ドキュメント。
 
@@ -71,13 +71,13 @@ CI もすべてのプルリクエストで同じコマンドを実行します�
 従ってください（テストでも強制されます）:
 
 - **使用量ソースの追加**（新しい AI CLI）= `UsageProvider` プロトコル
-  (`Sources/PokeTokenBar/Core/UsageProvider.swift`) を新しい型ひとつで実装し、
+  (`Sources/Tokedex/Core/UsageProvider.swift`) を新しい型ひとつで実装し、
   `UsageStore.init` のデフォルト `providers:` 配列
-  (`Sources/PokeTokenBar/Core/UsageStore.swift`) に登録します。この2箇所は基本の追加先であり、
+  (`Sources/Tokedex/Core/UsageStore.swift`) に登録します。この2箇所は基本の追加先であり、
   変更が2ファイルに限定されるわけではありません。ソースに応じて、リーダー、共有キャッシュとの連携、
   カスタムスキャンパス、テストも追加・更新してください。
   [プロバイダー拡張ガイド](docs/reference/provider-extension.md)と
-  [プロバイダー貢献チェックリスト](https://github.com/chattymin/PokeTokenBar/issues/115)に従ってください。
+  [プロバイダー貢献チェックリスト](https://github.com/killianhzr/Tokedex/issues/115)に従ってください。
 - **汎用的な動作はすべてのプロバイダーにわたって集計する必要があります**（今日/週/月の
   合計、消費ペースの段階、コンパニオンのリズム）。汎用的な計算を特定のプロバイダーに結び付けたり、
   汎用パスに `providerID == "..."` のリテラル分岐を追加したりしないでください。
@@ -91,7 +91,7 @@ CI もすべてのプルリクエストで同じコマンドを実行します�
 
 ## 法務 / 知的財産
 
-PokeTokenBar は**非公式・非商用のファンプロジェクト**であり、任天堂、ゲームフリーク、
+Tokedex は**非公式・非商用のファンプロジェクト**であり、任天堂、ゲームフリーク、
 クリーチャーズ、株式会社ポケモンとは提携していません
 （[README](README.ja.md#ライセンス--免責) の免責を参照）。プロジェクトを安全に維持・
 配布するため、貢献は**必ず**次のルールに従う必要があります:
