@@ -1474,6 +1474,28 @@ final class DungeonStoreTests: XCTestCase {
         XCTAssertEqual(fights.ability, "steadfast")
     }
 
+    /// [Regression] "Compose for me" took only the battle forms already chosen: no Hall of Origin team without them.
+    func testComposeWearsTheWonBattleForms() throws {
+        let dex = [6, 94].map { graduated($0) } + [9, 3, 143, 130].map { var e = graduated($0); e.isShiny = true; return e }
+        let s = try store(dex: dex) { $0.dungeons.battleForms = ["6-mega-x", "94-gmax"] }
+        let team = try XCTUnwrap(s.composeChoice(for: .hallOfOrigin).teams.first, "a team for the Hall")
+        XCTAssertEqual(team.first { $0.entryID == "e6" }?.spec.form, PokemonForm("mega-x"))
+        XCTAssertEqual(team.first { $0.entryID == "e94" }?.spec.form, PokemonForm("gmax"))
+    }
+
+    /// The team "Compose for me" kept goes in the forms it was weighed in: a Mega put on, a chosen one taken off.
+    func testComposeForMeSetsTheFormsItKept() throws {
+        let s = try store(dex: strong) {
+            $0.dungeons.battleForms = ["6-mega-x", "9-mega"]
+            $0.dungeons.battleFormChoice = ["e9": "mega"]
+        }
+        let megaX = try XCTUnwrap(BattlerSpec.make(id: "e6", speciesID: 6, form: PokemonForm("mega-x"), level: 100))
+        let blastoise = try XCTUnwrap(BattlerSpec.make(id: "e9", speciesID: 9, level: 100))
+        s.wearForms(of: [ExpeditionMember(entryID: "e6", spec: megaX), ExpeditionMember(entryID: "e9", spec: blastoise)])
+        XCTAssertEqual(s.battleFormChoice(for: graduated(6))?.form, PokemonForm("mega-x"))
+        XCTAssertNil(s.battleFormChoice(for: graduated(9)), "back to its usual form")
+    }
+
     /// [Regression #182] While a team explores, tokens walking toward the next floor wait with the usage writes: each
     /// live read wrote the whole save (1.5 MB). A floor's event is written at once.
     func testAQuietStepWaitsForTheUsageWriteAndAnEventDoesNot() throws {

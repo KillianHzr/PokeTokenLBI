@@ -124,8 +124,11 @@ struct DungeonTeamScreen: View {
             composing = true
             let choice = store.composeChoice(for: dungeon)
             Task {
-                let ids = await BattleEngine.offMain { choice.run() }
-                if !ids.isEmpty { team = ids }
+                let members = await BattleEngine.offMain { choice.run() }
+                if !members.isEmpty {
+                    store.wearForms(of: members)
+                    team = members.map(\.entryID)
+                }
                 focus = nil
                 composing = false
             }

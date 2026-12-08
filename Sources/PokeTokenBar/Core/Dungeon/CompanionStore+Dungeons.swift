@@ -376,26 +376,49 @@ extension CompanionStore {
     }
 
     /// What "Compose for me" runs off the main thread: the starting teams and the bench, as they would set off, a
-    /// challenge's boss, and the Bag's berries and Revives the team would take along.
+    /// challenge's boss, and the Bag's berries and Revives the team would take along. Each Pokémon is weighed in its
+    /// usual form and in each battle form won for it, whatever form it was given (the owner, 2026-12-08).
     func composeChoice(for id: DungeonID) -> DungeonTeamBuilder.ComposeChoice {
         let (size, rules) = teamRules(id)
-        let pool = composePool(id)
         let dungeon = dungeonInfo(id)
         let boss = challengeBoss(id).map { ExpeditionBoss(speciesID: $0.speciesID, form: $0.form, isShiny: false) }
-        let start = DungeonTeamBuilder.searchStart(pool, dungeon: dungeon, size: size, rules: rules, boss: boss)
-        let byID = Dictionary(pool.map { ($0.candidate.entryID, $0) }, uniquingKeysWith: { first, _ in first })
-        let teams = start.teams.map { ids in
-            ids.compactMap { entryID in byID[entryID].map { ExpeditionMember(entryID: entryID, spec: $0.spec) } }
-        }
-        let bench = start.bench.compactMap { entryID in
-            byID[entryID].map { DungeonTeamBuilder.ComposeChoice.Pick(candidate: $0.candidate,
-                                                                      member: ExpeditionMember(entryID: entryID, spec: $0.spec)) }
+        let start = DungeonTeamBuilder.searchStart(composeForms(id), dungeon: dungeon, size: size, rules: rules, boss: boss)
+        let teams = start.teams.map { $0.map { ExpeditionMember(entryID: $0.candidate.entryID, spec: $0.spec) } }
+        let bench = start.bench.map {
+            DungeonTeamBuilder.ComposeChoice.Pick(candidate: $0.candidate,
+                                                  member: ExpeditionMember(entryID: $0.candidate.entryID, spec: $0.spec))
         }
         return .init(teams: teams, dungeon: dungeon, boss: boss, berries: bagBerries, revives: bagRevives, bench: bench,
                      rules: rules)
     }
 
-    private func composePool(_ id: DungeonID, forms: [String: BattleForm] = [:]) -> [(candidate: DungeonCandidate, spec: BattlerSpec)] {
+    private func composeForms(_ id: DungeonID) -> [(candidate: DungeonCandidate, spec: BattlerSpec)] {
+        let targets = moveTargets(id)
+        let usual = Dictionary(state.dex.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        return dungeonCandidates.compactMap { usual[$0.id] }
+            .flatMap { entry in
+                [entry] + wonBattleForms(for: entry).map { form in
+                    var worn = entry
+                    worn.form = form.form
+                    return worn
+                }
+            }
+            .compactMap { entry in dungeonSpec(entry, for: id, targets: targets).map { (DungeonCandidate(entry), $0) } }
+    }
+
+    /// The team "Compose for me" kept goes in the forms it was weighed in, the usual one included.
+    func wearForms(of members: [ExpeditionMember]) {
+        let worn = members.filter { !isExploring($0.entryID) }
+        changeDungeons { progress in
+            for member in worn {
+                progress.battleFormChoice[member.entryID] =
+                    BattleForms.form(speciesID: member.spec.speciesID, form: member.spec.form)?.form.rawValue
+            }
+        }
+        persist()
+    }
+
+    private func composePool(_ id: DungeonID, forms: [String: BattleForm]) -> [(candidate: DungeonCandidate, spec: BattlerSpec)] {
         let targets = moveTargets(id)
         return dungeonCandidates(wearing: forms).compactMap { entry in
             dungeonSpec(entry, for: id, targets: targets).map { (DungeonCandidate(entry), $0) }
@@ -411,6 +434,12 @@ extension CompanionStore {
         let members = ids.compactMap { id in candidates.first { $0.id == id } }
             .compactMap { entry in dungeonSpec(entry, for: id).map { ExpeditionMember(entryID: entry.id, spec: $0) } }
         guard members.count == ids.count, !members.isEmpty else { return nil }
+        return reachEstimate(members: members, for: id, boss: shown)
+    }
+
+    /// `reachEstimate` for a team as "Compose for me" kept it, each member in the form it was weighed in.
+    func reachEstimate(members: [ExpeditionMember], for id: DungeonID, boss shown: BattleForm? = nil)
+        -> DungeonTeamBuilder.ReachEstimate {
         let boss = (shown ?? challengeBoss(id)).map { ExpeditionBoss(speciesID: $0.speciesID, form: $0.form, isShiny: false) }
         return .init(team: members, dungeon: dungeonInfo(id), berries: bagBerries, revives: bagRevives, boss: boss)
     }
