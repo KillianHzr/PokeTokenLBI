@@ -809,7 +809,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         buildPopoverContent()   // 열 때 호스팅 트리 생성(닫힐 때 해제)
         // LSUIElement 앱이 비활성이면 팝오버 내부 버튼 클릭이 무시됨 — show 전에 활성화 보장
         NSApp.activate(ignoringOtherApps: true)
-        if let anchor = statusItemAnchorIsOnScreen(button) ? nil : makeFallbackAnchor(), let view = anchor.contentView {
+        // Anchored to a window of its own, never to the status item: in a full-screen Space the menu bar hides as the
+        // mouse leaves it, taking the status item off screen, and each later resize of the popover (a button that
+        // changes its content) placed it against that gone spot, at the screen's top left.
+        let buttonFrame = button.window.map { $0.convertToScreen(button.convert(button.bounds, to: nil)) }
+        if let rect = Self.anchorRect(buttonFrame: buttonFrame, screens: NSScreen.screens.map(\.frame),
+                                      activeVisibleFrame: (NSScreen.main ?? NSScreen.screens.first)?.visibleFrame),
+           let anchor = makeAnchor(rect), let view = anchor.contentView {
             fallbackAnchor = anchor
             popover.show(relativeTo: view.bounds, of: view, preferredEdge: .minY)
         } else {
@@ -821,19 +827,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         Task { await updater.check() }   // 팝오버 열 때 재확인(내부 minInterval 디바운스)
     }
 
-    /// The status item icon has a real on-screen spot to anchor the popover to: its window exists and sits on a screen.
-    /// False when the icon is in the menu bar overflow (hidden, e.g. under a notch): its window is off every screen.
-    private func statusItemAnchorIsOnScreen(_ button: NSStatusBarButton) -> Bool {
-        guard let frame = button.window?.frame, frame.width > 0, frame.height > 0 else { return false }
-        return NSScreen.screens.contains { $0.frame.intersects(frame) }
+    /// Where the popover points, fixed for as long as it is open: the status item's spot when it is on a screen, else
+    /// (the icon in the menu bar overflow, e.g. under a notch) the top right of the active screen, under the menu bar.
+    nonisolated static func anchorRect(buttonFrame: NSRect?, screens: [NSRect], activeVisibleFrame: NSRect?) -> NSRect? {
+        if let frame = buttonFrame, frame.width > 0, frame.height > 0, screens.contains(where: { $0.intersects(frame) }) {
+            return frame
+        }
+        guard let visible = activeVisibleFrame else { return nil }
+        return NSRect(x: visible.maxX - 8, y: visible.maxY - 1, width: 1, height: 1)
     }
 
-    /// A 1pt invisible window at the top right of the active screen, just under the menu bar, to anchor the popover to
-    /// when the status item cannot. Closed in `popoverDidClose`.
-    private func makeFallbackAnchor() -> NSWindow? {
-        let screen = NSScreen.main ?? NSScreen.screens.first
-        guard let visible = screen?.visibleFrame else { return nil }
-        let rect = NSRect(x: visible.maxX - 8, y: visible.maxY - 1, width: 1, height: 1)
+    /// An invisible window over `rect` for the popover to anchor to; clicks go through it. Closed in `popoverDidClose`.
+    private func makeAnchor(_ rect: NSRect) -> NSWindow? {
         let window = NSWindow(contentRect: rect, styleMask: .borderless, backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
         window.level = .popUpMenu

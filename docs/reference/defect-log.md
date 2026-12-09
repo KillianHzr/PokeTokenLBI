@@ -2683,3 +2683,11 @@ running app is never quit nor deleted before the new one is in place, a wait for
   holds the old names; `LegacyInstallTests` and `AppStatePathsTests` start from old data beside new data. An identifier
   (bundle id, folder, file format, agent label) changes only with the bring-over of what it names, rehearsed on a copy
   of a real player's data.
+- **A popover anchored to the status item follows it off screen.** In a full-screen Space the menu bar hides as the
+  mouse leaves it, and the status item's window with it; the popover, anchored to the status item, was placed against
+  that gone spot at its next resize (a button changing its content) and landed at the screen's top left. #254 only
+  covered an icon already hidden when the popover opened. **Why missed:** the anchor was judged once, at the open, and
+  nothing in the tests resizes an open popover after its anchor moved. The popover now always points at an invisible
+  window of its own, put over the status item's spot when it opens (`AppDelegate.anchorRect`, `PopoverAnchorTests`).
+  Anything shown relative to the status item lives as long as the menu bar does: anchor it to something that does not
+  move.
