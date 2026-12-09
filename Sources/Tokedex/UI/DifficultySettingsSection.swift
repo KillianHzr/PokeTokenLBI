@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// The difficulty slider, from 5% (half the tokens) to 10%, the one difficulty and the hardest (Killian, 2026-12-09).
-/// The value applies on Save, the egg or stage in progress keeping its fraction.
+/// The value applies on Save, the egg or stage in progress keeping its fraction. Not shown for now (Killian,
+/// 2026-12-09): `CompanionStore.setDifficulty` and the saved value keep working, to show it again later.
 @MainActor
 struct DifficultySettingsSection: View {
     let companion: CompanionStore

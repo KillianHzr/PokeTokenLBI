@@ -452,7 +452,9 @@ final class CompanionStore {
         add(.silverWing, CollectorBonus.silverWingGrowth, if: true)
         add(.teraOrb, CollectorBonus.teraOrbStoneGrowth, if: mon.fromStoneEgg)
         add(.seaIncense, CollectorBonus.seaIncenseRarityEggGrowth, if: mon.fromRarityEgg)
-        let badges = typeBadgeSpeedMultiplier(forSpeciesID: mon.currentID, form: mon.form)
+        // A fusion meets the badges with its own types.
+        let badges = mon.fusionKey.map { typeBadgeSpeedMultiplier(forTypes: $0.types) }
+            ?? typeBadgeSpeedMultiplier(forSpeciesID: mon.currentID, form: mon.form)
         if badges > 1 { factors.append(GrowthFactor(source: .badges, multiplier: badges)) }
         add(.clearBell, CollectorBonus.clearBellRare, if: mon.rarity == .rare)
         add(.griseousOrb, CollectorBonus.griseousOrbGhostDragon, if: types.contains { $0 == .ghost || $0 == .dragon })
@@ -2541,6 +2543,14 @@ final class CompanionStore {
     /// cumulative. Growth only: badges never touch the hatch odds.
     func typeBadgeSpeedMultiplier(forSpeciesID speciesID: Int, form: PokemonForm?) -> Double {
         1.0 + CollectorBonus.badgeRegionBonus * Double(ownedBadgeTierCount(weakAgainst: speciesID, form: form))
+    }
+
+    /// The same for given types (a fusion's).
+    func typeBadgeSpeedMultiplier(forTypes types: [PokemonType]) -> Double {
+        let tiers = PokemonType.allCases.reduce(0) { count, type in
+            PokemonTypeData.isWeak(to: type, types: types) ? count + claimedBadgeTierCount(type) : count
+        }
+        return 1.0 + CollectorBonus.badgeRegionBonus * Double(tiers)
     }
 
     /// Regional tiers of this type's badge already claimed.
