@@ -22,16 +22,17 @@ final class ShopBagTabsTests: XCTestCase {
                               fileURL: url, rng: SeededRNG(seed: 1), difficulty: 1)
     }
 
-    /// Exactly four tabs. The raising one holds the candies, every egg and stone, the Mint and what is kept for good;
-    /// the dungeons' one every dungeon item but the Mint.
+    /// Exactly four tabs. The raising one holds the candies, every egg and stone and the Mint; the dungeons' one every
+    /// dungeon item but the Mint; what is kept for good goes to the artifacts, beside the other charms.
     func testTheBagSplitsTheRaisingFromTheDungeons() {
         XCTAssertEqual(BagView.Section.allCases, [.raising, .dungeons, .badges, .artifacts])
-        var raising: [ItemKind] = [.rareCandy, .mint, .shinyCharm, .pokemonEgg, .uncommonEgg, .rareEgg, .legendaryEgg,
+        var raising: [ItemKind] = [.rareCandy, .mint, .pokemonEgg, .uncommonEgg, .rareEgg, .legendaryEgg,
                                    .fossilEgg, .typeNullEgg, .birthdayEgg]
         raising += EventEgg.allCases.map(\.item) + ItemKind.allCases.filter { $0.stoneType != nil }
         for kind in raising {
             XCTAssertEqual(BagView.Section.of(kind), .raising, "\(kind)")
         }
+        XCTAssertEqual(BagView.Section.of(.shinyCharm), .artifacts)
         let dungeons = ItemKind.allCases.filter { $0.isDungeonItem && $0 != .mint }
         XCTAssertEqual(dungeons.count, 13)
         for kind in dungeons {

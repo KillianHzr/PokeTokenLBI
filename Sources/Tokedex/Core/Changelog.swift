@@ -66,6 +66,19 @@ enum Changelog {
     }
 
     static let days: [ChangelogDay] = [
+        ChangelogDay(date: "2026-12-09", entries: [
+            .improved("2026-12-09-shiny-charm-artifacts") { l in
+                let charm = l.itemName(.shinyCharm), tab = l.collectorGroupTitle(.legendaryArtifacts)
+                return l.t("가방의 \(KoreanParticle.subject.attach(to: charm)) 이제 다른 부적들과 함께 \(tab) 탭에 있어요.",
+                           "In the Bag, the \(charm) now sits in the \(tab) tab, with the other charms.",
+                           "バッグの\(charm)は、ほかのおまもりと一緒に\(tab)タブに移りました。",
+                           "En la bolsa, el \(charm) ahora está en la pestaña \(tab), con los demás amuletos.",
+                           "Dans le Sac, le \(charm) rejoint l'onglet \(tab), avec les autres charmes.",
+                           "Na bolsa, o \(charm) agora fica na aba \(tab), com os outros amuletos.",
+                           "Im Beutel liegt der \(charm) jetzt im Reiter \(tab), bei den anderen Pins.",
+                           "\"\(charm)\" теперь в сумке во вкладке \"\(tab)\", вместе с другими талисманами.")
+            },
+        ]),
         ChangelogDay(date: "2026-12-08", entries: [
             .fixed("2026-12-08-history-and-settings-back", { $0.t(
                 "이름이 바뀐 뒤 사라진 것처럼 보이던 토큰 기록, 최고 기록, 설정이 돌아왔어요. 업데이트 뒤 처음 열 때 저절로 가져오고, 그 사이에 쌓인 기록은 그대로 남아요. 예전에 내보낸 저장 파일도 다시 열 수 있어요.",

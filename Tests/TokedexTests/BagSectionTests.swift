@@ -7,14 +7,14 @@ import XCTest
 final class BagSectionTests: XCTestCase {
     func testItemsGoToTheirAchievementSection() {
         // The Legendary Egg and Type: Null's are eggs to use, in the raising tab since 2026-11-09 (the owner).
-        for kind in [ItemKind.rareCandy, .mint, .shinyCharm, .fireStone, .shinyStone, .typeNullEgg, .legendaryEgg] {
+        for kind in [ItemKind.rareCandy, .mint, .fireStone, .shinyStone, .typeNullEgg, .legendaryEgg] {
             XCTAssertEqual(BagView.Section.of(kind), .raising, "\(kind)")
         }
         XCTAssertEqual(BagView.Section.of(.silverCapsule), .dungeons)
         for kind in ItemKind.allCases where kind.badgeType != nil {
             XCTAssertEqual(BagView.Section.of(kind), .badges, "\(kind)")
         }
-        for kind in [ItemKind.soulDew, .relicStatue, .ovalCharm] {
+        for kind in [ItemKind.soulDew, .relicStatue, .ovalCharm, .shinyCharm] {
             XCTAssertEqual(BagView.Section.of(kind), .artifacts, "\(kind)")
         }
     }
