@@ -165,3 +165,63 @@ enum FusionDraw {
         return partner.sortRank > raised.sortRank ? partner : raised
     }
 }
+
+/// The fusion achievements (Killian, 2026-12-09), counted on the graduated fusions as the Pokémon ones count the
+/// graduated Pokémon. Each gives an artifact, the first shiny one Fusion Candies.
+enum FusionGoal: String, Equatable, Sendable, CaseIterable {
+    /// Every final starter fused with another starter.
+    case starters
+    /// One fusion of each pair of types, single types included: 18 + 153 = 171.
+    case typePairs
+    /// One fusion with a member of each group of legendaries Infinite Fusion lists.
+    case legendaryGroups
+    /// A first shiny fusion.
+    case firstShiny
+
+    /// The final starters that fuse: the last stage of each starter line Infinite Fusion lists.
+    static let starterFinals: [Int] = {
+        let parents = Set(FusionCatalog.memberIDs.compactMap { SpeciesInfo.all[$0]?.evolvesFrom })
+        return FusionCatalog.memberIDs.filter { id in
+            CollectorBonus.starterLines.contains(SpeciesInfo.baseID(of: id)) && !parents.contains(id)
+        }.sorted()
+    }()
+
+    /// The legendary groups, the members Infinite Fusion lists, the empty ones left out.
+    static let legendaryGroupMembers: [[Int]] = [
+        [144, 145, 146], [243, 244, 245], [249, 250], [150, 151], [377, 378, 379, 486], [380, 381], [382, 383, 384],
+        [480, 481, 482], [483, 484, 487], [638, 639, 640, 647], [641, 642, 645, 905], [643, 644, 646],
+        [716, 717, 718], [785, 786, 787, 788], [789, 790, 791, 792, 800],
+    ].map { $0.filter(FusionCatalog.contains) }.filter { !$0.isEmpty }
+
+    static let allTypePairs: Int = {
+        let n = PokemonType.allCases.count
+        return n + n * (n - 1) / 2
+    }()
+
+    /// How far the graduated fusions take this goal: what is done, out of what is asked.
+    func progress(_ graduated: [GraduatedFusion]) -> (count: Int, needed: Int) {
+        switch self {
+        case .starters:
+            let finals = Set(Self.starterFinals)
+            let done = graduated.reduce(into: Set<Int>()) { done, fusion in
+                guard finals.contains(fusion.key.head), finals.contains(fusion.key.body), fusion.key.head != fusion.key.body
+                else { return }
+                done.insert(fusion.key.head)
+                done.insert(fusion.key.body)
+            }
+            return (done.count, finals.count)
+        case .typePairs:
+            let pairs = Set(graduated.map { fusion -> [PokemonType] in
+                fusion.key.types.sorted { $0.rawValue < $1.rawValue }
+            })
+            return (pairs.count, Self.allTypePairs)
+        case .legendaryGroups:
+            let done = Self.legendaryGroupMembers.filter { group in
+                graduated.contains { group.contains($0.key.head) || group.contains($0.key.body) }
+            }
+            return (done.count, Self.legendaryGroupMembers.count)
+        case .firstShiny:
+            return (graduated.contains(where: \.isShiny) ? 1 : 0, 1)
+        }
+    }
+}

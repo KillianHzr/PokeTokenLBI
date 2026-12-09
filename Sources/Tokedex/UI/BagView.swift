@@ -475,6 +475,10 @@ extension CompanionStore {
         case .lunarWing: return l.lunarWingEffectHint
         case .meteorite: return l.meteoriteEffectHint
         case .oaksLetter: return l.oaksLetterEffectHint
+        case .nSolarizer: return l.nSolarizerEffectHint
+        case .prismScale: return l.prismScaleEffectHint
+        case .nLunarizer: return l.nLunarizerEffectHint
+        case .starPiece: return l.rewardsList(kind.achievementRewards)
         case .seaIncense: return l.seaIncenseEffectHint
         case .shockDrive: return l.shockDriveEffectHint
         case .zRing: return l.zRingEffectHint

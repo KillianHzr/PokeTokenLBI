@@ -450,6 +450,14 @@ final class CompanionStore {
             if applies, itemCount(kind) > 0 { factors.append(GrowthFactor(source: .item(kind), multiplier: multiplier)) }
         }
         add(.silverWing, CollectorBonus.silverWingGrowth, if: true)
+        // The fusion artifacts speed fusions only.
+        if mon.fusion != nil {
+            add(.nSolarizer, CollectorBonus.nSolarizerStarterFusion,
+                if: halves.contains { CollectorBonus.starterLines.contains(SpeciesInfo.baseID(of: $0)) })
+            add(.prismScale, CollectorBonus.prismScaleFusion, if: true)
+            add(.nLunarizer, CollectorBonus.nLunarizerLegendaryFusion,
+                if: halves.contains { SpeciesInfo.lineRarity(of: $0) == .legendary })
+        }
         add(.teraOrb, CollectorBonus.teraOrbStoneGrowth, if: mon.fromStoneEgg)
         add(.seaIncense, CollectorBonus.seaIncenseRarityEggGrowth, if: mon.fromRarityEgg)
         // A fusion meets the badges with its own types.
@@ -3296,6 +3304,9 @@ final class CompanionStore {
             let progress = collectionProgress(graduatedOnly: graduatedOnly, of: s, battleForms: battleForms)
             return progress.forms >= progress.formsTotal
         case .allPikachuCostumes: return s.pikachuCostumes.count >= PikachuCostume.allCases.count
+        case .fusions(let goal):
+            let progress = goal.progress(s.graduatedFusions)
+            return progress.count >= progress.needed
         // The state's own forms index when none is given: read once until it changes.
         case .forms(let goal): return formProgress(goal, of: given).isMet
         case .species:
@@ -3402,6 +3413,8 @@ final class CompanionStore {
         var all = AchievementTally()
         var byGroup: [CollectorGroup: AchievementTally] = [:]
         for kind in Self.achievementItems {
+            // The fusion achievements are hidden until fusions open (`achievementItems(in:)`): not counted either.
+            if case .fusions? = kind.unlock, !fusionsOpen, !isClaimed(kind) { continue }
             var one = AchievementTally()
             count(kind, into: &one, registered: registered)
             all.ready += one.ready; all.claimed += one.claimed; all.total += one.total
@@ -3575,7 +3588,12 @@ final class CompanionStore {
             if isClaimed(kind) { return 2 }
             return isUnlocked(kind, registered: registered) ? 0 : 1
         }
-        let items = ItemKind.allCases.filter { $0.collectorGroup == group }
+        // The fusion achievements show once fusions are open, or one was claimed.
+        let items = ItemKind.allCases.filter { kind in
+            guard kind.collectorGroup == group else { return false }
+            if case .fusions? = kind.unlock { return fusionsOpen || isClaimed(kind) }
+            return true
+        }
         let ranks = Dictionary(uniqueKeysWithValues: items.map { ($0, rank($0)) })
         // Highest share first; the order of the catalogue on a tie.
         let behind = Dictionary(uniqueKeysWithValues: items.filter { ranks[$0]! < 2 }.map {
@@ -3619,6 +3637,9 @@ final class CompanionStore {
             return share(progress.forms, progress.formsTotal)
         case .allPikachuCostumes?:
             return share(state.pikachuCostumes.count, PikachuCostume.allCases.count)
+        case .fusions(let goal)?:
+            let progress = goal.progress(state.graduatedFusions)
+            return share(progress.count, progress.needed)
         case .forms(let goal)?:
             return share(formProgress(goal).count, goal.forms.count)
         case nil:

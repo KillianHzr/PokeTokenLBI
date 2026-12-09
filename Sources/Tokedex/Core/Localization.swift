@@ -1994,6 +1994,10 @@ struct L {
         case .relicStatue: return t("고대의석상", "Relic Statue", "こだいのせきぞう", "Efigie Antigua", "Vieux Santon", "Estátua Antiga", "Alte Statue", "Древняя статуя")
         case .lunarWing: return t("초승달깃털", "Lunar Wing", "みかづきのはね", "Pluma Lunar", "Lun'Aile", "Asa Lunar", "Lunarfeder", "Лунное крыло")
         case .meteorite: return t("운석", "Meteorite", "いんせき", "Meteorito", "Météorite", "Meteorito", "Meteorit", "Метеорит")
+        case .nSolarizer: return t("네크로솔라", "N-Solarizer", "ネクロプラスソル", "Necrosol", "Moussieur Soleil", "Necrossol", "Necrosol", "Некросолнце")
+        case .nLunarizer: return t("네크로루나", "N-Lunarizer", "ネクロプラスルナ", "Necroluna", "Moussieur Lune", "Necrolua", "Necroluna", "Некролуна")
+        case .prismScale: return t("고운비늘", "Prism Scale", "きれいなウロコ", "Escama Bella", "Bel'Écaille", "Escama Prisma", "Schönschuppe", "Призма-чешуя")
+        case .starPiece: return t("별의조각", "Star Piece", "ほしのかけら", "Trozo Estrella", "Morceau d'Étoile", "Pedaço de Estrela", "Sternenstück", "Звёздный осколок")
         case .oaksLetter: return t("오박사의편지", "Oak's Letter", "オーキドのてがみ", "Carta Prof. Oak", "Lettre Chen", "Carta do Prof. Carvalho", "Eichs Brief", "Письмо Оука")
         case .seaIncense: return t("바닷물향로", "Sea Incense", "うしおのおこう", "Incienso Marino", "Encens Mer", "Incenso Marinho", "Seerauch", "Морской фимиам")
         case .shockDrive: return t("번개카세트", "Shock Drive", "イナズマカセット", "FulgoROM", "Module Choc", "Disco Choque", "Blitzmodul", "Шок-драйв")
@@ -2450,6 +2454,25 @@ struct L {
                      "Você recebe um Doce Raro a mais sempre que esgota um limite de tokens.",
                      "Gibt für jedes ausgeschöpfte Token-Limit ein Sonderbonbon mehr.",
                      "За каждый исчерпанный лимит токенов вы получаете на одну Редкую конфету больше.")
+        case .nSolarizer:
+            return t("스타팅 포켓몬이 들어간 퓨전이 25% 더 빨리 성장합니다.", "Fusions with a starter half grow 25% faster.",
+                     "スターターポケモンを含むフュージョンが25%早く育ちます。", "Las fusiones con una mitad inicial crecen un 25% más rápido.",
+                     "Les fusions qui ont un starter grandissent 25 % plus vite.", "As fusões com uma metade inicial crescem 25% mais rápido.",
+                     "Fusionen mit einer Starter-Hälfte wachsen 25 % schneller.", "Слияния со стартовой половиной растут на 25% быстрее.")
+        case .prismScale:
+            return t("모든 퓨전이 25% 더 빨리 성장합니다.", "Every fusion grows 25% faster.", "すべてのフュージョンが25%早く育ちます。",
+                     "Todas las fusiones crecen un 25% más rápido.", "Toutes les fusions grandissent 25 % plus vite.",
+                     "Todas as fusões crescem 25% mais rápido.", "Jede Fusion wächst 25 % schneller.", "Все слияния растут на 25% быстрее.")
+        case .nLunarizer:
+            return t("전설의 포켓몬이 들어간 퓨전이 30% 더 빨리 성장합니다.", "Fusions with a legendary half grow 30% faster.",
+                     "伝説のポケモンを含むフュージョンが30%早く育ちます。", "Las fusiones con una mitad legendaria crecen un 30% más rápido.",
+                     "Les fusions qui ont un légendaire grandissent 30 % plus vite.", "As fusões com uma metade lendária crescem 30% mais rápido.",
+                     "Fusionen mit einer legendären Hälfte wachsen 30 % schneller.", "Слияния с легендарной половиной растут на 30% быстрее.")
+        case .starPiece:
+            return t("처음으로 색이 다른 퓨전을 졸업시킨 보상: 퓨전 사탕.", "The reward for a first shiny fusion graduated: Fusion Candies.",
+                     "はじめて色違いのフュージョンを卒業させたごほうび：フュージョンアメ。", "La recompensa por graduar una primera fusión variocolor: Caramelos Fusión.",
+                     "La récompense d'une première fusion chromatique diplômée : des Bonbons Fusion.", "A recompensa por formar uma primeira fusão shiny: Doces Fusão.",
+                     "Die Belohnung für eine erste abgeschlossene schillernde Fusion: Fusionsbonbons.", "Награда за первое выпущенное шайни-слияние: конфеты слияния.")
         case .oaksLetter:
             return t("모든 지방의 스타팅 포켓몬이 어느 단계든 25% 더 빨리 성장합니다.",
                      "The starter Pokémon of every region grow 25% faster, at every stage.",
@@ -3820,6 +3843,21 @@ struct L {
         return t("\(names) +30% · 적용 중", "\(names) +30% · active", "\(names) +30% · 適用中", "\(names) +30% · activo", "\(names) +30% · actif", "\(names) +30% · ativo", "\(names) +30% · aktiv", "\(names) +30% · активно")
     }
     var meteoriteEffectHint: String { t("한도마다 사탕 +1 · 적용 중", "+1 candy per limit · active", "上限ごとにアメ+1 · 適用中", "+1 caramelo por límite · activo", "+1 bonbon par limite · actif", "+1 doce por limite · ativo", "+1 Bonbon pro Limit · aktiv", "+1 конфета за лимит · активен") }
+    var nSolarizerEffectHint: String {
+        t("스타팅 퓨전 +25% · 적용 중", "Starter fusions +25% · active", "スターターのフュージョン +25% · 適用中",
+          "Fusiones con inicial +25% · activo", "Fusions de starter +25 % · actif", "Fusões com inicial +25% · ativo",
+          "Starter-Fusionen +25 % · aktiv", "Слияния со стартером +25% · активно")
+    }
+    var prismScaleEffectHint: String {
+        t("모든 퓨전 +25% · 적용 중", "Every fusion +25% · active", "すべてのフュージョン +25% · 適用中",
+          "Todas las fusiones +25% · activo", "Toutes les fusions +25 % · actif", "Todas as fusões +25% · ativo",
+          "Alle Fusionen +25 % · aktiv", "Все слияния +25% · активно")
+    }
+    var nLunarizerEffectHint: String {
+        t("전설 퓨전 +30% · 적용 중", "Legendary fusions +30% · active", "伝説のフュージョン +30% · 適用中",
+          "Fusiones legendarias +30% · activo", "Fusions de légendaire +30 % · actif", "Fusões lendárias +30% · ativo",
+          "Legendäre Fusionen +30 % · aktiv", "Легендарные слияния +30% · активно")
+    }
     var oaksLetterEffectHint: String { t("스타팅 +25% · 적용 중", "Starters +25% · active", "御三家 +25% · 適用中", "Iniciales +25% · activo", "Pokémon de départ +25% · actif", "Iniciais +25% · ativo", "Starter +25% · aktiv", "Стартовые +25% · активно") }
     var seaIncenseEffectHint: String { t("확정 알 ½ · 그 포켓몬 +30% · 적용 중", "Guaranteed egg ½ · its Pokémon +30% · active", "確定タマゴ½ · そのポケモン+30% · 適用中", "Huevo garantizado ½ · su Pokémon +30% · activo", "Œuf à rareté garantie ½ · son Pokémon +30 % · actif", "Ovo garantido ½ · seu Pokémon +30% · ativo", "Garantie-Ei ½ · sein Pokémon +30 % · aktiv", "Яйцо с гарантией ½ · его покемон +30% · активен") }
     var shockDriveEffectHint: String {
@@ -3973,6 +4011,19 @@ struct L {
           "Os Doces Raros não fazem nada numa fusão: use Doces Fusão.",
           "Sonderbonbons wirken bei einer Fusion nicht: Nimm Fusionsbonbons.",
           "Редкие конфеты не действуют на слияние: используй конфеты слияния.")
+    }
+    func fusionGoalText(_ goal: FusionGoal) -> String {
+        switch goal {
+        case .starters: t("스타팅 포켓몬끼리 퓨전", "Final starters fused with another", "スターター同士のフュージョン",
+                          "Iniciales finales fusionados entre sí", "Starters finaux fusionnés entre eux", "Iniciais finais fundidos entre si",
+                          "Finale Starter miteinander fusioniert", "Финальные стартеры, слитые друг с другом")
+        case .typePairs: t("타입 조합", "Pairs of types", "タイプの組み合わせ", "Pares de tipos", "Paires de types", "Pares de tipos",
+                           "Typenpaare", "Пары типов")
+        case .legendaryGroups: t("전설의 그룹", "Groups of legendaries", "伝説のグループ", "Grupos de legendarios",
+                                 "Groupes de légendaires", "Grupos de lendários", "Legendären-Gruppen", "Группы легендарных")
+        case .firstShiny: t("색이 다른 퓨전", "A shiny fusion", "色違いのフュージョン", "Una fusión variocolor", "Une fusion chromatique",
+                            "Uma fusão shiny", "Eine schillernde Fusion", "Шайни-слияние")
+        }
     }
     var fusionsNotOpenYet: String {
         t("퓨전은 도감의 절반(513종)을 졸업하면 열려요.", "Fusions open once half the Pokédex (513 species) is graduated.",

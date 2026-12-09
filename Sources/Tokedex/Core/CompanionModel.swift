@@ -248,6 +248,9 @@ enum ItemKind: String, Codable, Sendable, CaseIterable {
     case dnaReverser
     /// A fusion's treat: Rare Candies do nothing for a fusion (Killian, 2026-12-09), this does (`FusionCandy`).
     case fusionCandy
+    /// The fusion achievements (`FusionGoal`): the N-Solarizer every final starter fused with another, the Prism Scale
+    /// every pair of types, the N-Lunarizer a fusion of each group of legendaries; the Star Piece a first shiny fusion.
+    case nSolarizer, prismScale, nLunarizer, starPiece
     /// The eggs of the year's events (`EventEgg`), claimed from a banner.
     case newYearEgg, valentineEgg, pokemonDayEgg, easterEgg, halloweenEgg, christmasEgg, companionEgg
     case springEgg, summerEgg, autumnEgg, winterEgg
@@ -371,6 +374,11 @@ enum ItemKind: String, Codable, Sendable, CaseIterable {
         }
         switch self {
         case .rareCandy: return "rare-candy"
+        case .nSolarizer: return "n-solarizer"
+        case .nLunarizer: return "n-lunarizer"
+        case .prismScale: return "prism-scale"
+        case .starPiece: return "star-piece"
+        case .superSplicers, .dnaReverser: return "dna-splicers"
         case .mint: return "mental-herb"
         case .shinyCharm: return "shiny-charm"
         case .legendCharm: return "azure-flute"
@@ -498,6 +506,10 @@ enum ItemKind: String, Codable, Sendable, CaseIterable {
         case .fusionEgg, .uncommonFusionEgg, .rareFusionEgg, .legendaryFusionEgg: return "🥚"
         case .superSplicers, .dnaReverser: return "🧬"
         case .fusionCandy: return "🍬"
+        case .nSolarizer: return "☀️"
+        case .nLunarizer: return "🌙"
+        case .prismScale: return "🌈"
+        case .starPiece: return "⭐"
         case .typeNullEgg, .legendaryEgg, .birthdayEgg, .pokemonEgg, .uncommonEgg, .rareEgg, .newYearEgg, .valentineEgg, .pokemonDayEgg, .easterEgg, .halloweenEgg, .christmasEgg, .companionEgg, .springEgg, .summerEgg, .autumnEgg, .winterEgg: return "🥚"
         case .lightBall: return "⚡"
         case .greatBall: return "🔵"
@@ -585,7 +597,8 @@ enum ItemKind: String, Codable, Sendable, CaseIterable {
              .discoveryMedal, .adventureMedal, .expertMedal, .legendsMedal, .originMedal, .battleFormsMedal,
              .costumeMedal, .costumeLotsMedal,
              // Used up, as the eggs and the candies are: their Bag rows have a Use button, the Shop sells them again.
-             .fusionEgg, .uncommonFusionEgg, .rareFusionEgg, .legendaryFusionEgg, .superSplicers, .dnaReverser, .fusionCandy:
+             .fusionEgg, .uncommonFusionEgg, .rareFusionEgg, .legendaryFusionEgg, .superSplicers, .dnaReverser, .fusionCandy,
+             .starPiece:
             return false
         default:
             return true
@@ -604,6 +617,7 @@ enum ItemKind: String, Codable, Sendable, CaseIterable {
         if let species = moreFormsSpecies { return Self.moreFormsRewards(species: species) }
         switch self {
         case .legendPlate: return [(.rareEgg, 1), (.uncommonEgg, 1)]
+        case .starPiece: return [(.fusionCandy, 5)]
         case .cometShard: return [(.rareCandy, 5)]
         case .redNectar, .smoothRock: return [(.rareCandy, 3)]
         case .sawsbuckSeasons, .fairyFeather: return [(.uncommonEgg, 1)]
@@ -684,6 +698,10 @@ enum ItemKind: String, Codable, Sendable, CaseIterable {
     var unlock: ItemUnlock? {
         if let species = moreFormsSpecies { return .forms(FormGoal(species)) }
         switch self {
+        case .nSolarizer: return .fusions(.starters)
+        case .prismScale: return .fusions(.typePairs)
+        case .nLunarizer: return .fusions(.legendaryGroups)
+        case .starPiece: return .fusions(.firstShiny)
         case .rareCandy, .mint, .shinyCharm, .birthdayEgg, .pokemonEgg, .uncommonEgg, .rareEgg, .fossilEgg: return nil
         case .fusionEgg, .uncommonFusionEgg, .rareFusionEgg, .legendaryFusionEgg, .superSplicers, .dnaReverser, .fusionCandy: return nil
         case .newYearEgg, .valentineEgg, .pokemonDayEgg, .easterEgg, .halloweenEgg, .christmasEgg, .companionEgg, .springEgg, .summerEgg, .autumnEgg, .winterEgg: return nil
@@ -867,6 +885,7 @@ enum BonusTheme: CaseIterable, Sendable {
         case .oldSeaMap, .dnaSplicers, .zygardeCube, .clearBell, .griseousOrb, .prisonBottle, .sparklingStone,
              .sunFlute, .gracidea, .relicStatue, .beastBall, .rustedSword, .boosterEnergy, .tealMask,
              .magmaStone, .libertyPass, .lunarWing, .oaksLetter, .zRing, .scrollOfDarkness, .relicVase,
+             .nSolarizer, .prismScale, .nLunarizer,
              .oldAmber:
             return .growth
         case .silverWing, .teraOrb, .seaIncense, .legendCharm, .ovalCharm, .taurosBreeds, .necrozmaForms: return .eggs
@@ -885,6 +904,8 @@ enum ItemUnlock: Equatable, Sendable {
     case duplicateLegendary
     /// All 17 of Silvally's Memories: a legendary or mythical Pokémon of every type but Normal in the Pokédex.
     case silvallyMemories
+    /// A fusion series (`FusionGoal`), counted on the graduated fusions.
+    case fusions(FusionGoal)
     /// Every species in the Pokédex (`CompanionStore.collectionProgress`).
     case allSpecies
     /// Every form of every species in the Pokédex.
@@ -944,6 +965,10 @@ enum CollectorBonus {
     static let oldAmberKeptPercent = 50
     /// Oak's Letter: the starters of every region, at every stage.
     static let oaksLetterStarter = 1.25
+    /// The fusion artifacts (Killian, 2026-12-09), for fusions only: a starter half, any fusion, a legendary half.
+    static let nSolarizerStarterFusion = 1.25
+    static let prismScaleFusion = 1.25
+    static let nLunarizerLegendaryFusion = 1.3
     static let starterLines: Set<Int> = Set([1, 152, 252, 387, 495, 650, 722, 810, 906].flatMap { $0...($0 + 8) })
     /// Shock Drive: one Rare Candy used in this many recharges, Genesect's drive charging it again: it stays in the Bag.
     /// It made fossil Pokémon grow 50% faster, which they long were by the time its three mythicals graduated.

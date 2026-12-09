@@ -68,4 +68,42 @@ final class FusionBattleTests: XCTestCase {
         XCTAssertTrue([0, 1].contains(outcome.winner))
         XCTAssertNotNil(outcome.hpLeft["f"])
     }
+
+    /// The fusion achievements count the graduated fusions (Killian, 2026-12-09).
+    func testTheFusionAchievementsCountTheGraduatedFusions() throws {
+        let charizard = 6, venusaur = 3, blastoise = 9
+        let fusions = [fusion(FusionKey(head: charizard, body: venusaur), id: "1"),
+                       fusion(FusionKey(head: 144, body: 25), id: "2")]
+        let s = try store(fusions: fusions)
+        let starters = FusionGoal.starters.progress(s.state.graduatedFusions)
+        XCTAssertEqual(starters.count, 2, "Charizard and Venusaur")
+        XCTAssertTrue(FusionGoal.starterFinals.contains(blastoise))
+        XCTAssertFalse(FusionGoal.starterFinals.contains(5), "Charmeleon is not a final")
+        XCTAssertEqual(FusionGoal.typePairs.progress(s.state.graduatedFusions).needed, 171)
+        XCTAssertEqual(FusionGoal.typePairs.progress(s.state.graduatedFusions).count, 2)
+        XCTAssertEqual(FusionGoal.legendaryGroups.progress(s.state.graduatedFusions).count, 1, "Articuno's birds")
+        XCTAssertFalse(s.isUnlocked(.starPiece))
+        var shiny = fusion(FusionKey(head: 1, body: 4), id: "3")
+        shiny.isShiny = true
+        XCTAssertTrue(try store(fusions: [shiny]).isUnlocked(.starPiece))
+        XCTAssertEqual(ItemKind.starPiece.achievementRewards.first?.kind, .fusionCandy)
+    }
+
+    /// The fusion artifacts speed fusions only.
+    func testTheFusionArtifactsSpeedFusionsOnly() throws {
+        var st = CompanionState()
+        st.installBaselineSet = true
+        st.inventory[ItemKind.prismScale.rawValue] = 1
+        st.inventory[ItemKind.nSolarizer.rawValue] = 1
+        var mon = MonState(baseID: 4, pathIDs: [4], stageIndex: 0, usedAtStage: 0, rarity: .rare, totalForms: 3)
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("fusionart-\(UUID().uuidString).json")
+        try JSONEncoder().encode(st).write(to: url)
+        addTeardownBlock { try? FileManager.default.removeItem(at: url) }
+        let s = CompanionStore(fileURL: url)
+        XCTAssertFalse(s.growthSpeedFactors(for: mon).contains { $0.source == .item(.prismScale) }, "a Pokémon")
+        mon.fusion = FusionPartner(speciesID: 25, form: nil, isHead: false)
+        let sources = s.growthSpeedFactors(for: mon).map(\.source)
+        XCTAssertTrue(sources.contains(.item(.prismScale)))
+        XCTAssertTrue(sources.contains(.item(.nSolarizer)), "Charmander is a starter")
+    }
 }
