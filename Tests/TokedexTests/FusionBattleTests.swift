@@ -62,7 +62,7 @@ final class FusionBattleTests: XCTestCase {
     func testAFusionFightsABattleToItsEnd() throws {
         let mine = try XCTUnwrap(BattlerSpec.make(id: "f", fusion: FusionKey(head: 6, body: 9), level: 100))
         let theirs = try XCTUnwrap(BattlerSpec.make(id: "w", speciesID: 3, level: 100))
-        let outcome = BattleEngine.run(BattleSetup(sides: [BattleSideSpec(battlers: [mine], active: 1),
+        let outcome = BattleEngine.runOnOwnStack(BattleSetup(sides: [BattleSideSpec(battlers: [mine], active: 1),
                                                            BattleSideSpec(battlers: [theirs], active: 1)],
                                                    seed: 7, rules: BattleRules.version))
         XCTAssertTrue([0, 1].contains(outcome.winner))

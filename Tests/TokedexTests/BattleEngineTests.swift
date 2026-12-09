@@ -11,7 +11,7 @@ final class BattleEngineTests: XCTestCase {
 
     private func battle(_ mine: [BattlerSpec], _ theirs: [BattlerSpec], active: Int = 1, seed: UInt64 = 1,
                         berries: [BattleBerry: Int] = [:], rules: Int = BattleRules.version) -> BattleOutcome {
-        BattleEngine.run(BattleSetup(sides: [BattleSideSpec(battlers: mine, active: active, berries: berries),
+        BattleEngine.runOnOwnStack(BattleSetup(sides: [BattleSideSpec(battlers: mine, active: active, berries: berries),
                                              BattleSideSpec(battlers: theirs, active: active)], seed: seed, rules: rules))
     }
 
@@ -224,7 +224,7 @@ final class BattleEngineTests: XCTestCase {
                                         BattleSideSpec(battlers: [try mon("a", 16, level: 30), try mon("b", 19, level: 30)],
                                                        active: 1)],
                                 seed: 4)
-        let outcome = BattleEngine.run(setup)
+        let outcome = BattleEngine.runOnOwnStack(setup)
         let start = BattleFrame.at(0, setup: setup, events: outcome.events)
         XCTAssertEqual(start.units.map(\.hp), start.units.map(\.maxHP), "everyone starts whole")
         XCTAssertTrue(start.units.first { $0.id == "ty" }!.onField)

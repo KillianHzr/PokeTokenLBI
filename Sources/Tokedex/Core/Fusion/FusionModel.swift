@@ -89,6 +89,19 @@ enum FusionCatalog {
 
     static func contains(_ speciesID: Int) -> Bool { memberIDs.contains(speciesID) }
 
+    /// A fusion as one number: its head's and body's Infinite Fusion numbers (`BattlerSpec.fusionCode`).
+    static func code(_ key: FusionKey) -> Int? {
+        guard let head = key.headNumber, let body = key.bodyNumber else { return nil }
+        return head * 1_000 + body
+    }
+
+    static func key(code: Int) -> FusionKey? {
+        let head = code / 1_000, body = code % 1_000
+        guard FusionData.species.indices.contains(head - 1), FusionData.species.indices.contains(body - 1) else { return nil }
+        let h = FusionData.species[head - 1], b = FusionData.species[body - 1]
+        return FusionKey(head: h.id, headForm: h.form.map { PokemonForm($0) }, body: b.id, bodyForm: b.form.map { PokemonForm($0) })
+    }
+
     /// A fusion's key in a team, below zero so that it never meets a species' number.
     static func teamKey(_ key: FusionKey) -> Int {
         -((key.headNumber ?? key.head) * 1_000 + (key.bodyNumber ?? key.body))

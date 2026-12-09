@@ -15,7 +15,7 @@ final class BattleMovesTests: XCTestCase {
 
     private func battle(_ mine: [BattlerSpec], _ theirs: [BattlerSpec], active: Int = 1, seed: UInt64 = 1,
                         berries: [BattleBerry: Int] = [:], theirBerries: [BattleBerry: Int] = [:]) -> BattleOutcome {
-        BattleEngine.run(BattleSetup(sides: [BattleSideSpec(battlers: mine, active: active, berries: berries),
+        BattleEngine.runOnOwnStack(BattleSetup(sides: [BattleSideSpec(battlers: mine, active: active, berries: berries),
                                              BattleSideSpec(battlers: theirs, active: active, berries: theirBerries)],
                                      seed: seed))
     }

@@ -394,7 +394,7 @@ final class VillainTests: XCTestCase {
         let foes = VillainRules.gruntSpecs(theft.grunts, tier: theft.tier, seed: theft.seed)
         func wins(_ team: [BattlerSpec]) -> Int {
             (0..<16).filter { run in
-                BattleEngine.run(BattleSetup(sides: [BattleSideSpec(battlers: team, active: 1), BattleSideSpec(battlers: foes, active: 1)],
+                BattleEngine.runOnOwnStack(BattleSetup(sides: [BattleSideSpec(battlers: team, active: 1), BattleSideSpec(battlers: foes, active: 1)],
                                              seed: 31 &+ UInt64(run) &* 104_729)).winner == 0
             }.count
         }
@@ -423,7 +423,7 @@ final class VillainTests: XCTestCase {
                 guard !mine.isEmpty else { continue }
                 let boost = s.ambushBoost(mine: mine, grunts: ambush.grunts, tier: tier, seed: ambush.seed)
                 let foes = VillainRules.gruntSpecs(ambush.grunts, tier: tier, seed: ambush.seed, boost: boost)
-                let outcome = BattleEngine.run(BattleSetup(sides: [BattleSideSpec(battlers: mine, active: 1),
+                let outcome = BattleEngine.runOnOwnStack(BattleSetup(sides: [BattleSideSpec(battlers: mine, active: 1),
                                                                    BattleSideSpec(battlers: foes, active: 1)],
                                                            seed: ambush.seed &+ 1))
                 played += 1
