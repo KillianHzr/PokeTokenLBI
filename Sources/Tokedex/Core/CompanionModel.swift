@@ -110,8 +110,6 @@ enum Rarity: String, Codable, Sendable {
 enum PokemonBalance {
     /// 알 부화 임계 — 이만큼 토큰을 써야 알이 깨진다(즉시 부화 대신 기대감). 초과분은 부화체 성장에 이월.
     static let eggHatchThreshold = 5_000_000
-    /// A fusion egg hatches, and a fusion graduates, this many times faster than a Pokémon (Killian, 2026-12-08).
-    static let fusionSpeedup = 3
     /// A legendary boss's egg's Pokémon graduates for 200M tokens at the one difficulty (×0.1), a third of a legendary's
     /// 600M: its boss was fought already (the owner, 2026-11-05). It hatches as any egg.
     static let legendaryBossGraduationTotal = 2_000_000_000
@@ -1371,10 +1369,6 @@ struct MonState: Codable, Sendable, Equatable {
     /// The Pokémon GO costume it hatched in from a Costume Egg (`CostumeEntry.code`): it grows only into the stages
     /// that wear it, and wears it for good.
     var costume: String?
-    /// The Pokémon it is fused with, for a fusion (`FusionPartner`); nil for a Pokémon.
-    var fusion: FusionPartner?
-    /// The fusion it shows now: its partner with the stage it has reached.
-    var fusionKey: FusionKey? { fusion?.key(raisedID: currentID, raisedForm: spriteForm) }
     // 메타몽 위장 — nil=일반. 값=정체 메타몽, 이 종으로 위장 중(위장 구간엔 baseID 와 동일, 리빌 후에도 원 위장체 보존).
     var dittoDisguise: Int?
     var dittoRevealed = false       // 위장 → 리빌(정체 공개) 전환 여부
@@ -1394,9 +1388,7 @@ struct MonState: Codable, Sendable, Equatable {
     /// The tokens its whole growth takes: its rarity's, a legendary boss's egg's Pokémon less (the owner, 2026-11-05).
     /// Its level still counts on its rarity's scale (`CompanionStore.reconcileActiveProfileGrowth`), as with a repeat.
     var graduationTotal: Int {
-        let total = fromLegendaryBossEgg ? PokemonBalance.legendaryBossGraduationTotal : PokemonBalance.graduationTotal(rarity)
-        // A fusion grows three times as fast as a Pokémon (Killian, 2026-12-08).
-        return fusion == nil ? total : total / PokemonBalance.fusionSpeedup
+        fromLegendaryBossEgg ? PokemonBalance.legendaryBossGraduationTotal : PokemonBalance.graduationTotal(rarity)
     }
     var phaseThreshold: Int {
         PokemonBalance.phaseThreshold(
@@ -1470,7 +1462,6 @@ struct MonState: Codable, Sendable, Equatable {
         dittoRevealed = try c.decodeIfPresent(Bool.self, forKey: .dittoRevealed) ?? false
         form = PokemonForm.resolved(baseID: baseID, form: PokemonForm.decoded(from: decoder, keys: "form", "unownForm"))
         costume = c.lenientOptional(String.self, forKey: .costume)
-        fusion = c.lenientOptional(FusionPartner.self, forKey: .fusion)
     }
 }
 
@@ -1729,15 +1720,6 @@ struct CompanionState: Codable, Sendable, Equatable {
     var costumeEggTokens = 0
     var wearerEggs: [WearerEgg] = []
     var eggFromWearer: WearerEgg?
-    /// The incubating egg is a fusion egg (`HatchMode.fusion`), and the partner its pre-roll drew.
-    var eggIsFusion = false
-    var pendingFusionPartner: FusionPartner?
-    /// What the eggs make once fusions are open, chosen on Home.
-    var hatchMode: HatchMode = .pokemon
-    /// The opening of fusions was told, once.
-    var fusionsAnnounced = false
-    /// Every fusion had, in the order first had (`FusionDexEntry`).
-    var fusionDex: [FusionDexEntry] = []
     var wearerEggsGiven = false
     var factorCostumeEggsGiven = false
     /// Fossil Eggs hatched so far.
@@ -1917,11 +1899,6 @@ struct CompanionState: Codable, Sendable, Equatable {
         costumeEggTokens = c.lenient(Int.self, forKey: .costumeEggTokens, default: 0)
         wearerEggs = c.lenient([WearerEgg].self, forKey: .wearerEggs, default: [])
         eggFromWearer = c.lenientOptional(WearerEgg.self, forKey: .eggFromWearer)
-        eggIsFusion = c.lenient(Bool.self, forKey: .eggIsFusion, default: false)
-        pendingFusionPartner = c.lenientOptional(FusionPartner.self, forKey: .pendingFusionPartner)
-        hatchMode = c.lenient(HatchMode.self, forKey: .hatchMode, default: .pokemon)
-        fusionsAnnounced = c.lenient(Bool.self, forKey: .fusionsAnnounced, default: false)
-        fusionDex = c.lenient([Lossy<FusionDexEntry>].self, forKey: .fusionDex, default: []).compactMap(\.value)
         wearerEggsGiven = c.lenient(Bool.self, forKey: .wearerEggsGiven, default: false)
         factorCostumeEggsGiven = c.lenient(Bool.self, forKey: .factorCostumeEggsGiven, default: false)
         fossilEggsHatched = c.lenient(Int.self, forKey: .fossilEggsHatched, default: 0)
@@ -1986,9 +1963,6 @@ struct CompanionState: Codable, Sendable, Equatable {
 
     /// 졸업 기록 또는 현재 개체가 실제로 도달한 단계에 이 종이 포함되는가.
     /// 도감 전체 표시 모델을 만들지 않고 대표 종 하나만 확인하는 경량 경로다.
-    /// The Pokémon raised, as the Pokédex counts it: a fusion's halves are no Pokémon caught (`fusionDex`).
-    var caughtActive: MonState? { active?.fusion == nil ? active : nil }
-
     func ownsSpecies(_ speciesID: Int, form: PokemonForm? = nil) -> Bool {
         let form = PokemonForm.resolved(speciesID: speciesID, form: form)
         // An Arceus in the Pokédex shows every form its Plates unlock.
@@ -2000,9 +1974,9 @@ struct CompanionState: Codable, Sendable, Equatable {
             $0.chainOrder.contains(speciesID)
                 && PokemonForm.resolved(speciesID: speciesID, form: $0.form) == form
         }) { return true }
-        guard let caughtActive else { return false }
-        return caughtActive.pathIDs.prefix(caughtActive.stageIndex + 1).contains(speciesID)
-            && PokemonForm.resolved(speciesID: speciesID, form: caughtActive.form) == form
+        guard let active else { return false }
+        return active.pathIDs.prefix(active.stageIndex + 1).contains(speciesID)
+            && PokemonForm.resolved(speciesID: speciesID, form: active.form) == form
     }
 
     /// Ledger key of one regional tier of an achievement ("volcanoBadge@3" for the Volcano Badge's Hoenn tier).
@@ -2031,7 +2005,7 @@ struct CompanionState: Codable, Sendable, Equatable {
     var registeredSpeciesIDs: Set<Int> {
         var ids = Set<Int>()
         for entry in dex { ids.formUnion(entry.chainOrder) }
-        if let caughtActive { ids.formUnion(caughtActive.pathIDs.prefix(caughtActive.stageIndex + 1)) }
+        if let active { ids.formUnion(active.pathIDs.prefix(active.stageIndex + 1)) }
         return ids
     }
 
@@ -2080,8 +2054,8 @@ struct CompanionState: Codable, Sendable, Equatable {
         guard PokemonForm.hasForms(speciesID: speciesID) else { return [] }
         var forms = Set(dex.lazy.filter { $0.chainOrder.contains(speciesID) }
             .compactMap { PokemonForm.resolved(speciesID: speciesID, form: $0.form) })
-        if let caughtActive, caughtActive.pathIDs.prefix(caughtActive.stageIndex + 1).contains(speciesID),
-           let form = PokemonForm.resolved(speciesID: speciesID, form: caughtActive.form) {
+        if let active, active.pathIDs.prefix(active.stageIndex + 1).contains(speciesID),
+           let form = PokemonForm.resolved(speciesID: speciesID, form: active.form) {
             forms.insert(form)
         }
         return withItemForms(forms, speciesID: speciesID, graduatedOnly: false)
@@ -2104,8 +2078,8 @@ struct CompanionState: Codable, Sendable, Equatable {
     /// Whether the Pokédex has this species, in any form.
     func ownsSpeciesInAnyForm(_ speciesID: Int) -> Bool {
         if dex.contains(where: { $0.chainOrder.contains(speciesID) }) { return true }
-        guard let caughtActive else { return false }
-        return caughtActive.pathIDs.prefix(caughtActive.stageIndex + 1).contains(speciesID)
+        guard let active else { return false }
+        return active.pathIDs.prefix(active.stageIndex + 1).contains(speciesID)
     }
 
     /// Types whose gym badge has at least one region claimed: one Plate each.
@@ -2129,8 +2103,8 @@ struct CompanionState: Codable, Sendable, Equatable {
         var individuals = entries.filter { $0.rarity == .legendary }.flatMap { entry in
             entry.chainOrder.map { (speciesID: $0, form: entry.form) }
         }
-        if !graduatedOnly, let caughtActive, caughtActive.rarity == .legendary {
-            individuals += caughtActive.pathIDs.prefix(caughtActive.stageIndex + 1).map { (speciesID: $0, form: caughtActive.form) }
+        if !graduatedOnly, let active, active.rarity == .legendary {
+            individuals += active.pathIDs.prefix(active.stageIndex + 1).map { (speciesID: $0, form: active.form) }
         }
         return Set(individuals.flatMap { individual in
             let form = PokemonForm.unlockSource(speciesID: individual.speciesID) == nil ? individual.form : nil
@@ -2227,17 +2201,17 @@ struct CompanionState: Codable, Sendable, Equatable {
         if PokemonForm.unlockSource(speciesID: speciesID) != nil {
             guard let form, collectedForms(speciesID: speciesID).contains(form) else { return false }
             if dex.contains(where: { $0.isShiny && $0.chainOrder.contains(speciesID) }) { return true }
-            guard let caughtActive, caughtActive.pathIDs.prefix(caughtActive.stageIndex + 1).contains(speciesID) else { return false }
-            return caughtActive.displaysShiny
+            guard let active, active.pathIDs.prefix(active.stageIndex + 1).contains(speciesID) else { return false }
+            return active.displaysShiny
         }
         if dex.contains(where: {
             $0.isShiny && $0.chainOrder.contains(speciesID)
                 && PokemonForm.resolved(speciesID: speciesID, form: $0.form) == form
         }) { return true }
-        guard let caughtActive,
-              caughtActive.pathIDs.prefix(caughtActive.stageIndex + 1).contains(speciesID),
-              PokemonForm.resolved(speciesID: speciesID, form: caughtActive.form) == form else { return false }
-        return caughtActive.displaysShiny
+        guard let active,
+              active.pathIDs.prefix(active.stageIndex + 1).contains(speciesID),
+              PokemonForm.resolved(speciesID: speciesID, form: active.form) == form else { return false }
+        return active.displaysShiny
     }
 
     /// 대표 포켓몬은 사용자가 현재 보유한 종만 가리킨다. Fresh Egg·메타몽 리빌·손편집 세이브가

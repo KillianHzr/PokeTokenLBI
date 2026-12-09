@@ -468,16 +468,10 @@ struct FloatingPetView: View {
                     .zIndex(1)
             }
 
-            Group {
-                if let fusion = subject.fusion {
-                    FusionSpriteView(key: fusion, size: size, shiny: subject.isShiny, bob: animated)
-                } else {
-                    SpriteView(speciesID: subject.speciesID, size: size, animated: animated,
-                               shiny: subject.isShiny,
-                               minFrameDelay: store.animationQuality.frameFloor, form: subject.form,
-                               egg: companion.eggKind)
-                }
-            }
+            SpriteView(speciesID: subject.speciesID, size: size, animated: animated,
+                       shiny: subject.isShiny,
+                       minFrameDelay: store.animationQuality.frameFloor, form: subject.form,
+                       egg: companion.eggKind)
                 .frame(width: size, height: size)
                 .zIndex(0)
         }
