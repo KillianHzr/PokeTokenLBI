@@ -107,7 +107,7 @@ extension CompanionStore {
 
     /// The tokens a dungeon takes, its artifacts counted: what its card shows and an expedition sets off with.
     func dungeonCost(_ id: DungeonID) -> Int {
-        Int((Double(dungeonInfo(id).cost(difficulty: growthDifficulty)) / dungeonSpeed(id)).rounded(.up))
+        Int((Double(dungeonInfo(id).cost(difficulty: dungeonDifficulty)) / dungeonSpeed(id)).rounded(.up))
     }
 
     /// The Legendary Keys an entry spends (R10, R11): the Ruins of Alph take their Treasure Map instead.

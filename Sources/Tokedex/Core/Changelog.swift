@@ -76,6 +76,35 @@ enum Changelog {
                 "As fusões chegaram! Quando você completa metade da Pokédex, o Início deixa escolher se seus ovos chocam Pokémon ou fusões. Um ovo de fusão une dois Pokémon em um: um evolui normalmente e o outro fica como está. As fusões chocam e se formam três vezes mais rápido, e cada estágio alcançado entra na nova Pokédex de fusões (Coleção). Sprites de Pokémon Infinite Fusion e seus artistas.",
                 "Fusionen sind da! Sobald dein Pokédex zur Hälfte gefüllt ist, kannst du auf der Startseite wählen, ob aus deinen Eiern Pokémon oder Fusionen schlüpfen. Ein Fusions-Ei vereint zwei Pokémon zu einem: Eines entwickelt sich wie gewohnt, das andere bleibt, wie es ist. Fusionen schlüpfen und schließen dreimal so schnell ab, und jede erreichte Stufe kommt in den neuen Fusions-Pokédex (Sammlung). Sprites von Pokémon Infinite Fusion und seinen Künstlern.",
                 "Слияния уже здесь! Когда покедекс заполнен наполовину, на главной можно выбрать, кто будет вылупляться из яиц: покемоны или слияния. Яйцо слияния объединяет двух покемонов в одного: один развивается как обычно, другой остаётся прежним. Слияния вылупляются и выпускаются втрое быстрее, а каждая достигнутая стадия попадает в новый покедекс слияний (Коллекция). Спрайты Pokémon Infinite Fusion и его художников.") }),
+            .new("2026-12-09-difficulty-slider", { $0.t(
+                "설정에 난이도 슬라이더가 돌아왔어요. 5%에서 10%까지 고를 수 있어요. 10%가 지금까지의 난이도이자 가장 어려운 단계예요. 5%에서는 부화, 진화, 졸업에 필요한 토큰이 절반이에요. 상점과 던전은 그대로예요.",
+                "The difficulty slider is back in Settings, from 5% to 10%. 10% is the difficulty you had and the hardest; at 5%, hatching, evolving and graduating take half the tokens. The Shop and the dungeons stay the same.",
+                "設定に難易度スライダーが戻りました。5%から10%まで選べます。10%はこれまでの難易度で、いちばん難しい設定です。5%では、ふか、進化、卒業に必要なトークンが半分になります。ショップとダンジョンは変わりません。",
+                "Vuelve el control de dificultad en Ajustes, del 5% al 10%. El 10% es la dificultad que tenías y la más difícil; al 5%, nacer, evolucionar y graduarse piden la mitad de tokens. La tienda y las mazmorras no cambian.",
+                "Le curseur de difficulté revient dans les Réglages, de 5 % à 10 %. 10 % est la difficulté que tu avais, et la plus dure ; à 5 %, éclore, évoluer et se diplômer demandent deux fois moins de jetons. La Boutique et les donjons ne changent pas.",
+                "O controle de dificuldade voltou aos Ajustes, de 5% a 10%. 10% é a dificuldade que você tinha e a mais difícil; em 5%, chocar, evoluir e se formar pedem metade dos tokens. A loja e as masmorras não mudam.",
+                "Der Schwierigkeitsregler ist zurück in den Einstellungen, von 5 % bis 10 %. 10 % ist die bisherige und schwerste Stufe; bei 5 % brauchen Schlüpfen, Entwickeln und Abschließen nur halb so viele Tokens. Shop und Dungeons bleiben gleich.",
+                "Ползунок сложности вернулся в настройки: от 5% до 10%. 10% это прежняя и самая высокая сложность; при 5% вылупление, эволюция и выпуск требуют вдвое меньше токенов. Магазин и подземелья не меняются.") }),
+            .improved("2026-12-09-shiny-charm-artifacts") { l in
+                let charm = l.itemName(.shinyCharm), tab = l.collectorGroupTitle(.legendaryArtifacts)
+                return l.t("가방의 \(KoreanParticle.subject.attach(to: charm)) 이제 다른 부적들과 함께 \(tab) 탭에 있어요.",
+                           "In the Bag, the \(charm) now sits in the \(tab) tab, with the other charms.",
+                           "バッグの\(charm)は、ほかのおまもりと一緒に\(tab)タブに移りました。",
+                           "En la bolsa, el \(charm) ahora está en la pestaña \(tab), con los demás amuletos.",
+                           "Dans le Sac, le \(charm) rejoint l'onglet \(tab), avec les autres charmes.",
+                           "Na bolsa, o \(charm) agora fica na aba \(tab), com os outros amuletos.",
+                           "Im Beutel liegt der \(charm) jetzt im Reiter \(tab), bei den anderen Pins.",
+                           "\"\(charm)\" теперь в сумке во вкладке \"\(tab)\", вместе с другими талисманами.")
+            },
+            .fixed("2026-12-09-popover-full-screen", { $0.t(
+                "전체 화면 앱 위에서 창을 연 뒤 메뉴 막대가 사라지거나 버튼을 누르면 창이 화면 왼쪽으로 밀려나던 문제를 고쳤어요. 이제 창은 연 자리에 그대로 있어요.",
+                "Fixed the window sliding to the left of the screen over a full-screen app, once the menu bar hid or a button was pressed. It now stays where it opened.",
+                "フルスクリーンのアプリの上で開いたあと、メニューバーが隠れたりボタンを押したりすると、ウインドウが画面の左へずれていた問題を修正しました。今は開いた場所にとどまります。",
+                "Corregida la ventana que se desplazaba a la izquierda de la pantalla sobre una app a pantalla completa, al ocultarse la barra de menús o al pulsar un botón. Ahora se queda donde se abrió.",
+                "Correction de la fenêtre qui partait à gauche de l'écran au-dessus d'une app en plein écran, quand la barre des menus se cachait ou qu'on appuyait sur un bouton. Elle reste maintenant là où elle s'est ouverte.",
+                "Corrigida a janela que deslizava para a esquerda da tela sobre um app em tela cheia, quando a barra de menus se escondia ou um botão era pressionado. Agora ela fica onde abriu.",
+                "Das Fenster rutschte über einer Vollbild-App an den linken Bildschirmrand, sobald sich die Menüleiste ausblendete oder ein Knopf gedrückt wurde. Jetzt bleibt es dort, wo es geöffnet wurde.",
+                "Исправлено: поверх полноэкранного приложения окно уезжало к левому краю экрана, когда пряталась строка меню или нажималась кнопка. Теперь оно остаётся там, где открылось.") }),
             .new("2026-12-09-signed-releases", { $0.t(
                 "이제 Tokédex 는 GitHub 에 올라오는 서명된 버전으로 받아요. 업데이트는 버튼 한 번이면 끝나요: 새 버전을 내려받아 확인한 뒤 앱이 저절로 다시 열려요. Xcode 도, 다시 빌드할 것도 필요 없어요.",
                 "Tokédex now comes as signed versions published on GitHub. Updating takes one press: the new version is downloaded, checked, and the app reopens by itself, with no Xcode and nothing to rebuild.",

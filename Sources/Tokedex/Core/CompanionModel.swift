@@ -147,6 +147,13 @@ enum PokemonBalance {
     /// EXP. It used to be two Settings sliders, from 10% to 200%; the players had all set both to the lowest, so it is
     /// the one value now.
     static let difficulty: Double = 0.1
+    /// What a player may choose in Settings: down to half the tokens, up to the one difficulty, which is the hardest
+    /// (Killian, 2026-12-09).
+    static let difficultyRange: ClosedRange<Double> = 0.05...0.1
+    static func clampDifficulty(_ value: Double) -> Double {
+        guard value.isFinite else { return difficulty }
+        return min(difficultyRange.upperBound, max(difficultyRange.lowerBound, value))
+    }
 
     /// A table value at the difficulty, for thresholds and prices. **The tables themselves are not scaled**: the tier
     /// eggs' prices derive from the ratios of `graduationTotal` (FreshEgg.price).

@@ -338,8 +338,12 @@ macOS 14 or later, Apple silicon or Intel.
 ### Homebrew
 
 ```bash
+brew tap killianhzr/tap
+brew trust --cask killianhzr/tap/tokedex
 brew install --cask killianhzr/tap/tokedex
 ```
+
+Homebrew 7 installs a cask from outside its own repositories only once you trust it: that is the second line. The app updates itself afterwards.
 
 ### Download
 

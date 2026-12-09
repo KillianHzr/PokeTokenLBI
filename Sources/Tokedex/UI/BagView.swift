@@ -10,9 +10,9 @@ struct BagView: View {
     /// What the last Explorer's Chest held: shown above the dungeons' items, the chest gone with its last.
     @State private var chestFound: (kind: ItemKind, count: Int)?
 
-    /// The Bag's tabs, as the Achievements': the raising (the candies, every egg and stone, the Mint, what is kept for
-    /// good), the dungeons' items, gym badges, artifacts. The 18 badges used to fill the list and hide the other items;
-    /// the dungeons' items had their own section of a single Items tab until #183.
+    /// The Bag's tabs, as the Achievements': the raising (the candies, every egg and stone, the Mint), the dungeons'
+    /// items, gym badges, artifacts, with what is kept for good beside the other charms. The 18 badges used to fill the
+    /// list and hide the other items; the dungeons' items had their own section of a single Items tab until #183.
     enum Section: CaseIterable, Hashable {
         case raising, dungeons, badges, artifacts
 
@@ -23,7 +23,12 @@ struct BagView: View {
             switch kind.collectorGroup {
             case .gymBadges?: return .badges
             case .legendaryArtifacts?, .forms?: return .artifacts
-            case .evolutionStones?, nil: return section == .dungeons ? .dungeons : .raising
+            case .evolutionStones?, nil:
+                switch section {
+                case .dungeons: return .dungeons
+                case .keptForGood: return .artifacts
+                default: return .raising
+                }
             }
         }
     }

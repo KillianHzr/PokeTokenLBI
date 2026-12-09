@@ -23,6 +23,6 @@ When there are none, write exactly: No external contributors in this release. --
 
 ---
 
-**Install:** `brew install --cask killianhzr/tap/tokedex` — or download `Tokedex.zip` below.
+**Install:** `brew tap killianhzr/tap && brew trust --cask killianhzr/tap/tokedex && brew install --cask killianhzr/tap/tokedex` — or download `Tokedex.zip` below.
 
 **Upgrade:** `brew upgrade --cask tokedex`
