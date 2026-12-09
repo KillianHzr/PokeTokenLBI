@@ -171,6 +171,29 @@ def heading(text, icon_name, language="en", factor=4):
     return big(image, factor)
 
 
+def button(text, language="en", factor=4):
+    """The download button: a red key of the handheld, the egg on its little screen, the words in white."""
+    word = letters(text, face_for(text, language), WHITE, shadow=OUTLINE)
+    mark = icon("egg")
+    pad, screen, h = 5, 16, 26
+    w = pad + screen + 7 + word.width + pad + 2
+    image = Image.new("RGBA", (w + 2, h + 3))
+    draw = ImageDraw.Draw(image)
+    # Shadow, outline, the key's dark lower edge, its face, a light line along the top.
+    stepped(draw, (2, 3, w + 1, h + 2), 5, (0, 0, 0, 70))
+    stepped(draw, (0, 0, w - 1, h - 1), 5, OUTLINE + (255,))
+    stepped(draw, (1, 1, w - 2, h - 2), 4, RED_DARK + (255,))
+    stepped(draw, (1, 1, w - 3, h - 4), 4, RED + (255,))
+    draw.line((6, 2, w - 8, 2), fill=RED_LIGHT + (255,))
+    # The little screen with the egg, as on the icon.
+    top = (h - 2 - screen) // 2
+    draw.rectangle((pad, top, pad + screen - 1, top + screen - 1), fill=OUTLINE + (255,))
+    draw.rectangle((pad + 1, top + 1, pad + screen - 2, top + screen - 2), fill=SCREEN + (255,))
+    image.alpha_composite(mark, (pad + 2, top + 2))
+    image.alpha_composite(word, (pad + screen + 7, (h - 2 - word.height) // 2 + 1))
+    return big(image, factor)
+
+
 # ------------------------------------------------------------------ the handheld
 
 def stepped(draw, box, radius, fill):
