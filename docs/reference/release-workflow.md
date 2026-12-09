@@ -23,6 +23,10 @@ read_when:
   (팝오버 라이브 캡처 아님) — Chrome `--headless --screenshot --force-device-scale-factor=2` 로 다크
   팝오버를 720px PNG 로 그린다. 애니 GIF(home)는 프레임 합성 후 `gifsicle -O3 --lossy` 로 최적화
   (PIL 재인코딩 단독은 용량 팽창 주의). 언어별 이미지(`settings.png`/`-ko`/`-ja` 등) 각 README 참조.
+- **README 그림·영상(`assets/readme/`)**: 프로덕션 SwiftUI 뷰를 샘플 저장·사용량·한도로 그린 것이다(실제 사용자
+  데이터는 읽지 않는다). 가짜 홈(`CFFIXED_USER_HOME`, `PTB_STATE_DIR`)에서 `PTB_README_DIR=<shots>`(그림)와
+  `PTB_README_FILM_DIR=<films>`(영상 프레임)로 `swift test --filter ReadmeShotsTests` 를 돌린 뒤
+  `python3 scripts/readme/compose.py <shots> <films>` 가 픽셀 아트 틀과 en/ko/ja 애니메이션 WebP 를 만든다.
 - homebrew-tap cask caveat.
 
 ### 게이트의 함정
