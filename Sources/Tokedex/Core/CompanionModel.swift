@@ -549,6 +549,15 @@ enum ItemKind: String, Codable, Sendable, CaseIterable {
             return "🥚"
         }
     }
+
+    /// The Pokémon drawn as the item's icon, for an item with no picture of its own: Mew for its DNA, Mewtwo for its Gene.
+    var portraitSpeciesID: Int? {
+        switch self {
+        case .mewDNA: 151
+        case .mewtwoGene: 150
+        default: nil
+        }
+    }
     /// Items taken out of the game without deleting them: neither sold nor shown in the Bag, while a save keeps
     /// what it holds. None now: the Mint went on 2026-10-28 and came back on 2026-11-09, for the graduated Pokémon.
     var isRetired: Bool { false }

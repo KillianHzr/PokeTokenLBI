@@ -36,6 +36,8 @@ struct ItemIconView: View {
         case .sawsbuckSeasons: .tier(.uncommon)
         case .furfrouTrims, .vivillonPatterns, .unownLetters: .tier(.rare)
         case .fossilEgg: .fossil
+        // Every fusion egg is the fusion egg drawn.
+        case _ where kind.isFusionEgg: .fusion
         // #135's achievements: the egg they give, when they give one.
         case _ where kind.moreFormsSpecies != nil:
             kind.achievementRewards.contains { $0.kind == .rareEgg } ? .tier(.rare)
@@ -51,12 +53,17 @@ struct ItemIconView: View {
 
     var body: some View {
         Group {
-            if let img {
+            if let species = kind.portraitSpeciesID {
+                SpriteView(speciesID: species, size: size)
+            } else if let img {
                 // 아이템 PNG 는 대체로 정사각(30×30)이라 늘려도 티가 안 났지만, 소스가 외부(PokeAPI
                 // items)라 비정사각이 섞이면 그대로 왜곡된다 — 스프라이트와 같은 SpriteFit 규율.
                 let fit = SpriteFit.size(for: img.size, box: size)
                 Image(nsImage: img).resizable().interpolation(.none)
                     .frame(width: fit.width, height: fit.height)
+                    // The DNA Reverser is the Splicers turned round, in other colours: the two never look alike.
+                    .scaleEffect(x: kind == .dnaReverser ? -1 : 1, y: 1)
+                    .hueRotation(.degrees(kind == .dnaReverser ? 150 : 0))
                     .frame(width: size, height: size)
             } else {
                 Text(kind.fallbackEmoji).font(.system(size: size))
