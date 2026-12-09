@@ -2474,6 +2474,60 @@ final class CompanionStore {
 
     // MARK: Fusions (writes; the rest is in CompanionStore+Fusion.swift)
 
+    /// Whether a fusion egg of the Bag can be used now: fusions open, and the Pokémon raised may be sent off.
+    func canUseFusionEgg(_ kind: ItemKind) -> Bool {
+        kind.isFusionEgg && fusionsOpen && itemCount(kind) > 0 && canSendOffActive(onReturn: false)
+    }
+
+    /// A fusion egg of the Bag: the Pokémon raised is sent off, as for any egg of the Bag, for a fusion egg.
+    @discardableResult
+    func useFusionEgg(_ kind: ItemKind) -> Bool {
+        guard canUseFusionEgg(kind) else { return false }
+        state.inventory[kind.rawValue] = itemCount(kind) - 1
+        replaceActiveWithEgg(price: 0, tier: kind.fusionEggTier, type: nil)
+        state.eggIsFusion = true
+        save()
+        AppLog.write("fusion egg used: \(kind.rawValue)")
+        Task { await ensureEggPrefetch() }
+        return true
+    }
+
+    /// The DNA Reverser: the fusion raised swaps its head and body, the mirror fusion, written to the fusion Pokédex.
+    @discardableResult
+    func useDnaReverser() -> Bool {
+        guard itemCount(.dnaReverser) > 0, var mon = state.active, var partner = mon.fusion else { return false }
+        partner.isHead.toggle()
+        mon.fusion = partner
+        state.active = mon
+        state.inventory[ItemKind.dnaReverser.rawValue] = itemCount(.dnaReverser) - 1
+        recordActiveFusion()
+        refreshRepresentativeSubject()
+        save()
+        return true
+    }
+
+    /// The species the Super Splicers may pick: graduated, and listed by Infinite Fusion.
+    var superSplicersChoices: [Int] { graduatedSpeciesIDs.filter(FusionCatalog.contains).sorted() }
+
+    /// The Super Splicers: the Pokémon raised is sent off for an egg of exactly this fusion, its head raised (it
+    /// evolves), its body the partner.
+    @discardableResult
+    func useSuperSplicers(head: Int, body: Int) -> Bool {
+        let choices = Set(superSplicersChoices)
+        guard fusionsOpen, itemCount(.superSplicers) > 0, choices.contains(head), choices.contains(body),
+              canSendOffActive(onReturn: false) || state.active == nil else { return false }
+        state.inventory[ItemKind.superSplicers.rawValue] = itemCount(.superSplicers) - 1
+        if state.active != nil { replaceActiveWithEgg(price: 0, tier: nil, type: nil) }
+        state.eggIsFusion = true
+        state.pendingHatchID = head
+        state.pendingForm = nil
+        state.pendingFusionPartner = FusionPartner(speciesID: body, form: nil, isHead: false)
+        save()
+        AppLog.write("super splicers: head=\(head) body=\(body)")
+        Task { await ensureEggPrefetch() }
+        return true
+    }
+
     /// Home's choice. The egg incubating now follows it when it is an ordinary one (no guarantee, no event, not from
     /// the Bag): its pre-roll is dropped and drawn again for the other kind.
     func setHatchMode(_ mode: HatchMode) {
@@ -4673,7 +4727,8 @@ final class CompanionStore {
         // 알을 유지한 채 pre-roll 만 버려 다음 틱에 다시 뽑는다 — 사용자는 산 보증을 계속 들고 있는다.
         // A season's Deerling is the exception to its egg's Uncommon guarantee (`EventEgg.tier`).
         let seasonDeerling = state.eggEvent?.seasonForm != nil && fetched.baseID == EventEgg.deerlingID
-        if let tier = state.eggTier, fetched.rarity.sortRank < tier.sortRank, !seasonDeerling {
+        // A fusion egg's guarantee is on its partner, drawn rare enough (`chooseFusion`), not on the raised line.
+        if let tier = state.eggTier, fetched.rarity.sortRank < tier.sortRank, !seasonDeerling, !state.eggIsFusion {
             AppLog.write("hatch: rolled \(fetched.rarity) below guaranteed \(tier) — discarded, re-roll next tick")
             state.pendingHatchID = nil
             state.pendingForm = nil
@@ -5307,8 +5362,12 @@ final class CompanionStore {
     /// A fusion egg's pre-roll: the raised species, hatched as any egg's, and its partner, kept for the hatch. The
     /// partner gives the head or the body at random, so that both orders exist.
     private func chooseFusion() -> (id: Int, shiny: Bool)? {
+        // A guaranteed fusion egg draws its partner at least that rare: the fusion's rarity is its rarer half's.
+        let floor = state.eggTier?.sortRank ?? Int.min
+        let partners = FusionDraw.partnerPool.filter { SpeciesInfo.lineRarity(of: $0.id).sortRank >= floor }
         guard let raised = FusionDraw.pick(FusionDraw.raisedPool, roll: rng.next()),
-              let partner = FusionDraw.pick(FusionDraw.partnerPool, roll: rng.next()) else { return nil }
+              let partner = FusionDraw.pick(partners.isEmpty ? FusionDraw.partnerPool : partners, roll: rng.next())
+        else { return nil }
         let isHead = rng.next() % 2 == 0
         state.pendingFusionPartner = FusionPartner(speciesID: partner.id, form: partner.form, isHead: isHead)
         fusionRaisedForm = raised.form

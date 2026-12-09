@@ -477,6 +477,11 @@ extension CompanionStore {
         case .pokemonEgg: return l.eggAnyRarityHint
         case .uncommonEgg: return l.eggGuaranteeHint(.uncommon)
         case .rareEgg: return l.eggGuaranteeHint(.rare)
+        case .fusionEgg: return l.eggAnyRarityHint
+        case .uncommonFusionEgg: return l.eggGuaranteeHint(.uncommon)
+        case .rareFusionEgg: return l.eggGuaranteeHint(.rare)
+        case .legendaryFusionEgg: return l.eggGuaranteeHint(.legendary)
+        case .superSplicers, .dnaReverser: return l.itemDescription(kind)
         case .newYearEgg, .valentineEgg, .pokemonDayEgg, .easterEgg, .halloweenEgg, .christmasEgg, .companionEgg, .springEgg, .summerEgg, .autumnEgg, .winterEgg: return l.birthdayEggHint
         case .typeNullEgg: return l.typeNullEggHint
         case .legendaryEgg: return l.legendaryEggHint

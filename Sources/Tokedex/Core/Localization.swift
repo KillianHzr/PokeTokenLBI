@@ -2023,6 +2023,17 @@ struct L {
         case .pokemonEgg: return eggName(nil)
         case .uncommonEgg: return eggName(.uncommon)
         case .rareEgg: return eggName(.rare)
+        case .fusionEgg: return fusionEggName
+        case .uncommonFusionEgg: return t("고급 퓨전 알", "Uncommon Fusion Egg", "アンコモンのフュージョンのタマゴ", "Huevo de fusión poco común",
+                                          "Œuf de fusion peu commun", "Ovo de fusão incomum", "Ungewöhnliches Fusions-Ei", "Необычное яйцо слияния")
+        case .rareFusionEgg: return t("희귀 퓨전 알", "Rare Fusion Egg", "レアのフュージョンのタマゴ", "Huevo de fusión raro",
+                                      "Œuf de fusion rare", "Ovo de fusão raro", "Seltenes Fusions-Ei", "Редкое яйцо слияния")
+        case .legendaryFusionEgg: return t("전설 퓨전 알", "Legendary Fusion Egg", "でんせつのフュージョンのタマゴ", "Huevo de fusión legendario",
+                                           "Œuf de fusion légendaire", "Ovo de fusão lendário", "Legendäres Fusions-Ei", "Легендарное яйцо слияния")
+        case .superSplicers: return t("슈퍼 유전자쐐기", "Super Splicers", "スーパーいでんしのくさび", "Superpunta ADN",
+                                      "Super Pointeau", "Superfundidor de DNA", "Super-DNS-Keil", "Супер-ДНК-сплайсеры")
+        case .dnaReverser: return t("유전자 반전기", "DNA Reverser", "いでんしリバーサー", "Inversor ADN",
+                                    "Inverseur ADN", "Inversor de DNA", "DNS-Umkehrer", "ДНК-инвертор")
         case .newYearEgg, .valentineEgg, .pokemonDayEgg, .easterEgg, .halloweenEgg, .christmasEgg, .companionEgg, .springEgg, .summerEgg, .autumnEgg, .winterEgg:
             return EventEgg(item: kind).map(eventEggName) ?? kind.rawValue
         case .typeNullEgg: return t("타입:널의 알", "Type: Null Egg", "タイプ：ヌルのタマゴ", "Huevo de Código Cero", "Œuf de Type:0", "Ovo de Type: Null", "Typ:Null-Ei", "Яйцо Тип: Ноль")
@@ -2557,6 +2568,33 @@ struct L {
         case .pokemonEgg: return eggDescription(nil)
         case .uncommonEgg: return eggDescription(.uncommon)
         case .rareEgg: return eggDescription(.rare)
+        case .fusionEgg, .uncommonFusionEgg, .rareFusionEgg, .legendaryFusionEgg:
+            return t("지금 키우는 포켓몬을 놓아주고, 두 포켓몬의 퓨전이 태어나는 알로 다시 시작해요.",
+                     "Sends off the Pokémon raised for an egg that hatches a fusion of two Pokémon.",
+                     "今育てているポケモンを手放し、2匹のポケモンのフュージョンが生まれるタマゴで始めます。",
+                     "Libera al Pokémon que crías por un huevo del que nace una fusión de dos Pokémon.",
+                     "Échange le Pokémon élevé contre un œuf qui fait éclore une fusion de deux Pokémon.",
+                     "Troca o Pokémon criado por um ovo que choca uma fusão de dois Pokémon.",
+                     "Tauscht das aufgezogene Pokémon gegen ein Ei, aus dem eine Fusion zweier Pokémon schlüpft.",
+                     "Меняет выращиваемого покемона на яйцо, из которого вылупится слияние двух покемонов.")
+        case .superSplicers:
+            return t("졸업한 종 중에서 머리와 몸을 골라, 그 퓨전이 태어나는 알을 받아요.",
+                     "Pick a head and a body among the species graduated, and get an egg of that very fusion.",
+                     "卒業した種の中から頭と体を選び、そのフュージョンが生まれるタマゴを受け取ります。",
+                     "Elige una cabeza y un cuerpo entre las especies graduadas y recibe un huevo de esa misma fusión.",
+                     "Choisis une tête et un corps parmi les espèces diplômées, et reçois un œuf de cette fusion précise.",
+                     "Escolha uma cabeça e um corpo entre as espécies formadas e receba um ovo dessa fusão exata.",
+                     "Wähle Kopf und Körper unter den abgeschlossenen Arten und erhalte ein Ei genau dieser Fusion.",
+                     "Выбери голову и тело среди выпущенных видов и получи яйцо именно этого слияния.")
+        case .dnaReverser:
+            return t("키우는 퓨전의 머리와 몸을 바꿔요. 거울 퓨전이 되어 퓨전 도감에 새로 들어가요.",
+                     "Swaps the head and body of the fusion raised: it becomes the mirror fusion, a new one in the fusion Pokédex.",
+                     "育てているフュージョンの頭と体を入れ替えます。鏡のフュージョンになり、フュージョン図鑑に新しく登録されます。",
+                     "Intercambia la cabeza y el cuerpo de la fusión que crías: pasa a ser la fusión espejo, nueva en la Pokédex de fusiones.",
+                     "Échange la tête et le corps de la fusion élevée : elle devient la fusion miroir, une nouvelle entrée du Pokédex des fusions.",
+                     "Troca a cabeça e o corpo da fusão criada: ela vira a fusão espelho, nova na Pokédex de fusões.",
+                     "Tauscht Kopf und Körper der aufgezogenen Fusion: Sie wird zur Spiegelfusion, neu im Fusions-Pokédex.",
+                     "Меняет местами голову и тело выращиваемого слияния: оно становится зеркальным, новым в покедексе слияний.")
         case .newYearEgg, .valentineEgg, .pokemonDayEgg, .easterEgg, .halloweenEgg, .christmasEgg, .companionEgg, .springEgg, .summerEgg, .autumnEgg, .winterEgg:
             return EventEgg(item: kind).map(eventEggDescription) ?? ""
         case .boulderBadge, .cascadeBadge, .thunderBadge, .rainbowBadge,

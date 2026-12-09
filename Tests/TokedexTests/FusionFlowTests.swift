@@ -130,6 +130,48 @@ final class FusionFlowTests: XCTestCase {
         XCTAssertFalse(closed.state.eggIsFusion, "not open yet: the egg stays a Pokémon egg")
     }
 
+    /// A Rare Fusion Egg from the Bag: the Pokémon raised is sent off, and the fusion hatched is at least Rare.
+    func testARareFusionEggHatchesARareFusion() async throws {
+        let s = try store { st in
+            st.active = MonState(baseID: 10, pathIDs: [10], stageIndex: 0, usedAtStage: 0, rarity: .common, totalForms: 1)
+            st.inventory[ItemKind.rareFusionEgg.rawValue] = 1
+        }
+        XCTAssertTrue(s.useFusionEgg(.rareFusionEgg))
+        XCTAssertTrue(s.state.eggIsFusion)
+        XCTAssertEqual(s.state.eggTier, .rare)
+        XCTAssertEqual(s.itemCount(.rareFusionEgg), 0)
+        s.setEggUsageForTesting(s.eggHatchThreshold)
+        await s.hatchIfNeeded()
+        let mon = try XCTUnwrap(s.state.active)
+        XCTAssertNotNil(mon.fusion)
+        XCTAssertGreaterThanOrEqual(mon.rarity.sortRank, Rarity.rare.sortRank)
+    }
+
+    func testTheDnaReverserGivesTheMirrorFusion() async throws {
+        let s = try store { st in
+            self.charmanderEgg(&st)
+            st.inventory[ItemKind.dnaReverser.rawValue] = 1
+        }
+        s.setEggUsageForTesting(s.eggHatchThreshold)
+        await s.hatchIfNeeded()
+        XCTAssertEqual(s.state.active?.fusionKey, FusionKey(head: 4, body: 2))
+        XCTAssertTrue(s.useDnaReverser())
+        XCTAssertEqual(s.state.active?.fusionKey, FusionKey(head: 2, body: 4), "Ivysaur's head on Charmander's body")
+        XCTAssertEqual(s.state.fusionDex.map(\.key), [FusionKey(head: 4, body: 2), FusionKey(head: 2, body: 4)])
+        XCTAssertFalse(s.useDnaReverser(), "none left")
+    }
+
+    /// The Super Splicers: an egg of exactly the fusion picked, its head raised.
+    func testTheSuperSplicersHatchTheFusionPicked() async throws {
+        let s = try store { st in st.inventory[ItemKind.superSplicers.rawValue] = 1 }
+        XCTAssertFalse(s.useSuperSplicers(head: 4, body: 999), "a species not graduated or not in Infinite Fusion")
+        XCTAssertTrue(s.useSuperSplicers(head: 4, body: 25))
+        s.setEggUsageForTesting(s.eggHatchThreshold)
+        await s.hatchIfNeeded()
+        XCTAssertEqual(s.state.active?.fusionKey, FusionKey(head: 4, body: 25))
+        XCTAssertEqual(s.itemCount(.superSplicers), 0)
+    }
+
     func testASaveWithoutFusionsStillLoads() throws {
         var json = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(CompanionState())) as? [String: Any])
         for key in ["eggIsFusion", "pendingFusionPartner", "hatchMode", "fusionDex"] { json.removeValue(forKey: key) }

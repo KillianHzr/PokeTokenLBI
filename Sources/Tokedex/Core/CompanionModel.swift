@@ -240,6 +240,12 @@ enum ItemKind: String, Codable, Sendable, CaseIterable {
     case pokemonEgg
     case uncommonEgg
     case rareEgg
+    /// Fusion eggs (`HatchMode.fusion`): no guarantee, a half Uncommon or better, Rare or better, Legendary.
+    case fusionEgg, uncommonFusionEgg, rareFusionEgg, legendaryFusionEgg
+    /// Infinite Fusion's Super Splicers: a fusion egg of the two species the player picks among those graduated.
+    case superSplicers
+    /// Infinite Fusion's DNA Reverser: the fusion raised swaps its head and body, the mirror fusion.
+    case dnaReverser
     /// The eggs of the year's events (`EventEgg`), claimed from a banner.
     case newYearEgg, valentineEgg, pokemonDayEgg, easterEgg, halloweenEgg, christmasEgg, companionEgg
     case springEgg, summerEgg, autumnEgg, winterEgg
@@ -487,6 +493,8 @@ enum ItemKind: String, Codable, Sendable, CaseIterable {
         case .whippedDream: return "🍰"
         case .sawsbuckSeasons, .furfrouTrims, .vivillonPatterns, .unownLetters, .fossilEgg: return "🥚"
         case .excavation: return "🦴"
+        case .fusionEgg, .uncommonFusionEgg, .rareFusionEgg, .legendaryFusionEgg: return "🥚"
+        case .superSplicers, .dnaReverser: return "🧬"
         case .typeNullEgg, .legendaryEgg, .birthdayEgg, .pokemonEgg, .uncommonEgg, .rareEgg, .newYearEgg, .valentineEgg, .pokemonDayEgg, .easterEgg, .halloweenEgg, .christmasEgg, .companionEgg, .springEgg, .summerEgg, .autumnEgg, .winterEgg: return "🥚"
         case .lightBall: return "⚡"
         case .greatBall: return "🔵"
@@ -613,10 +621,21 @@ enum ItemKind: String, Codable, Sendable, CaseIterable {
         }
     }
 
+    /// A fusion egg's guarantee: the rarer half at least this rare. nil for the plain fusion egg and any other item.
+    var fusionEggTier: Rarity? {
+        switch self {
+        case .uncommonFusionEgg: .uncommon
+        case .rareFusionEgg: .rare
+        case .legendaryFusionEgg: .legendary
+        default: nil
+        }
+    }
+    var isFusionEgg: Bool { self == .fusionEgg || fusionEggTier != nil }
+
     /// One of the Shop's eggs, which wait in the Bag until used.
     var isShopEgg: Bool { self == .pokemonEgg || bagEggTier != nil }
     /// An egg in the Bag: the Shop's, the Legendary and the Fossil Eggs.
-    var isEggItem: Bool { isShopEgg || self == .legendaryEgg || self == .fossilEgg }
+    var isEggItem: Bool { isShopEgg || isFusionEgg || self == .legendaryEgg || self == .fossilEgg }
 
     /// The Bag item a Shop egg of `tier` becomes (`FreshEgg.shopTiers`).
     init?(shopEgg tier: Rarity?) {
@@ -635,6 +654,7 @@ enum ItemKind: String, Codable, Sendable, CaseIterable {
         if stoneType != nil { return .evolutionStones }
         switch self {
         case .rareCandy, .mint, .shinyCharm, .birthdayEgg, .pokemonEgg, .uncommonEgg, .rareEgg, .fossilEgg: return nil
+        case .fusionEgg, .uncommonFusionEgg, .rareFusionEgg, .legendaryFusionEgg, .superSplicers, .dnaReverser: return nil
         case .newYearEgg, .valentineEgg, .pokemonDayEgg, .easterEgg, .halloweenEgg, .christmasEgg, .companionEgg, .springEgg, .summerEgg, .autumnEgg, .winterEgg: return nil
         case _ where self.isDungeonItem: return nil
         case .rotomCatalog, .cometShard, .redNectar, .smoothRock, .sawsbuckSeasons, .fairyFeather, .furfrouTrims, .vivillonPatterns, .whippedDream, .unownLetters,
@@ -650,6 +670,7 @@ enum ItemKind: String, Codable, Sendable, CaseIterable {
         if let species = moreFormsSpecies { return .forms(FormGoal(species)) }
         switch self {
         case .rareCandy, .mint, .shinyCharm, .birthdayEgg, .pokemonEgg, .uncommonEgg, .rareEgg, .fossilEgg: return nil
+        case .fusionEgg, .uncommonFusionEgg, .rareFusionEgg, .legendaryFusionEgg, .superSplicers, .dnaReverser: return nil
         case .newYearEgg, .valentineEgg, .pokemonDayEgg, .easterEgg, .halloweenEgg, .christmasEgg, .companionEgg, .springEgg, .summerEgg, .autumnEgg, .winterEgg: return nil
         case .discoveryMedal, .adventureMedal, .expertMedal, .legendsMedal, .originMedal, .battleFormsMedal,
              .costumeMedal, .costumeLotsMedal:
