@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The Super Splicers' choice: a head and a body among the species graduated that Infinite Fusion lists, the fusion
+/// The Super Splicers' choice: 2 Pokémon among the species graduated that Infinite Fusion lists, the fusion
 /// shown as it will hatch, then the egg in exchange for the Pokémon raised (`CompanionStore.useSuperSplicers`).
 @MainActor
 struct SuperSplicersControls: View {
@@ -21,9 +21,9 @@ struct SuperSplicersControls: View {
                 Text(l.fusionsNotOpenYet).font(.caption2).foregroundStyle(.tertiary)
             } else {
                 HStack(spacing: 10) {
-                    slot(l.superSplicersHead, head, .head)
+                    slot(head, .head)
                     Image(systemName: "plus").foregroundStyle(.secondary)
-                    slot(l.superSplicersBody, body_, .body)
+                    slot(body_, .body)
                     Spacer()
                     if let head, let body_ {
                         FusionSpriteView(key: FusionKey(head: head, body: body_), size: 48)
@@ -46,7 +46,8 @@ struct SuperSplicersControls: View {
         }
     }
 
-    private func slot(_ title: String, _ id: Int?, _ which: Slot) -> some View {
+    /// A Pokémon to pick, named once picked.
+    private func slot(_ id: Int?, _ which: Slot) -> some View {
         Button { picking = picking == which ? nil : which } label: {
             VStack(spacing: 2) {
                 if let id {
@@ -55,7 +56,7 @@ struct SuperSplicersControls: View {
                     Image(systemName: "questionmark.circle").font(.system(size: 22)).foregroundStyle(.secondary)
                         .frame(width: 32, height: 32)
                 }
-                Text(title).font(.caption2.weight(.semibold))
+                if let id { Text(name(id)).font(.caption2.weight(.semibold)).lineLimit(1) }
             }
         }
         .buttonStyle(.borderless)

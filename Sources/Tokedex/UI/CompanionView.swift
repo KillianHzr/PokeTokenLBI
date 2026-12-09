@@ -1536,46 +1536,53 @@ struct CollectionView: View {
                 .frame(height: Self.contentHeight)
         } else {
             VStack(alignment: .leading, spacing: 6) {
-                HStack(spacing: 6) {
-                    PillPicker(selection: $nav.showingCollectionLog,
-                               options: [(false, store.l.dexTitle), (true, store.l.catchLogTitle)])
-                    // What is done and what is left, by generation, type and category (the owner, 2026-11-10).
-                    CircleIconButton(systemImage: "square.grid.3x3.fill", help: store.l.dexStatsButtonHint) {
-                        nav.showingCollectionStats = true
+                // Pokémon or fusions, once fusions are open or one was had: a switch, as on Home (Killian, 2026-12-09).
+                let hasFusions = store.fusionsOpen || !store.state.fusionDex.isEmpty
+                if hasFusions {
+                    Picker("", selection: $nav.dexShowsFusions) {
+                        Text(store.l.hatchModePokemon).tag(false)
+                        Text(store.l.hatchModeFusion).tag(true)
                     }
-                    // The costumed Pokémon, a lot each month (the owner, 2026-11-13).
-                    CircleIconButton(systemImage: "theatermasks.fill", help: store.l.costumesButtonHint) {
-                        nav.showingCostumes = true
-                    }
-                    // Every Mega and Gigantamax won, like the costumes (the owner, 2026-11-24).
-                    CircleIconButton(systemImage: "atom", help: store.l.battleFormsButtonHint) {
-                        nav.showingBattleForms = true
-                    }
-                    // The fusion Pokédex, once fusions are open or one was had.
-                    if store.fusionsOpen || !store.state.fusionDex.isEmpty {
-                        CircleIconButton(systemImage: "arrow.triangle.merge", help: store.l.fusionDexButtonHint) {
-                            nav.showingFusions = true
+                    .pickerStyle(.segmented).labelsHidden().controlSize(.small)
+                }
+                if hasFusions && nav.dexShowsFusions {
+                    FusionDexList(store: store)
+                } else {
+                    HStack(spacing: 6) {
+                        PillPicker(selection: $nav.showingCollectionLog,
+                                   options: [(false, store.l.dexTitle), (true, store.l.catchLogTitle)])
+                        // What is done and what is left, by generation, type and category (the owner, 2026-11-10).
+                        CircleIconButton(systemImage: "square.grid.3x3.fill", help: store.l.dexStatsButtonHint) {
+                            nav.showingCollectionStats = true
+                        }
+                        // The costumed Pokémon, a lot each month (the owner, 2026-11-13).
+                        CircleIconButton(systemImage: "theatermasks.fill", help: store.l.costumesButtonHint) {
+                            nav.showingCostumes = true
+                        }
+                        // Every Mega and Gigantamax won, like the costumes (the owner, 2026-11-24).
+                        CircleIconButton(systemImage: "atom", help: store.l.battleFormsButtonHint) {
+                            nav.showingBattleForms = true
                         }
                     }
-                }
 
-                filterToolbar
+                    filterToolbar
 
-                if nav.showingCollectionLog {
-                    catchLog
-                } else {
-                    // The three scopes in one layout, by region with the same cells (the owner, 2026-11-18).
-                    FullDexView(store: store, searchText: searchText, missingOnly: nav.dexScope == .missing,
-                                shinyOnly: shinyOnly && nav.dexScope != .missing,
-                                shinyMissing: shinyOnly && nav.dexScope == .missing,
-                                favoritesOnly: favoritesOnly && nav.dexScope != .missing, evolutionFamily: evolutionFamily,
-                                scope: $nav.dexScope, caughtOnly: nav.dexScope == .caught,
-                                rarityFilter: $selectedRarity, sort: nav.dexScope == .caught ? dexSort : .numberAsc,
-                                returnAnchor: dexReturnAnchor.flatMap { anchor in
-                                    store.dexSpecies.first { $0.collectionID == anchor }?.id
-                                },
-                                onReturnAnchorUsed: { dexReturnAnchor = nil },
-                                onSelectSpecies: { sp in nav.dexDetailCollectionID = sp.collectionID })
+                    if nav.showingCollectionLog {
+                        catchLog
+                    } else {
+                        // The three scopes in one layout, by region with the same cells (the owner, 2026-11-18).
+                        FullDexView(store: store, searchText: searchText, missingOnly: nav.dexScope == .missing,
+                                    shinyOnly: shinyOnly && nav.dexScope != .missing,
+                                    shinyMissing: shinyOnly && nav.dexScope == .missing,
+                                    favoritesOnly: favoritesOnly && nav.dexScope != .missing, evolutionFamily: evolutionFamily,
+                                    scope: $nav.dexScope, caughtOnly: nav.dexScope == .caught,
+                                    rarityFilter: $selectedRarity, sort: nav.dexScope == .caught ? dexSort : .numberAsc,
+                                    returnAnchor: dexReturnAnchor.flatMap { anchor in
+                                        store.dexSpecies.first { $0.collectionID == anchor }?.id
+                                    },
+                                    onReturnAnchorUsed: { dexReturnAnchor = nil },
+                                    onSelectSpecies: { sp in nav.dexDetailCollectionID = sp.collectionID })
+                    }
                 }
             }
             .frame(height: Self.contentHeight)

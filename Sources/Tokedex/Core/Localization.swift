@@ -2624,23 +2624,22 @@ struct L {
                      "Gibt der aufgezogenen Fusion Erfahrung. Sonderbonbons wirken bei einer Fusion nicht.",
                      "Даёт опыт выращиваемому слиянию. Редкие конфеты на слияние не действуют.")
         case .superSplicers:
-            return t("졸업한 종 중에서 머리와 몸을 골라, 그 퓨전이 태어나는 알을 받아요.",
-                     "Pick a head and a body among the species graduated, and get an egg of that very fusion.",
-                     "卒業した種の中から頭と体を選び、そのフュージョンが生まれるタマゴを受け取ります。",
-                     "Elige una cabeza y un cuerpo entre las especies graduadas y recibe un huevo de esa misma fusión.",
-                     "Choisis une tête et un corps parmi les espèces diplômées, et reçois un œuf de cette fusion précise.",
-                     "Escolha uma cabeça e um corpo entre as espécies formadas e receba um ovo dessa fusão exata.",
-                     "Wähle Kopf und Körper unter den abgeschlossenen Arten und erhalte ein Ei genau dieser Fusion.",
-                     "Выбери голову и тело среди выпущенных видов и получи яйцо именно этого слияния.")
+            return t("졸업한 포켓몬 2마리를 골라 그 퓨전의 알을 받아요.", "Pick 2 graduated Pokémon and get an egg of their fusion.",
+                     "卒業したポケモンを2匹選び、そのフュージョンのタマゴを受け取ります。",
+                     "Elige 2 Pokémon graduados y recibe un huevo de su fusión.",
+                     "Choisis 2 Pokémon diplômés et reçois un œuf de leur fusion.",
+                     "Escolha 2 Pokémon formados e receba um ovo da fusão deles.",
+                     "Wähle 2 abgeschlossene Pokémon und erhalte ein Ei ihrer Fusion.",
+                     "Выбери 2 выпущенных покемонов и получи яйцо их слияния.")
         case .dnaReverser:
-            return t("키우는 퓨전의 머리와 몸을 바꿔요. 거울 퓨전이 되어 퓨전 도감에 새로 들어가요.",
-                     "Swaps the head and body of the fusion raised: it becomes the mirror fusion, a new one in the fusion Pokédex.",
-                     "育てているフュージョンの頭と体を入れ替えます。鏡のフュージョンになり、フュージョン図鑑に新しく登録されます。",
-                     "Intercambia la cabeza y el cuerpo de la fusión que crías: pasa a ser la fusión espejo, nueva en la Pokédex de fusiones.",
-                     "Échange la tête et le corps de la fusion élevée : elle devient la fusion miroir, une nouvelle entrée du Pokédex des fusions.",
-                     "Troca a cabeça e o corpo da fusão criada: ela vira a fusão espelho, nova na Pokédex de fusões.",
-                     "Tauscht Kopf und Körper der aufgezogenen Fusion: Sie wird zur Spiegelfusion, neu im Fusions-Pokédex.",
-                     "Меняет местами голову и тело выращиваемого слияния: оно становится зеркальным, новым в покедексе слияний.")
+            return t("키우는 퓨전의 두 포켓몬 순서를 바꿔요. 같은 두 포켓몬의 다른 퓨전이 되어 퓨전 도감에 새로 들어가요.",
+                     "Reverses the order of the two Pokémon in the fusion raised: it becomes the pair's other fusion, a new one in the fusion Pokédex.",
+                     "育てているフュージョンの2匹の順番を入れ替えます。同じ2匹のもう一つのフュージョンになり、フュージョン図鑑に新しく登録されます。",
+                     "Invierte el orden de los dos Pokémon de la fusión que crías: pasa a ser la otra fusión de la pareja, nueva en la Pokédex de fusiones.",
+                     "Inverse l'ordre des deux Pokémon de la fusion élevée : elle devient l'autre fusion du même duo, une nouvelle entrée du Pokédex des fusions.",
+                     "Inverte a ordem dos dois Pokémon da fusão criada: ela vira a outra fusão da dupla, nova na Pokédex de fusões.",
+                     "Kehrt die Reihenfolge der zwei Pokémon der aufgezogenen Fusion um: Sie wird zur anderen Fusion des Paars, neu im Fusions-Pokédex.",
+                     "Меняет порядок двух покемонов выращиваемого слияния: оно становится другим слиянием этой пары, новым в покедексе слияний.")
         case .newYearEgg, .valentineEgg, .pokemonDayEgg, .easterEgg, .halloweenEgg, .christmasEgg, .companionEgg, .springEgg, .summerEgg, .autumnEgg, .winterEgg:
             return EventEgg(item: kind).map(eventEggDescription) ?? ""
         case .boulderBadge, .cascadeBadge, .thunderBadge, .rainbowBadge,
@@ -4007,10 +4006,6 @@ struct L {
           "Noch keine Fusion. Wähle Fusionen auf der Startseite, dann schlüpft aus deinem nächsten Ei eine.",
           "Слияний пока нет. Выбери \"Слияния\" на главной, и из следующего яйца вылупится одно.")
     }
-    var fusionDexButtonHint: String {
-        t("퓨전 도감", "Fusion Pokédex", "フュージョン図鑑", "Pokédex de fusiones", "Pokédex des fusions",
-          "Pokédex de fusões", "Fusions-Pokédex", "Покедекс слияний")
-    }
     var fusionsOpenTitle: String {
         t("퓨전이 열렸어요", "Fusions are open", "フュージョンが解放されました", "Las fusiones están abiertas",
           "Les fusions sont ouvertes", "As fusões foram liberadas", "Fusionen sind freigeschaltet", "Слияния открыты")
@@ -4062,11 +4057,10 @@ struct L {
           "Fusionen öffnen sich, sobald der halbe Pokédex (513 Arten) abgeschlossen ist.",
           "Слияния открываются, когда выпущена половина покедекса (513 видов).")
     }
-    var superSplicersHead: String { t("머리", "Head", "あたま", "Cabeza", "Tête", "Cabeça", "Kopf", "Голова") }
-    var superSplicersBody: String { t("몸", "Body", "からだ", "Cuerpo", "Corps", "Corpo", "Körper", "Тело") }
+    // A fusion is drawn whole (custom sprites), not a head on a body: the player just picks 2 Pokémon (Killian, 2026-12-09).
     var superSplicersPick: String {
-        t("머리와 몸을 골라요", "Pick a head and a body", "頭と体を選んでください", "Elige una cabeza y un cuerpo",
-          "Choisis une tête et un corps", "Escolha uma cabeça e um corpo", "Wähle Kopf und Körper", "Выбери голову и тело")
+        t("포켓몬 2마리를 골라요", "Pick 2 Pokémon", "ポケモンを2匹選んでください", "Elige 2 Pokémon",
+          "Choisis 2 Pokémon", "Escolha 2 Pokémon", "Wähle 2 Pokémon", "Выбери 2 покемонов")
     }
     var fusionEggName: String {
         t("퓨전 알", "Fusion Egg", "フュージョンのタマゴ", "Huevo de fusión", "Œuf de fusion", "Ovo de fusão", "Fusions-Ei", "Яйцо слияния")

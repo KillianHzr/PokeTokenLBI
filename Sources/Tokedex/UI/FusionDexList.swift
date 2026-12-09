@@ -1,11 +1,10 @@
 import SwiftUI
 
-/// The fusion Pokédex: only the fusions had, newest first, never the missing ones (Killian, 2026-12-09), with the
-/// count out of every fusion there is.
+/// The fusion Pokédex, the Pokédex switched to Fusions: only the fusions had, newest first, never the missing ones
+/// (Killian, 2026-12-09), with the count out of every fusion there is.
 @MainActor
-struct FusionDexScreen: View {
+struct FusionDexList: View {
     let store: CompanionStore
-    let onBack: () -> Void
 
     private static let cell: CGFloat = 56
     @State private var searchText = ""
@@ -14,14 +13,6 @@ struct FusionDexScreen: View {
         let l = store.l
         let entries = visibleEntries
         VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 6) {
-                Button { onBack() } label: { Label(l.back, systemImage: "chevron.left").labelStyle(.titleAndIcon) }
-                    .buttonStyle(.borderless)
-                    .keyboardShortcut(.cancelAction)
-                Spacer(minLength: 4)
-                Image(systemName: "arrow.triangle.merge").foregroundStyle(.secondary)
-                Text(l.hatchModeFusion).font(.headline).lineLimit(1)
-            }
             HStack(spacing: 8) {
                 Text(l.fusionDexCount(store.fusionDexCount, total: FusionCatalog.total))
                     .font(.caption).monospacedDigit()
