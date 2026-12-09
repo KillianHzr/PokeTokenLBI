@@ -88,6 +88,9 @@ struct UpdateShowcaseView: View {
     var frozenTime: Double?
 
     static let minHeight: CGFloat = 600
+    /// How much the app under it is blurred, and darkened.
+    static let blur: CGFloat = 14
+    static let shade = 0.6
     /// The design's own size: the scene is laid out on it and centred in the popover.
     static let stage = CGSize(width: PopoverMetrics.width, height: 600)
     static let gallery = [FusionKey(head: 25, body: 6), FusionKey(head: 150, body: 149), FusionKey(head: 94, body: 143),
@@ -171,7 +174,8 @@ struct UpdateShowcaseView: View {
 
     var body: some View {
         ZStack {
-            Color.black
+            // The app shows through, blurred (`PopoverView`) and darkened.
+            Color.black.opacity(Self.shade)
             if let scene {
                 TimelineView(.animation(minimumInterval: 1.0 / 30, paused: frozenTime != nil || settled)) { context in
                     let t = frozenTime ?? context.date.timeIntervalSince(started)

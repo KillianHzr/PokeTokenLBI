@@ -392,7 +392,9 @@ struct PopoverView: View {
             }
         }
         .animation(.easeOut(duration: 0.2), value: companion.formUnlockNews)
-        // Tokedex 3's showcase, over everything, the popover at least as tall as its pages.
+        // Tokedex 3's showcase plays over the app, blurred and darkened under it (Killian, 2026-12-09), the popover
+        // at least as tall as the scene.
+        .blur(radius: nav.showingShowcase ? UpdateShowcaseView.blur : 0)
         .frame(minHeight: nav.showingShowcase ? UpdateShowcaseView.minHeight : nil, alignment: .top)
         .overlay {
             if nav.showingShowcase {
@@ -705,7 +707,7 @@ struct PopoverView: View {
     private var mainContent: some View {
         let showcase = companion.showcasePending()
         return VStack(alignment: .leading, spacing: 12) {
-            if showcase {
+            if showcase || UpdateShowcase.debug {
                 UpdateShowcaseBanner(store: companion) { withAnimation(.easeInOut(duration: 0.35)) { nav.showingShowcase = true } }
             }
             mainBody
