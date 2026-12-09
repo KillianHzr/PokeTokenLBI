@@ -66,6 +66,17 @@ enum Changelog {
     }
 
     static let days: [ChangelogDay] = [
+        ChangelogDay(date: "2026-12-09", entries: [
+            .new("2026-12-09-signed-releases", { $0.t(
+                "이제 Tokédex 는 GitHub 에 올라오는 서명된 버전으로 받아요. 업데이트는 버튼 한 번이면 끝나요: 새 버전을 내려받아 확인한 뒤 앱이 저절로 다시 열려요. Xcode 도, 다시 빌드할 것도 필요 없어요.",
+                "Tokédex now comes as signed versions published on GitHub. Updating takes one press: the new version is downloaded, checked, and the app reopens by itself, with no Xcode and nothing to rebuild.",
+                "Tokédex は GitHub で公開される署名付きのバージョンで届くようになりました。アップデートはボタンひとつで、新しいバージョンをダウンロードして確認し、アプリが自動で開き直します。Xcode も再ビルドも要りません。",
+                "Tokédex llega ahora en versiones firmadas publicadas en GitHub. Actualizar se hace con un solo clic: la nueva versión se descarga, se comprueba y la app se vuelve a abrir sola, sin Xcode ni nada que compilar.",
+                "Tokédex arrive maintenant en versions signées publiées sur GitHub. La mise à jour se fait en un clic : la nouvelle version est téléchargée, vérifiée, et l'app se rouvre toute seule, sans Xcode ni rien à recompiler.",
+                "O Tokédex agora chega em versões assinadas publicadas no GitHub. Atualizar leva um clique: a nova versão é baixada, verificada e o app reabre sozinho, sem Xcode e sem nada para compilar.",
+                "Tokédex kommt jetzt als signierte Versionen, die auf GitHub veröffentlicht werden. Ein Update braucht nur einen Klick: Die neue Version wird geladen, geprüft, und die App öffnet sich von selbst wieder, ohne Xcode und ohne etwas neu zu bauen.",
+                "Tokédex теперь выходит подписанными версиями, опубликованными на GitHub. Обновление занимает одно нажатие: новая версия скачивается, проверяется, и приложение само открывается заново, без Xcode и без пересборки.") }),
+        ]),
         ChangelogDay(date: "2026-12-08", entries: [
             .fixed("2026-12-08-history-and-settings-back", { $0.t(
                 "이름이 바뀐 뒤 사라진 것처럼 보이던 토큰 기록, 최고 기록, 설정이 돌아왔어요. 업데이트 뒤 처음 열 때 저절로 가져오고, 그 사이에 쌓인 기록은 그대로 남아요. 예전에 내보낸 저장 파일도 다시 열 수 있어요.",

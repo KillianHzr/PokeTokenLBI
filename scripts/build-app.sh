@@ -1,9 +1,15 @@
 #!/bin/bash
 # Tokedex.app 번들 조립 + /Applications 설치
+#   PTB_VERSION=x.y.z        the version baked in, for a published release (release.yml); 2.5.6 otherwise
+#   CODESIGN_IDENTITY=...    the signing identity: "Tokedex Local" by default, "Tokedex Releases" for a release
+#   PTB_NO_INSTALL=1         build and sign only: /Applications and the running app are left alone (release.yml)
+#   PTB_INSTALL_RELEASE=1    install the latest published release instead of building, as the updater's copy of the
+#                            sources does (see below); PTB_RELEASE_FEED=<dir> then reads a folder that plays GitHub
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-VERSION="2.5.6"
+# The default is the number local builds always had: scripts/next-version.sh never publishes at or below it.
+VERSION="${PTB_VERSION:-2.5.6}"
 APP_NAME="Tokedex"
 BUILD_DIR="build"
 APP="$BUILD_DIR/$APP_NAME.app"
@@ -12,8 +18,90 @@ GIT_COMMIT_DATE="$(git log -1 --format='%cd' --date=format:'%Y-%m-%d %H:%M' 2>/d
 # The same instant in seconds: the date above is in the committer's time zone, so two builds can't be ordered by it.
 GIT_COMMIT_TIME="$(git log -1 --format='%ct' 2>/dev/null || date '+%s')"
 
-# Apply optional local patch (for private personal tweaks not committed to git)
+# Optional local patch (for private personal tweaks not committed to git), applied before the build below.
 LOCAL_PATCH="${PTB_LOCAL_PATCH:-$HOME/Library/Application Support/Tokedex/local.patch}"
+
+install_app() {
+    echo "==> 기존 인스턴스 종료 + /Applications 설치"
+    # Copied and checked next to the installed app before anything is quit, then swapped in: a full disk or a
+    # permission error used to leave the player with the app quit and deleted, and no message.
+    DEST="/Applications/$APP_NAME.app"
+    STAGED="/Applications/.$APP_NAME.app.new"
+    PREVIOUS="/Applications/.$APP_NAME.app.old"
+    rm -rf "$STAGED" "$PREVIOUS"
+    if ! cp -R "$APP" "$STAGED" || ! codesign --verify "$STAGED"; then
+        rm -rf "$STAGED"
+        echo "   ✗ copy to /Applications failed, the installed app is untouched" >&2
+        return 1
+    fi
+    # SIGTERM asks the app to quit, and it ends as a Quit does (its crash marker cleaned). One that does not within ten
+    # seconds (a hung main thread) is killed.
+    pkill -x "$APP_NAME" 2>/dev/null || true
+    pkill -x "Tokedex" 2>/dev/null || true
+    for _ in $(seq 1 20); do
+        pgrep -x "$APP_NAME" >/dev/null 2>&1 || pgrep -x "Tokedex" >/dev/null 2>&1 || break
+        sleep 0.5
+    done
+    pkill -9 -x "$APP_NAME" 2>/dev/null || true
+    pkill -9 -x "Tokedex" 2>/dev/null || true
+    if [[ -d "$DEST" ]] && ! mv "$DEST" "$PREVIOUS"; then
+        rm -rf "$STAGED"
+        echo "   ✗ could not move the installed app aside, left as it was" >&2
+        return 1
+    fi
+    if ! mv "$STAGED" "$DEST"; then
+        [[ -d "$PREVIOUS" ]] && mv "$PREVIOUS" "$DEST"
+        echo "   ✗ install failed, the previous app is back" >&2
+        return 1
+    fi
+    rm -rf "$PREVIOUS"
+}
+
+# One-time switch from the app before the 2026-12-08 rename (PokeTokenLBI -> Tokedex). That old app updates by building
+# this (Tokedex) app, but its own reopen step still points at /Applications/PokeTokenLBI.app, so it would loop on the
+# update forever. The update runs this script, so we make the switch ourselves: drop the old app, quit the old instance,
+# and open Tokedex. Its login agent is left for Tokedex, which takes "open at login" over from it, then deletes it.
+# Only on that transition (old bundle present), never on a normal update.
+switch_from_pre_rename_app() {
+    if [ "$APP_NAME" = "Tokedex" ] && [ -d "/Applications/PokeTokenLBI.app" ]; then
+        rm -rf "/Applications/PokeTokenLBI.app"
+        pkill -x PokeTokenLBI 2>/dev/null || true
+        # Tokedex copies the save at its first launch: the old app writes its last changes on quitting, so wait for it.
+        for _ in $(seq 1 20); do
+            pgrep -x PokeTokenLBI >/dev/null 2>&1 || break
+            sleep 0.5
+        done
+        open "/Applications/Tokedex.app" 2>/dev/null || true
+    fi
+}
+
+# An app from before published releases updates by building `main` in its own copy of the sources (Application
+# Support/Tokedex/src, or PokeTokenBar/src before the rename) with this script. That copy now installs the latest
+# release instead: signed, nothing to compile, the same app the in-app update installs from then on, in the one press
+# the player gave. scripts/fetch-release.sh checks it as the app does. A player's local patch keeps the build from the
+# sources, and so does a release that cannot be fetched or checked.
+from_an_updater_copy() {
+    [[ "${PTB_INSTALL_RELEASE:-0}" == "1" ]] && return 0
+    local here dir
+    here="$(pwd -P)"
+    for dir in "$HOME/Library/Application Support/Tokedex/src" "$HOME/Library/Application Support/PokeTokenBar/src"; do
+        [[ -d "$dir" && "$here" == "$(cd "$dir" && pwd -P)" ]] && return 0
+    done
+    return 1
+}
+if [[ -z "${PTB_VERSION:-}" && ! -f "$LOCAL_PATCH" ]] && from_an_updater_copy; then
+    echo "==> installing the latest published release in place of a build from the sources"
+    if RELEASE_APP="$(./scripts/fetch-release.sh "$BUILD_DIR/release")"; then
+        APP="$RELEASE_APP"
+        install_app
+        switch_from_pre_rename_app
+        echo "완료: open /Applications/$APP_NAME.app"
+        exit 0
+    fi
+    echo "   the release could not be fetched or checked: building from the sources as before"
+fi
+
+# Apply optional local patch (for private personal tweaks not committed to git)
 if [[ -f "$LOCAL_PATCH" ]]; then
     echo "==> Applying local private patch from $LOCAL_PATCH"
     git apply "$LOCAL_PATCH" 2>/dev/null || true
@@ -100,6 +188,13 @@ SIGN_IDENTITY="${CODESIGN_IDENTITY:-Tokedex Local}"
 if security find-identity -v -p codesigning | grep -F "\"$SIGN_IDENTITY\"" >/dev/null; then
     # 안정적 자체 서명 신원 → 재빌드해도 Keychain "항상 허용" 유지
     codesign --force -s "$SIGN_IDENTITY" "$APP"
+elif [[ "${PTB_REQUIRE_STABLE_SIGN:-0}" == "1" && -n "${CODESIGN_IDENTITY:-}" ]]; then
+    # A release (release.yml): the certificate sits untrusted in the runner's temporary keychain, so find-identity -v
+    # does not list it, but codesign signs with it all the same. Without it codesign fails, and the build with it.
+    codesign --force -s "$SIGN_IDENTITY" "$APP" || {
+        echo "   ✗ '$SIGN_IDENTITY' could not sign: a release is never signed ad hoc." >&2
+        exit 1
+    }
 else
     # 인증서 없음 → ad-hoc (빌드마다 cdhash 변경 = Keychain 재프롬프트 가능)
     if [[ "${PTB_REQUIRE_STABLE_SIGN:-0}" == "1" ]]; then
@@ -113,54 +208,11 @@ else
     codesign --force -s - "$APP"
 fi
 
-echo "==> 기존 인스턴스 종료 + /Applications 설치"
-# Copied and checked next to the installed app before anything is quit, then swapped in: a full disk or a
-# permission error used to leave the player with the app quit and deleted, and no message.
-DEST="/Applications/$APP_NAME.app"
-STAGED="/Applications/.$APP_NAME.app.new"
-PREVIOUS="/Applications/.$APP_NAME.app.old"
-rm -rf "$STAGED" "$PREVIOUS"
-if ! cp -R "$APP" "$STAGED" || ! codesign --verify "$STAGED"; then
-    rm -rf "$STAGED"
-    echo "   ✗ copy to /Applications failed, the installed app is untouched" >&2
-    exit 1
+if [[ "${PTB_NO_INSTALL:-0}" == "1" ]]; then
+    echo "완료: $APP (not installed)"
+    exit 0
 fi
-# SIGTERM asks the app to quit, and it ends as a Quit does (its crash marker cleaned). One that does not within ten
-# seconds (a hung main thread) is killed.
-pkill -x "$APP_NAME" 2>/dev/null || true
-pkill -x "Tokedex" 2>/dev/null || true
-for _ in $(seq 1 20); do
-    pgrep -x "$APP_NAME" >/dev/null 2>&1 || pgrep -x "Tokedex" >/dev/null 2>&1 || break
-    sleep 0.5
-done
-pkill -9 -x "$APP_NAME" 2>/dev/null || true
-pkill -9 -x "Tokedex" 2>/dev/null || true
-if [[ -d "$DEST" ]] && ! mv "$DEST" "$PREVIOUS"; then
-    rm -rf "$STAGED"
-    echo "   ✗ could not move the installed app aside, left as it was" >&2
-    exit 1
-fi
-if ! mv "$STAGED" "$DEST"; then
-    [[ -d "$PREVIOUS" ]] && mv "$PREVIOUS" "$DEST"
-    echo "   ✗ install failed, the previous app is back" >&2
-    exit 1
-fi
-rm -rf "$PREVIOUS"
-
-# One-time switch from the app before the 2026-12-08 rename (PokeTokenLBI -> Tokedex). That old app updates by building
-# this (Tokedex) app, but its own reopen step still points at /Applications/PokeTokenLBI.app, so it would loop on the
-# update forever. The update runs this script, so we make the switch ourselves: drop the old app, quit the old instance,
-# and open Tokedex. Its login agent is left for Tokedex, which takes "open at login" over from it, then deletes it.
-# Only on that transition (old bundle present), never on a normal update.
-if [ "$APP_NAME" = "Tokedex" ] && [ -d "/Applications/PokeTokenLBI.app" ]; then
-    rm -rf "/Applications/PokeTokenLBI.app"
-    pkill -x PokeTokenLBI 2>/dev/null || true
-    # Tokedex copies the save at its first launch: the old app writes its last changes on quitting, so wait for it.
-    for _ in $(seq 1 20); do
-        pgrep -x PokeTokenLBI >/dev/null 2>&1 || break
-        sleep 0.5
-    done
-    open "/Applications/Tokedex.app" 2>/dev/null || true
-fi
+install_app
+switch_from_pre_rename_app
 
 echo "완료: open /Applications/$APP_NAME.app"

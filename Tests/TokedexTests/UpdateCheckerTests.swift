@@ -1,432 +1,488 @@
 import XCTest
 @testable import Tokedex
 
-final class UpdateCheckerTests: XCTestCase {
-    func testNewerPatch() {
-        XCTAssertTrue(UpdateChecker.isNewer("2.0.2", than: "2.0.1"))
-    }
-    func testSameIsNotNewer() {
-        XCTAssertFalse(UpdateChecker.isNewer("2.0.1", than: "2.0.1"))
-    }
-    func testOlderIsNotNewer() {
-        XCTAssertFalse(UpdateChecker.isNewer("2.0.0", than: "2.0.1"))
-        XCTAssertFalse(UpdateChecker.isNewer("2.0.9", than: "2.1.0"))
-    }
-    func testNumericNotLexical() {
-        // "2.0.10" 은 "2.0.9" 보다 높다 (문자열 비교면 반대로 틀림)
-        XCTAssertTrue(UpdateChecker.isNewer("2.0.10", than: "2.0.9"))
-    }
-    func testMinorAndMajor() {
-        XCTAssertTrue(UpdateChecker.isNewer("2.1.0", than: "2.0.9"))
-        XCTAssertTrue(UpdateChecker.isNewer("3.0.0", than: "2.9.9"))
-    }
-    func testDifferentComponentCounts() {
-        XCTAssertTrue(UpdateChecker.isNewer("2.0.1", than: "2.0"))   // 2.0.1 > 2.0.0
-        XCTAssertFalse(UpdateChecker.isNewer("2.0", than: "2.0.0"))  // 동일
-    }
+/// A feed whose answers the test decides, one at a time, and can hold until it says so.
+@MainActor
+private final class ScriptedFeed: ReleaseFeed {
+    var answers: [Data?]
+    private(set) var fetches = 0
+    var holdsNextAnswer = false
+    private(set) var held: CheckedContinuation<Void, Never>?
 
-    // MARK: - A failed update is shown
+    init(_ answers: [Data?]) { self.answers = answers }
 
-    /// The update quits the app before installing: the app reopened after a failure reads the error the script left,
-    /// if it is recent. "success", an old error or a dismissed one show nothing.
-    @MainActor
-    func testAFailedUpdateIsShownAfterTheAppReopens() throws {
-        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("ptb-update-\(UUID().uuidString)")
-        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        defer { try? FileManager.default.removeItem(at: dir) }
-        let status = dir.appendingPathComponent("update-status")
-        let now = Date()
-        func checker() -> UpdateChecker {
-            UpdateChecker(currentCommit: "abc1234", clock: { now }, updateStatusURL: status, fetchLatest: { nil })
+    func latest() async throws -> Data {
+        fetches += 1
+        if holdsNextAnswer {
+            holdsNextAnswer = false
+            await withCheckedContinuation { held = $0 }
         }
-        try "error: build failed".write(to: status, atomically: true, encoding: .utf8)
-        let failed = checker()
-        XCTAssertEqual(failed.updateError, "error: build failed")
-        failed.dismissUpdateError()
-        XCTAssertNil(failed.updateError)
-        XCTAssertNil(checker().updateError, "dismissed")
-
-        try "error: install failed".write(to: status, atomically: true, encoding: .utf8)
-        try FileManager.default.setAttributes([.modificationDate: now.addingTimeInterval(-7_200)], ofItemAtPath: status.path)
-        XCTAssertNil(checker().updateError, "two hours old")
-        try "success".write(to: status, atomically: true, encoding: .utf8)
-        XCTAssertNil(checker().updateError)
+        let answer = answers.isEmpty ? nil : answers.removeFirst()
+        guard let answer else { throw URLError(.notConnectedToInternet) }
+        return answer
     }
 
-    /// A failure after the build quit the app reopens it: the player is never left without one.
-    func testAFailedUpdateReopensTheApp() {
-        let script = UpdateChecker.detachedUpgradeScript
-        XCTAssertTrue(script.contains("APP_PID=\"$1\""), "the app's pid, kept before fail() takes its own $1")
-        let fail = script.components(separatedBy: "fail() {").last?.components(separatedBy: "\n    }").first ?? ""
-        XCTAssertTrue(fail.contains("open \"/Applications/Tokedex.app\""))
-        XCTAssertTrue(fail.contains("kill -0 \"$APP_PID\""))
+    func release() { held?.resume() }
+
+    func download(_ release: Release, to file: URL) async throws { throw URLError(.notConnectedToInternet) }
+}
+
+@MainActor
+final class UpdateCheckerTests: XCTestCase {
+    private let files = FileManager.default
+    private let identifier = "io.github.killianhzr.tokedex"
+    nonisolated(unsafe) private var root = URL(fileURLWithPath: "/")
+
+    override func setUp() async throws {
+        root = files.temporaryDirectory.appendingPathComponent("ptb-update-\(UUID().uuidString)", isDirectory: true)
+        try files.createDirectory(at: root, withIntermediateDirectories: true)
     }
 
-    // MARK: - Detached upgrade script wait loop (#175)
-
-    func testDetachedUpgradeScriptWaitsOnPidNotProcessName() {
-        let script = UpdateChecker.detachedUpgradeScript
-        XCTAssertFalse(
-            script.contains("pgrep -x"),
-            "pgrep -x matches any instance by name and always times out when a duplicate runs"
-        )
-        XCTAssertTrue(
-            script.contains("kill -0 \"$1\""),
-            "the wait loop must wait on the specific terminating PID via $1"
-        )
+    override func tearDown() async throws {
+        try? files.setAttributes([.posixPermissions: 0o755], ofItemAtPath: root.appendingPathComponent("apps").path)
+        try? files.removeItem(at: root)
     }
 
-    // MARK: - Cooldown stamps only after a successful, validated check
-
-    private static let releaseURL = "https://github.com/killianhzr/Tokedex/releases/tag/v2.5.5"
-
-    @MainActor
     private func isolatedDefaults() -> UserDefaults {
-        let suite = "UpdateCheckerTests.check.\(UUID().uuidString)"
+        let suite = "UpdateCheckerTests.\(UUID().uuidString)"
         addTeardownBlock { UserDefaults().removePersistentDomain(forName: suite) }
         return UserDefaults(suiteName: suite)!
     }
 
-    /// A failed GitHub lookup must not start the 30-minute cooldown, but neither is it retried at every popover
-    /// opening: unauthenticated, GitHub allows 60 calls an hour. It is retried ten minutes later.
-    @MainActor
+    private func checker(_ version: String = "2.5.6", feed: (any ReleaseFeed)?, app: URL? = nil,
+                         clock: @escaping () -> Date = Date.init, defaults: UserDefaults? = nil) -> UpdateChecker {
+        UpdateChecker(currentVersion: version, clock: clock, defaults: defaults ?? isolatedDefaults(),
+                      updateStatusURL: root.appendingPathComponent("update-status"), feed: feed,
+                      app: app ?? root.appendingPathComponent("apps/Tokedex.app"), identifier: identifier)
+    }
+
+    // MARK: For real (asks GitHub, read only)
+
+    /// The latest release reads as one, and what it holds passes every check the update makes. Asked for by hand:
+    /// `PTB_LIVE_RELEASE=1 swift test --filter testTheLatestReleaseOnGitHubIsInstallable`.
+    func testTheLatestReleaseOnGitHubIsInstallable() async throws {
+        guard ProcessInfo.processInfo.environment["PTB_LIVE_RELEASE"] == "1" else { throw XCTSkip("asks GitHub") }
+        let data = try await WebFeed().latest()
+        let release = try XCTUnwrap(Release(data), String(decoding: data, as: UTF8.self))
+        let archive = root.appendingPathComponent(Release.archive)
+        try await WebFeed().download(release, to: archive)
+        let app = try Installer.unpack(archive, release, identifier: identifier, in: root)
+        let signature = try Self.output("/usr/bin/codesign", ["-d", "-r-", app.path])
+        XCTAssertTrue(signature.contains("certificate leaf"), "signed with the release certificate, not ad hoc: \(signature)")
+        print("latest:", release.version)
+    }
+
+    /// An older Tokedex someone has, updated over the web without any account, the way the button does it. Asked for
+    /// by hand: `PTB_LIVE_UPDATE=<an older Tokedex.app> swift test --filter testAnOlderAppBecomesTheLatest`.
+    func testAnOlderAppBecomesTheLatest() async throws {
+        guard let path = ProcessInfo.processInfo.environment["PTB_LIVE_UPDATE"] else { throw XCTSkip("asks GitHub") }
+        // A copy of it: the one given stays as it is.
+        try files.createDirectory(at: root.appendingPathComponent("apps"), withIntermediateDirectories: true)
+        let app = root.appendingPathComponent("apps/Tokedex.app")
+        try files.copyItem(at: URL(fileURLWithPath: path), to: app)
+        let before = try version(of: app), updater = checker(before, feed: WebFeed(), app: app)
+        var isReady = false
+        updater.onReady = { isReady = true }
+        await updater.check(minInterval: 0)
+        let release = try XCTUnwrap(updater.available, "\(updater.settingsNotice)")
+        await updater.applyUpdate()?.value
+        XCTAssertTrue(isReady, updater.updateError ?? "")
+        XCTAssertEqual(try version(of: app), release.version)
+        try Installer.run("/usr/bin/codesign", ["--verify", "--deep", "--strict", app.path])
+        print("updated:", before, "to", release.version)
+    }
+
+    // MARK: Told by GitHub
+
+    private func answer(_ tag: String, digest: String?, name: String = Release.archive, url: String? = nil) -> Data {
+        let asset: [String: Any] = [
+            "name": name, "label": NSNull(), "digest": digest.map { "sha256:" + $0 } ?? NSNull(),
+            "browser_download_url": url ?? "https://github.com/KillianHzr/Tokedex/releases/download/\(tag)/\(name)",
+        ]
+        return try! JSONSerialization.data(withJSONObject: ["tag_name": tag, "body": NSNull(), "assets": [asset]])
+    }
+
+    func testAReleaseIsRead() throws {
+        let digest = String(repeating: "ab", count: 32)
+        let release = try XCTUnwrap(Release(answer("v2.5.7", digest: digest.uppercased())))
+        XCTAssertEqual(release.version, "2.5.7")
+        XCTAssertEqual(release.digest, digest)
+        XCTAssertEqual(release.url.absoluteString, "https://github.com/KillianHzr/Tokedex/releases/download/v2.5.7/Tokedex.zip")
+        XCTAssertNil(Release(answer("v2.5.7", digest: nil)), "nothing to check it with")
+        XCTAssertNil(Release(answer("v2.5.7", digest: "abc")), "not a SHA-256")
+        XCTAssertNil(Release(answer("v2.5.7", digest: digest, name: "Source.zip")), "nothing to install")
+        XCTAssertNil(Release(answer("v2.5.7", digest: digest, url: "http://evil.example/Tokedex.zip")), "not on github.com")
+        XCTAssertNil(Release(answer("v2.6.0-beta.1", digest: digest)), "a prerelease is not a version")
+        XCTAssertNil(Release(Data("{\"message\": \"Not Found\"}".utf8)))
+    }
+
+    func testVersionsAreCompared() {
+        for (one, other) in [("2.10.0", "2.9.9"), ("3.0", "2.99.99"), ("2.6.1", "2.6"), ("10.0.0", "9.0.0"),
+                             ("2.0.10", "2.0.9"), ("2.5.7", "2.5.6"), ("2.1.0", "2.0.9")] {
+            XCTAssertTrue(Release.isNewer(one, than: other), "\(one) \(other)")
+            XCTAssertFalse(Release.isNewer(other, than: one), "\(other) \(one)")
+        }
+        XCTAssertFalse(Release.isNewer("2.6", than: "2.6.0"))
+        XCTAssertFalse(Release.isNewer("2.5.6", than: "2.5.6"))
+        XCTAssertFalse(Release.isNewer("3.0.0", than: "dev"), "a build run from the sources stays what it is")
+        XCTAssertFalse(Release.isNewer("nightly", than: "2.6.0"))
+        XCTAssertFalse(Release.isNewer("", than: "2.6.0"))
+    }
+
+    func testOnlyAPlainTagIsAVersion() {
+        XCTAssertEqual(Release.version(fromTag: "v2.5.5"), "2.5.5")
+        XCTAssertEqual(Release.version(fromTag: "2.5.10"), "2.5.10")
+        XCTAssertEqual(Release.version(fromTag: " V2.05.10\n"), "2.5.10", "trimmed, prefix and leading zeros dropped")
+        for bad in ["", "latest", "v", "v2.5", "2.5.5.1", "v2..5", "2.5.x", "release-2.5.5", "v 2.5.5", "v2.6.0-beta.1",
+                    "2.6.0-rc1", "v2.6.0+build.5", "v-2.6.0", "v1234567890.0.0", "v٢.٥.٥"] {
+            XCTAssertNil(Release.version(fromTag: bad), bad.debugDescription)
+        }
+    }
+
+    // MARK: Checking
+
+    /// The builds made before releases all say 2.5.6 (`build-app.sh`): the first release is newer, and offered. A build
+    /// run from the sources without a version is offered nothing.
+    func testABuildFromBeforeReleasesIsOfferedTheFirstOne() async {
+        let digest = String(repeating: "0", count: 64)
+        let old = checker("2.5.6", feed: ScriptedFeed([answer("v2.5.7", digest: digest)]))
+        await old.check(minInterval: 0)
+        XCTAssertEqual(old.available?.version, "2.5.7")
+        XCTAssertEqual(old.settingsNotice, .offer("2.5.7"))
+        let source = checker("dev", feed: ScriptedFeed([answer("v2.5.7", digest: digest)]))
+        await source.check(minInterval: 0)
+        XCTAssertNil(source.available)
+        XCTAssertEqual(source.settingsNotice, .current)
+        let nowhere = checker("2.5.6", feed: nil)
+        await nowhere.check(minInterval: 0)
+        XCTAssertNil(nowhere.available, "no feed, no question: tests and raw binaries ask nothing")
+    }
+
+    /// A failed lookup must not start the 30-minute cooldown, but neither is it retried at every popover opening:
+    /// unauthenticated, GitHub allows 60 calls an hour. It is retried ten minutes later, and Settings says it failed.
     func testFailedCheckWaitsTenMinutesNotThirty() async {
         var now = Date(timeIntervalSince1970: 1_700_000_000)
-        var fetches = 0
-        let checker = UpdateChecker(currentVersion: "2.5.3", clock: { now }, defaults: isolatedDefaults()) {
-            fetches += 1
-            return nil
-        }
-
-        await checker.check(minInterval: 1_800)
-        XCTAssertEqual(fetches, 1)
-        XCTAssertNil(checker.available)
-
+        let feed = ScriptedFeed([nil, nil, nil])
+        let updater = checker("2.5.3", feed: feed, clock: { now })
+        await updater.check(minInterval: 1_800)
+        XCTAssertEqual(feed.fetches, 1)
+        XCTAssertNil(updater.available)
+        XCTAssertEqual(updater.settingsNotice, .checkFailed, "not up to date: nobody answered")
         now = now.addingTimeInterval(5)
-        await checker.check(minInterval: 1_800)
-        XCTAssertEqual(fetches, 1, "not again at the next opening")
+        await updater.check(minInterval: 1_800)
+        XCTAssertEqual(feed.fetches, 1, "not again at the next opening")
         now = now.addingTimeInterval(UpdateChecker.failedCheckInterval)
-        await checker.check(minInterval: 1_800)
-        XCTAssertEqual(fetches, 2, "ten minutes on, well before the half-hour cooldown")
+        await updater.check(minInterval: 1_800)
+        XCTAssertEqual(feed.fetches, 2, "ten minutes on, well before the half-hour cooldown")
+        await updater.check(minInterval: 0)
+        XCTAssertEqual(feed.fetches, 3, "asked for in Settings, at once")
     }
 
-    /// Only a commit whose checks all passed is offered: a red or running one was installed all the same. The walk
-    /// stops at the installed commit, and a failed request offers nothing.
-    func testOnlyAGreenCommitIsOffered() async {
-        func commit(_ sha: String) -> UpdateChecker.LatestCommit {
-            UpdateChecker.LatestCommit(sha: sha, url: "https://github.com/KillianHzr/Tokedex/commit/\(sha)")
-        }
-        let green: [[String: Any]] = [["status": "completed", "conclusion": "success"],
-                                      ["status": "completed", "conclusion": "skipped"]]
-        let runs: [String: [[String: Any]]] = [
-            "c" + String(repeating: "0", count: 39): [["status": "completed", "conclusion": "failure"]],
-            "b" + String(repeating: "0", count: 39): [["status": "in_progress"]],
-            "a" + String(repeating: "0", count: 39): green,
-        ]
-        let commits = ["c", "b", "a"].map { commit($0 + String(repeating: "0", count: 39)) }
-        let picked = await UpdateChecker.firstGreen(commits, current: "dev") { runs[$0] }
-        XCTAssertEqual(picked?.sha.first, "a", "the newest green one")
-        let installed = await UpdateChecker.firstGreen(commits, current: "b000000") { runs[$0] }
-        XCTAssertEqual(installed?.sha.first, "b", "the installed one comes first: nothing older is offered")
-        let offline = await UpdateChecker.firstGreen(commits, current: "dev") { _ in nil }
-        XCTAssertNil(offline)
-        XCTAssertFalse(UpdateChecker.isGreen([]), "no check at all is not a pass")
-    }
-
-    /// The CI runs on the pull request only (2026-11-06): a merge commit with no check reads its pull request's head,
-    /// green or not; one with checks of its own keeps them, and a plain commit with none is still no pass.
-    func testAMergeCommitIsGreenWhenItsPullRequestIs() async {
-        let sha = { (c: String) in c + String(repeating: "0", count: 39) }
-        let green: [[String: Any]] = [["status": "completed", "conclusion": "success"]]
-        let red: [[String: Any]] = [["status": "completed", "conclusion": "failure"]]
-        let runs: [String: [[String: Any]]] = [sha("m"): [], sha("h"): green, sha("n"): [], sha("r"): red, sha("p"): []]
-        let merged = UpdateChecker.LatestCommit(sha: sha("m"), url: "u", mergedHead: sha("h"))
-        let picked = await UpdateChecker.firstGreen([merged], current: "dev") { runs[$0] }
-        XCTAssertEqual(picked?.sha, sha("m"), "the merge commit itself is offered")
-        let redHead = UpdateChecker.LatestCommit(sha: sha("n"), url: "u", mergedHead: sha("r"))
-        let fallback = UpdateChecker.LatestCommit(sha: sha("h"), url: "u")
-        let skipped = await UpdateChecker.firstGreen([redHead, fallback], current: "dev") { runs[$0] }
-        XCTAssertEqual(skipped?.sha, sha("h"), "a red pull request's merge is not offered")
-        let plain = UpdateChecker.LatestCommit(sha: sha("p"), url: "u")
-        let none = await UpdateChecker.firstGreen([plain], current: "dev") { runs[$0] }
-        XCTAssertNil(none, "a commit with no check and no pull request is no pass")
-        let ownRed = UpdateChecker.LatestCommit(sha: sha("r"), url: "u", mergedHead: sha("h"))
-        let own = await UpdateChecker.firstGreen([ownRed], current: "dev") { runs[$0] }
-        XCTAssertNil(own, "its own red checks win over its head's")
-    }
-
-    /// [Regression] A build of `release` was offered `main`'s head when it was newer by time but on another line (#94
-    /// merged into `main` alone): `main`'s build knows nothing of the save `release` wrote. Only a commit the installed
-    /// one leads to is offered; the same, older or diverged reads as the installed one; an unread comparison offers
-    /// nothing.
-    func testOnlyACommitTheInstalledOneLeadsToIsOffered() async {
-        let installed = "d" + String(repeating: "0", count: 39)
-        let green = UpdateChecker.LatestCommit(sha: "b" + String(repeating: "0", count: 39),
-                                               url: "https://github.com/KillianHzr/Tokedex/commit/b")
-        for (status, offered) in [("ahead", true), ("diverged", false), ("behind", false), ("identical", false)] {
-            let result = await UpdateChecker.offered(green, current: installed) { _, _ in status }
-            XCTAssertEqual(result?.sha, offered ? green.sha : installed, status)
-        }
-        let unread = await UpdateChecker.offered(green, current: installed) { _, _ in nil }
-        XCTAssertNil(unread, "not known to follow: nothing")
-        let dev = await UpdateChecker.offered(green, current: "dev") { _, _ in XCTFail("compared"); return nil }
-        XCTAssertEqual(dev?.sha, green.sha, "a build without its commit compares nothing")
-        let same = await UpdateChecker.offered(green, current: String(green.sha.prefix(7))) { _, _ in nil }
-        XCTAssertEqual(same?.sha, green.sha, "the installed one itself")
-    }
-
-    /// [Regression] The owner, 2026-11-18: "Vérifier" clicked while the popover's own check was asking GitHub said up
-    /// to date at once. A check under way is waited for: the click reads its answer.
-    @MainActor
-    func testACheckClickedDuringAnotherWaitsForItsAnswer() async {
-        let installed = "d" + String(repeating: "0", count: 39)
-        let newer = "e" + String(repeating: "0", count: 39)
-        var release: CheckedContinuation<Void, Never>?
-        var calls = 0
-        let checker = UpdateChecker(currentCommit: installed, defaults: isolatedDefaults(),
-                                    updateStatusURL: FileManager.default.temporaryDirectory
-                                        .appendingPathComponent("ptb-update-\(UUID().uuidString)"),
-                                    fetchLatest: {
-                                        calls += 1
-                                        await withCheckedContinuation { release = $0 }
-                                        return UpdateChecker.LatestCommit(
-                                            sha: newer, url: "https://github.com/KillianHzr/Tokedex/commit/\(newer)")
-                                    })
-        let popover = Task { await checker.check() }
-        while release == nil { await Task.yield() }
-        let click = Task { () -> UpdateChecker.Available? in
-            await checker.check(minInterval: 0)
-            return checker.available
-        }
-        for _ in 0..<5 { await Task.yield() }
-        release?.resume()
-        let seen = await click.value
-        await popover.value
-        XCTAssertEqual(seen?.sha, newer, "the click reads the answer of the check under way")
-        XCTAssertEqual(calls, 1, "one request for both")
-    }
-
-    /// What the walk returns for an older commit reads as no update.
-    @MainActor
-    func testTheInstalledCommitReturnedIsNoUpdate() async {
-        let installed = "d" + String(repeating: "0", count: 39)
-        let returned = UpdateChecker.LatestCommit(sha: installed, url: "https://github.com/KillianHzr/Tokedex/commit/a")
-        let checker = UpdateChecker(currentCommit: installed, defaults: isolatedDefaults(),
-                                    updateStatusURL: FileManager.default.temporaryDirectory
-                                        .appendingPathComponent("ptb-update-\(UUID().uuidString)"),
-                                    fetchLatest: { returned })
-        await checker.check(minInterval: 0)
-        XCTAssertNil(checker.available)
-        XCTAssertNil(checker.skipped)
-    }
-
-    /// The script builds the commit offered, applies the local patch once (build-app.sh does), and says success only
-    /// once the app reopened.
-    func testTheScriptBuildsTheOfferedCommitAndReportsTheReopen() {
-        let script = UpdateChecker.detachedUpgradeScript
-        XCTAssertTrue(script.contains("TARGET=\"$3\""))
-        XCTAssertTrue(script.contains("git reset --hard \"$TARGET\""))
-        XCTAssertFalse(script.contains("git apply"), "build-app.sh applies the local patch")
-        let tail = script.components(separatedBy: "Re-opening app").last ?? ""
-        XCTAssertTrue(tail.contains("OPENED"))
-        XCTAssertLessThan(tail.range(of: "did not reopen")?.lowerBound ?? tail.endIndex,
-                          tail.range(of: "echo \"success\"")?.lowerBound ?? tail.startIndex)
-    }
-
-    @MainActor
     func testSuccessfulCheckStartsTheCooldownAndAppliesTheRelease() async {
         var now = Date(timeIntervalSince1970: 1_700_000_000)
-        var fetches = 0
-        let checker = UpdateChecker(currentVersion: "2.5.3", clock: { now }, defaults: isolatedDefaults()) {
-            fetches += 1
-            return UpdateChecker.LatestRelease(tag: "v2.5.5", url: Self.releaseURL)
-        }
-
-        await checker.check(minInterval: 1_800)
-        XCTAssertEqual(fetches, 1)
-        XCTAssertEqual(checker.available?.version, "2.5.5")
-        XCTAssertEqual(checker.available?.url, Self.releaseURL)
-
+        let digest = String(repeating: "1", count: 64)
+        let feed = ScriptedFeed([answer("v2.5.5", digest: digest), answer("v2.5.5", digest: digest)])
+        let updater = checker("2.5.3", feed: feed, clock: { now })
+        await updater.check(minInterval: 1_800)
+        XCTAssertEqual(feed.fetches, 1)
+        XCTAssertEqual(updater.available?.version, "2.5.5")
         now = now.addingTimeInterval(60)
-        await checker.check(minInterval: 1_800)
-        XCTAssertEqual(fetches, 1, "a successful check must honour minInterval")
-
+        await updater.check(minInterval: 1_800)
+        XCTAssertEqual(feed.fetches, 1, "a successful check honours minInterval")
         now = now.addingTimeInterval(1_800)
-        await checker.check(minInterval: 1_800)
-        XCTAssertEqual(fetches, 2, "after the cooldown the next check must fetch again")
+        await updater.check(minInterval: 1_800)
+        XCTAssertEqual(feed.fetches, 2, "after the cooldown the next check fetches again")
     }
 
-    @MainActor
-    func testRejectedReleaseUrlDoesNotStartTheCooldown() async {
-        var fetches = 0
-        var now = Date(timeIntervalSince1970: 1_700_000_000)
-        let checker = UpdateChecker(currentVersion: "2.5.3", clock: { now }, defaults: isolatedDefaults()) {
-            fetches += 1
-            return UpdateChecker.LatestRelease(tag: "v2.5.5", url: "http://evil.example/x")
-        }
-
-        await checker.check(minInterval: 1_800)
-        XCTAssertNil(checker.available)
-        now = now.addingTimeInterval(UpdateChecker.failedCheckInterval)
-        await checker.check(minInterval: 1_800)
-        XCTAssertEqual(fetches, 2, "an unsafe URL is a failed check: retried after ten minutes, not the cooldown")
-    }
-
-    /// Malformed tags and unsupported prerelease tags are failed checks: nothing is applied, and the
-    /// attempt ten minutes later fetches again and applies a valid release instead of waiting 30 minutes.
-    @MainActor
-    func testMalformedOrPrereleaseTagIsAFailedCheckAndDoesNotBlockTheNextOne() async {
-        let badTags = ["", "latest", "v", "v2.5", "2.5.5.1", "v2..5", "2.5.x", "release-2.5.5", "v 2.5.5",
-                       "v2.6.0-beta.1", "2.6.0-rc1", "v2.6.0+build.5", "v2.6.0.beta", "v-2.6.0",
-                       "v1234567890.0.0", "v٢.٥.٥"]
-        for bad in badTags {
-            var tag = bad
-            var fetches = 0
+    /// An answer that does not read as a release (a bad tag, a prerelease, a download elsewhere than github.com) is a
+    /// failed check: nothing is applied, and ten minutes later a valid release applies at once.
+    func testAnAnswerThatIsNotAReleaseIsAFailedCheck() async {
+        let digest = String(repeating: "2", count: 64)
+        let bad = [answer("latest", digest: digest), answer("v2.6.0-beta.1", digest: digest), answer("v2.5", digest: digest),
+                   answer("v2.5.5", digest: digest, url: "http://evil.example/Tokedex.zip"), Data("[]".utf8)]
+        for data in bad {
             var now = Date(timeIntervalSince1970: 1_700_000_000)
-            let checker = UpdateChecker(currentVersion: "2.5.3", clock: { now }, defaults: isolatedDefaults()) {
-                fetches += 1
-                return UpdateChecker.LatestRelease(tag: tag, url: Self.releaseURL)
-            }
-
-            await checker.check(minInterval: 1_800)
-            XCTAssertNil(checker.available, "\(bad.debugDescription) must not be offered")
-            XCTAssertEqual(checker.settingsNotice, .current, "\(bad.debugDescription)")
-
-            tag = "v2.5.5"
+            let feed = ScriptedFeed([data, answer("v2.5.5", digest: digest)])
+            let updater = checker("2.5.3", feed: feed, clock: { now })
+            await updater.check(minInterval: 1_800)
+            XCTAssertNil(updater.available)
+            XCTAssertEqual(updater.settingsNotice, .checkFailed)
             now = now.addingTimeInterval(UpdateChecker.failedCheckInterval)
-            await checker.check(minInterval: 1_800)
-            XCTAssertEqual(fetches, 2, "\(bad.debugDescription) must not start the cooldown")
-            XCTAssertEqual(checker.available?.version, "2.5.5", "the next valid release applies at once")
+            await updater.check(minInterval: 1_800)
+            XCTAssertEqual(feed.fetches, 2, "it did not start the cooldown")
+            XCTAssertEqual(updater.available?.version, "2.5.5")
         }
     }
 
-    func testNormalizedReleaseVersion() {
-        XCTAssertEqual(UpdateChecker.normalizedReleaseVersion("v2.5.5"), "2.5.5")
-        XCTAssertEqual(UpdateChecker.normalizedReleaseVersion("2.5.10"), "2.5.10")
-        XCTAssertEqual(UpdateChecker.normalizedReleaseVersion(" V2.05.10\n"), "2.5.10", "trimmed, prefix and leading zeros dropped")
-        XCTAssertNil(UpdateChecker.normalizedReleaseVersion("v2.6.0-beta.1"))
-        XCTAssertNil(UpdateChecker.normalizedReleaseVersion("v2.5"))
-        XCTAssertNil(UpdateChecker.normalizedReleaseVersion("v1234567890.0.0"), "component would overflow comparisons")
-    }
-
-    /// With no early stamp, overlapping popover opens would each hit GitHub. One fetch at a time.
-    @MainActor
+    /// With no early stamp, overlapping popover opens would each ask GitHub: one fetch at a time, and a check clicked
+    /// while another runs reads its answer (the owner, 2026-11-18: "Vérifier" said up to date at once).
     func testOverlappingChecksShareOneFetch() async {
-        var fetches = 0
-        var release: CheckedContinuation<Void, Never>?
-        var now = Date(timeIntervalSince1970: 1_700_000_000)
-        let checker = UpdateChecker(currentVersion: "2.5.3", clock: { now }, defaults: isolatedDefaults()) {
-            fetches += 1
-            if fetches == 1 { await withCheckedContinuation { release = $0 } }
-            return nil
+        let feed = ScriptedFeed([answer("v2.5.7", digest: String(repeating: "3", count: 64))])
+        feed.holdsNextAnswer = true
+        let updater = checker("2.5.6", feed: feed)
+        let popover = Task { await updater.check() }
+        while feed.held == nil { await Task.yield() }
+        let click = Task { () -> Release? in
+            await updater.check(minInterval: 0)
+            return updater.available
         }
-        let first = Task { await checker.check(minInterval: 1_800) }
-        while release == nil { await Task.yield() }
-        // A check while one is in flight waits for its answer (2026-11-18), without a fetch of its own.
-        let second = Task { await checker.check(minInterval: 1_800) }
         for _ in 0..<5 { await Task.yield() }
-        XCTAssertEqual(fetches, 1, "a check while one is in flight does not fetch")
-
-        release?.resume()
-        await first.value
-        await second.value
-        XCTAssertEqual(fetches, 1, "it read the in-flight check's answer")
-        now = now.addingTimeInterval(UpdateChecker.failedCheckInterval)
-        await checker.check(minInterval: 1_800)
-        XCTAssertEqual(fetches, 2, "once the in-flight check finished (failed), the next one fetches")
+        XCTAssertEqual(feed.fetches, 1, "a check while one is in flight does not fetch")
+        feed.release()
+        let seen = await click.value
+        await popover.value
+        XCTAssertEqual(seen?.version, "2.5.7", "the click reads the answer of the check under way")
+        XCTAssertEqual(feed.fetches, 1)
     }
 
-    /// "Skip this version" hides the banner, but a later check must still know
-    /// the release exists. Settings must not treat that as "already latest".
-    @MainActor
-    func testSkippedReleaseStaysVisibleAndANewerOneReturnsToTheBanner() {
-        let suite = "UpdateCheckerTests.skip.\(UUID().uuidString)"
-        let box = UserDefaults(suiteName: suite)!
-        defer { box.removePersistentDomain(forName: suite) }
-        let checker = UpdateChecker(currentVersion: "2.5.3", defaults: box)
+    /// "Skip this version" hides the banner, but Settings still knows the release exists and can install it; a newer
+    /// one comes back to the banner.
+    func testSkippedReleaseStaysVisibleAndANewerOneReturnsToTheBanner() throws {
+        let defaults = isolatedDefaults(), updater = checker("2.5.3", feed: nil, defaults: defaults)
+        let digest = String(repeating: "4", count: 64)
+        func release(_ version: String) throws -> Release { try XCTUnwrap(Release(answer("v" + version, digest: digest))) }
 
-        checker.consider(latest: "2.5.4", url: "https://github.com/killianhzr/Tokedex/releases/tag/v2.5.4")
-        XCTAssertEqual(checker.available?.version, "2.5.4")
-        XCTAssertNil(checker.skipped)
-        XCTAssertEqual(checker.settingsNotice, .offer("2.5.4"))
+        updater.consider(try release("2.5.4"))
+        XCTAssertEqual(updater.settingsNotice, .offer("2.5.4"))
+        updater.skipCurrent()
+        XCTAssertNil(updater.available, "the popover banner stays hidden")
+        XCTAssertEqual(updater.settingsNotice, .skipped("2.5.4"))
+        XCTAssertEqual(defaults.string(forKey: UpdateChecker.skippedVersionKey), "2.5.4")
+        XCTAssertEqual(updater.updateTarget?.version, "2.5.4", "Settings can still install a skipped release")
 
-        checker.skipCurrent()
-        XCTAssertNil(checker.available, "the popover banner stays hidden")
-        XCTAssertEqual(checker.skipped?.version, "2.5.4")
-        XCTAssertEqual(checker.settingsNotice, .skipped("2.5.4"))
-        XCTAssertEqual(box.string(forKey: "skippedUpdateVersion"), "2.5.4")
+        updater.consider(try release("2.5.4"))
+        XCTAssertEqual(updater.settingsNotice, .skipped("2.5.4"), "a skipped version is not the latest installed")
+        updater.consider(try release("2.5.5"))
+        XCTAssertEqual(updater.settingsNotice, .offer("2.5.5"))
+        updater.consider(try release("2.5.3"))
+        XCTAssertEqual(updater.settingsNotice, .current, "the installed release is the latest")
 
-        checker.consider(latest: "v2.5.4", url: "https://github.com/killianhzr/Tokedex/releases/tag/v2.5.4")
-        XCTAssertNil(checker.available)
-        XCTAssertEqual(checker.settingsNotice, .skipped("2.5.4"), "a skipped version is not the latest installed")
-
-        checker.consider(latest: "2.5.5", url: "https://github.com/killianhzr/Tokedex/releases/tag/v2.5.5")
-        XCTAssertEqual(checker.available?.version, "2.5.5")
-        XCTAssertNil(checker.skipped)
-        XCTAssertEqual(checker.settingsNotice, .offer("2.5.5"))
-
-        checker.consider(latest: "2.5.3", url: "https://github.com/killianhzr/Tokedex/releases/tag/v2.5.3")
-        XCTAssertEqual(checker.settingsNotice, .current, "the installed release is the latest")
+        updater.consider(try release("2.5.5"))
+        updater.skipCurrent()
+        updater.showSkippedAgain()
+        XCTAssertEqual(updater.available?.version, "2.5.5")
+        XCTAssertNil(defaults.string(forKey: UpdateChecker.skippedVersionKey))
     }
 
-    @MainActor
-    func testShowAgainRestoresTheBannerAndUpdateUsesTheSkippedRelease() {
-        let suite = "UpdateCheckerTests.restore.\(UUID().uuidString)"
-        let box = UserDefaults(suiteName: suite)!
-        defer { box.removePersistentDomain(forName: suite) }
-        let checker = UpdateChecker(currentVersion: "2.5.3", defaults: box)
-        let url = "https://github.com/killianhzr/Tokedex/releases/tag/v2.5.4"
-        checker.consider(latest: "2.5.4", url: url)
-        checker.skipCurrent()
+    // MARK: Installed
 
-        XCTAssertEqual(checker.updateTarget?.url, url, "Settings can still install a skipped release")
-
-        checker.showSkippedAgain()
-        XCTAssertEqual(checker.available?.version, "2.5.4")
-        XCTAssertNil(checker.skipped)
-        XCTAssertNil(box.string(forKey: "skippedUpdateVersion"))
-        XCTAssertEqual(checker.settingsNotice, .offer("2.5.4"))
+    private func version(of app: URL) throws -> String {
+        let info = try PropertyListSerialization.propertyList(
+            from: Data(contentsOf: app.appendingPathComponent("Contents/Info.plist")), format: nil) as? [String: Any]
+        return try XCTUnwrap(info?["CFBundleShortVersionString"] as? String)
     }
 
-    func testDetachedUpgradeScriptUsesPositionalParameters() {
-        let script = UpdateChecker.detachedUpgradeScript
-        XCTAssertTrue(script.contains("kill -0 \"$1\""), "must wait on terminating pid via $1 positional arg")
-        XCTAssertTrue(script.contains("./scripts/build-app.sh"), "must execute build-app.sh")
-        XCTAssertTrue(script.contains("open \"$TARGET_APP\"") || script.contains("open \"$2\""), "must reopen target app via $2 positional arg")
+    private func word(_ app: URL) -> String? {
+        try? String(contentsOf: app.appendingPathComponent("Contents/Resources/word.txt"), encoding: .utf8)
     }
 
-    @MainActor
-    func testCommitSHAUpdateDetection() async {
-        let remoteSHA = "c328d5ceb9ef53221fde58a2b5e97b5c92689a72"
-        let remoteURL = "https://github.com/KillianHzr/Tokedex/commit/\(remoteSHA)"
-        let checker = UpdateChecker(currentCommit: "1111111", defaults: isolatedDefaults()) {
-            UpdateChecker.LatestCommit(sha: remoteSHA, message: "feat: new commit", url: remoteURL)
+    private func feedFolder(_ version: String, claims: String? = nil, identifier: String? = nil,
+                            spoil: ((URL) throws -> Void)? = nil, digest: String? = nil) throws -> URL {
+        try ReleaseFixture.feedFolder(in: root, version, claims: claims, identifier: identifier, spoil: spoil, digest: digest)
+    }
+
+    private func installed() throws -> URL {
+        let apps = root.appendingPathComponent("apps")
+        try? files.removeItem(at: apps)
+        try files.createDirectory(at: apps, withIntermediateDirectories: true)
+        return try ReleaseFixture.app("2.5.6", "old", in: apps)
+    }
+
+    func testOnePressInstallsTheNewVersion() async throws {
+        let place = try installed()
+        let updater = checker("2.5.6", feed: FolderFeed(folder: try feedFolder("2.5.7")), app: place)
+        var left = 0
+        updater.onReady = { left += 1 }
+        await updater.check()
+        XCTAssertEqual(updater.available?.version, "2.5.7")
+        XCTAssertEqual(word(place), "old", "nothing happens before the player says so")
+        let pressed = updater.applyUpdate()
+        XCTAssertTrue(updater.isUpdating, "the menu bar shows it at once")
+        XCTAssertNil(updater.applyUpdate(), "a second press while it runs does nothing")
+        await pressed?.value
+        XCTAssertEqual(left, 1)
+        XCTAssertEqual(word(place), "new")
+        XCTAssertEqual(try version(of: place), "2.5.7")
+        XCTAssertEqual(try files.contentsOfDirectory(atPath: place.deletingLastPathComponent().path), ["Tokedex.app"],
+                       "nothing left behind")
+        XCTAssertEqual(try String(contentsOf: root.appendingPathComponent("update-status"), encoding: .utf8), "success")
+        try Installer.run("/usr/bin/codesign", ["--verify", "--strict", place.path])
+    }
+
+    func testTheLatestVersionHasNothingToInstall() async throws {
+        for version in ["2.5.7", "2.5.8"] {
+            let updater = checker(version, feed: FolderFeed(folder: try feedFolder("2.5.7")), app: try installed())
+            await updater.check()
+            XCTAssertEqual(updater.settingsNotice, .current)
+            XCTAssertNil(updater.applyUpdate())
+            XCTAssertFalse(updater.isUpdating)
         }
+    }
 
-        await checker.check(minInterval: 0)
-        XCTAssertEqual(checker.available?.version, "c328d5c")
-        XCTAssertEqual(checker.settingsNotice, .offer("c328d5c"))
-
-        // When current is already the remote SHA, no update offered
-        let upToDateChecker = UpdateChecker(currentCommit: remoteSHA, defaults: isolatedDefaults()) {
-            UpdateChecker.LatestCommit(sha: remoteSHA, message: "feat: new commit", url: remoteURL)
+    /// Whatever is wrong with what comes, the app that runs is left as it was, and the failure is shown.
+    func testABadUpdateChangesNothing() async throws {
+        for (name, folder) in try ReleaseFixture.badFeeds(in: root) {
+            let place = try installed(), updater = checker("2.5.6", feed: FolderFeed(folder: folder), app: place)
+            updater.onReady = { XCTFail(name) }
+            await updater.check()
+            await updater.applyUpdate()?.value
+            XCTAssertEqual(updater.updateProblem, .damaged, name)
+            XCTAssertFalse(updater.isUpdating, name)
+            XCTAssertEqual(word(place), "old", name)
+            XCTAssertTrue(updater.updateError?.hasPrefix("error: ") == true, name)
         }
-        await upToDateChecker.check(minInterval: 0)
-        XCTAssertNil(upToDateChecker.available)
-        XCTAssertEqual(upToDateChecker.settingsNotice, .current)
+        // Nothing to download: told, and the same press tries again.
+        let place = try installed(), missing = try feedFolder("2.5.7")
+        let updater = checker("2.5.6", feed: FolderFeed(folder: missing), app: place)
+        await updater.check()
+        try files.removeItem(at: missing.appendingPathComponent(Release.archive))
+        await updater.applyUpdate()?.value
+        XCTAssertEqual(updater.updateProblem, .unreachable)
+        XCTAssertEqual(word(place), "old")
     }
 
-    func testDetachedUpgradeScriptWritesStatusFile() {
-        let script = UpdateChecker.detachedUpgradeScript
-        XCTAssertTrue(script.contains("STATUS_FILE=\"$APP_SUPPORT/update-status\""), "must define STATUS_FILE")
-        XCTAssertTrue(script.contains("echo \"running\" > \"$STATUS_FILE\""), "must record running state")
-        XCTAssertTrue(script.contains("echo \"success\" > \"$STATUS_FILE\""), "must record success state")
+    /// Where the app cannot be replaced (an app opened from Downloads runs from a read-only copy), it says so, changes
+    /// nothing, and the same press works once it can.
+    func testAnAppThatCannotBeReplacedSaysToMoveIt() async throws {
+        let place = try installed(), apps = place.deletingLastPathComponent()
+        let updater = checker("2.5.6", feed: FolderFeed(folder: try feedFolder("2.5.7")), app: place)
+        var left = 0
+        updater.onReady = { left += 1 }
+        try files.setAttributes([.posixPermissions: 0o555], ofItemAtPath: apps.path)
+        await updater.check()
+        await updater.applyUpdate()?.value
+        XCTAssertEqual(updater.updateProblem, .cannotWrite)
+        XCTAssertEqual(word(place), "old")
+        XCTAssertEqual(left, 0)
+        try files.setAttributes([.posixPermissions: 0o755], ofItemAtPath: apps.path)
+        await updater.applyUpdate()?.value
+        XCTAssertEqual(word(place), "new")
+        XCTAssertEqual(left, 1)
+        XCTAssertNil(updater.updateProblem)
     }
 
-    @MainActor
+    /// The builds before releases quit the app before installing: the app reopened after a failure reads the error
+    /// the update left, if it is recent. "success", an old error or a dismissed one show nothing. A failure of this
+    /// update is written there too.
+    func testAFailedUpdateIsShownAfterTheAppReopens() async throws {
+        let status = root.appendingPathComponent("update-status")
+        let now = Date()
+        func reopened() -> UpdateChecker { checker(feed: nil, clock: { now }) }
+        try "error: build failed".write(to: status, atomically: true, encoding: .utf8)
+        let failed = reopened()
+        XCTAssertEqual(failed.updateError, "error: build failed")
+        failed.dismissUpdateError()
+        XCTAssertNil(failed.updateError)
+        XCTAssertNil(reopened().updateError, "dismissed")
+
+        try "error: install failed".write(to: status, atomically: true, encoding: .utf8)
+        try files.setAttributes([.modificationDate: now.addingTimeInterval(-7_200)], ofItemAtPath: status.path)
+        XCTAssertNil(reopened().updateError, "two hours old")
+        try "success".write(to: status, atomically: true, encoding: .utf8)
+        XCTAssertNil(reopened().updateError)
+
+        let place = try installed()
+        let updater = checker("2.5.6", feed: FolderFeed(folder: try feedFolder("2.5.7", identifier: "somebody.else")),
+                              app: place, clock: { now })
+        await updater.check()
+        await updater.applyUpdate()?.value
+        XCTAssertNotNil(updater.updateError)
+        XCTAssertEqual(reopened().updateError, updater.updateError, "the failure outlives a relaunch within the hour")
+    }
+
     func testIsUpdatingState() {
-        let checker = UpdateChecker(currentCommit: "1111111", defaults: isolatedDefaults())
-        XCTAssertFalse(checker.isUpdating)
-        XCTAssertNil(checker.updateError)
+        let updater = checker(feed: nil)
+        XCTAssertFalse(updater.isUpdating)
+        XCTAssertNil(updater.updateError)
+        XCTAssertNil(updater.applyUpdate(), "nothing to install")
+    }
+
+    // MARK: Notes
+
+    /// A release's notes are the What's New entries the previous release did not have: English first, then every other
+    /// language they are written in. Nothing new is said in one English line.
+    func testTheNotesHoldTheNewEntriesInEveryLanguage() throws {
+        let entries = Changelog.entries
+        let newest = try XCTUnwrap(entries.first)
+        let notes = Release.notes(excluding: Changelog.ids.subtracting([newest.id]))
+        XCTAssertTrue(notes.hasPrefix("### English\n- " + newest.text(L(.en)) + "\n"))
+        for language in AppLanguage.allCases {
+            XCTAssertTrue(notes.contains("### \(language.label)\n- " + newest.text(L(language))), language.label)
+        }
+        XCTAssertFalse(notes.contains(entries[1].text(L(.en))), "an entry the previous release had is not repeated")
+        XCTAssertEqual(notes.components(separatedBy: "### ").count - 1, AppLanguage.allCases.count)
+        XCTAssertEqual(Release.notes(excluding: Changelog.ids), "### English\n- No change you can see in this version.\n")
+        XCTAssertEqual(Release.ids(listed: "a\n b \n\nc\n"), ["a", "b", "c"])
+    }
+
+    // MARK: Helpers
+
+    static func output(_ path: String, _ arguments: [String]) throws -> String {
+        let process = Process(), pipe = Pipe()
+        process.executableURL = URL(fileURLWithPath: path)
+        process.arguments = arguments
+        process.standardOutput = pipe
+        process.standardError = pipe
+        try process.run()
+        let data = pipe.fileHandleForReading.readDataToEndOfFile()
+        process.waitUntilExit()
+        return String(decoding: data, as: UTF8.self)
+    }
+}
+
+/// Signed stand-ins for Tokedex and folders that play GitHub, shared by the app's tests and the scripts' tests.
+enum ReleaseFixture {
+    static let identifier = "io.github.killianhzr.tokedex"
+
+    /// A signed app with a word inside, to tell one from the other.
+    static func app(_ version: String, _ word: String, identifier: String? = nil, in folder: URL) throws -> URL {
+        let files = FileManager.default
+        let app = folder.appendingPathComponent("Tokedex.app"), contents = app.appendingPathComponent("Contents")
+        try files.createDirectory(at: contents.appendingPathComponent("MacOS"), withIntermediateDirectories: true)
+        try files.createDirectory(at: contents.appendingPathComponent("Resources"), withIntermediateDirectories: true)
+        try files.copyItem(at: URL(fileURLWithPath: "/usr/bin/true"), to: contents.appendingPathComponent("MacOS/Tokedex"))
+        try Data(word.utf8).write(to: contents.appendingPathComponent("Resources/word.txt"))
+        let info: [String: Any] = ["CFBundleIdentifier": identifier ?? Self.identifier, "CFBundleExecutable": "Tokedex",
+                                   "CFBundleShortVersionString": version, "CFBundlePackageType": "APPL"]
+        try PropertyListSerialization.data(fromPropertyList: info, format: .xml, options: 0)
+            .write(to: contents.appendingPathComponent("Info.plist"))
+        try Installer.run("/usr/bin/codesign", ["--force", "--sign", "-", app.path])
+        return app
+    }
+
+    static func answer(_ tag: String, digest: String) -> Data {
+        let asset: [String: Any] = [
+            "name": Release.archive, "label": NSNull(), "digest": "sha256:" + digest,
+            "browser_download_url": "https://github.com/KillianHzr/Tokedex/releases/download/\(tag)/\(Release.archive)",
+        ]
+        return try! JSONSerialization.data(withJSONObject: ["tag_name": tag, "body": NSNull(), "assets": [asset]])
+    }
+
+    /// `release.json` and `Tokedex.zip`, as `FolderFeed` and `PTB_RELEASE_FEED` read them. `claims`: the version the
+    /// answer gives.
+    static func feedFolder(in root: URL, _ version: String, claims: String? = nil, identifier: String? = nil,
+                           spoil: ((URL) throws -> Void)? = nil, digest: String? = nil) throws -> URL {
+        let folder = root.appendingPathComponent("feed-\(UUID().uuidString)"), made = folder.appendingPathComponent("made")
+        try FileManager.default.createDirectory(at: made, withIntermediateDirectories: true)
+        let app = try app(version, "new", identifier: identifier, in: made)
+        try spoil?(app)
+        let archive = folder.appendingPathComponent(Release.archive)
+        try Installer.run("/usr/bin/ditto", ["-c", "-k", "--keepParent", app.path, archive.path])
+        try answer("v" + (claims ?? version), digest: digest ?? Installer.digest(archive))
+            .write(to: folder.appendingPathComponent("release.json"))
+        return folder
+    }
+
+    /// Every way what comes can be wrong: another file than GitHub told of, another app, another version, an app
+    /// changed since it was signed.
+    static func badFeeds(in root: URL) throws -> [(String, URL)] {
+        [
+            ("another file", try feedFolder(in: root, "2.5.7", digest: String(repeating: "0", count: 64))),
+            ("another app", try feedFolder(in: root, "2.5.7", identifier: "somebody.else")),
+            ("another version", try feedFolder(in: root, "2.5.5", claims: "2.5.7")),
+            ("touched since it was signed", try feedFolder(in: root, "2.5.7", spoil: {
+                try Data("bad".utf8).write(to: $0.appendingPathComponent("Contents/Resources/word.txt"))
+            })),
+        ]
     }
 }
