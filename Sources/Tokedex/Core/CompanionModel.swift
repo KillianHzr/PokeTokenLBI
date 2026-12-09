@@ -1986,6 +1986,9 @@ struct CompanionState: Codable, Sendable, Equatable {
 
     /// 졸업 기록 또는 현재 개체가 실제로 도달한 단계에 이 종이 포함되는가.
     /// 도감 전체 표시 모델을 만들지 않고 대표 종 하나만 확인하는 경량 경로다.
+    /// The Pokémon raised, as the Pokédex counts it: a fusion's halves are no Pokémon caught (`fusionDex`).
+    var caughtActive: MonState? { active?.fusion == nil ? active : nil }
+
     func ownsSpecies(_ speciesID: Int, form: PokemonForm? = nil) -> Bool {
         let form = PokemonForm.resolved(speciesID: speciesID, form: form)
         // An Arceus in the Pokédex shows every form its Plates unlock.
@@ -1997,9 +2000,9 @@ struct CompanionState: Codable, Sendable, Equatable {
             $0.chainOrder.contains(speciesID)
                 && PokemonForm.resolved(speciesID: speciesID, form: $0.form) == form
         }) { return true }
-        guard let active else { return false }
-        return active.pathIDs.prefix(active.stageIndex + 1).contains(speciesID)
-            && PokemonForm.resolved(speciesID: speciesID, form: active.form) == form
+        guard let caughtActive else { return false }
+        return caughtActive.pathIDs.prefix(caughtActive.stageIndex + 1).contains(speciesID)
+            && PokemonForm.resolved(speciesID: speciesID, form: caughtActive.form) == form
     }
 
     /// Ledger key of one regional tier of an achievement ("volcanoBadge@3" for the Volcano Badge's Hoenn tier).
@@ -2028,7 +2031,7 @@ struct CompanionState: Codable, Sendable, Equatable {
     var registeredSpeciesIDs: Set<Int> {
         var ids = Set<Int>()
         for entry in dex { ids.formUnion(entry.chainOrder) }
-        if let active { ids.formUnion(active.pathIDs.prefix(active.stageIndex + 1)) }
+        if let caughtActive { ids.formUnion(caughtActive.pathIDs.prefix(caughtActive.stageIndex + 1)) }
         return ids
     }
 
@@ -2077,8 +2080,8 @@ struct CompanionState: Codable, Sendable, Equatable {
         guard PokemonForm.hasForms(speciesID: speciesID) else { return [] }
         var forms = Set(dex.lazy.filter { $0.chainOrder.contains(speciesID) }
             .compactMap { PokemonForm.resolved(speciesID: speciesID, form: $0.form) })
-        if let active, active.pathIDs.prefix(active.stageIndex + 1).contains(speciesID),
-           let form = PokemonForm.resolved(speciesID: speciesID, form: active.form) {
+        if let caughtActive, caughtActive.pathIDs.prefix(caughtActive.stageIndex + 1).contains(speciesID),
+           let form = PokemonForm.resolved(speciesID: speciesID, form: caughtActive.form) {
             forms.insert(form)
         }
         return withItemForms(forms, speciesID: speciesID, graduatedOnly: false)
@@ -2101,8 +2104,8 @@ struct CompanionState: Codable, Sendable, Equatable {
     /// Whether the Pokédex has this species, in any form.
     func ownsSpeciesInAnyForm(_ speciesID: Int) -> Bool {
         if dex.contains(where: { $0.chainOrder.contains(speciesID) }) { return true }
-        guard let active else { return false }
-        return active.pathIDs.prefix(active.stageIndex + 1).contains(speciesID)
+        guard let caughtActive else { return false }
+        return caughtActive.pathIDs.prefix(caughtActive.stageIndex + 1).contains(speciesID)
     }
 
     /// Types whose gym badge has at least one region claimed: one Plate each.
@@ -2126,8 +2129,8 @@ struct CompanionState: Codable, Sendable, Equatable {
         var individuals = entries.filter { $0.rarity == .legendary }.flatMap { entry in
             entry.chainOrder.map { (speciesID: $0, form: entry.form) }
         }
-        if !graduatedOnly, let active, active.rarity == .legendary {
-            individuals += active.pathIDs.prefix(active.stageIndex + 1).map { (speciesID: $0, form: active.form) }
+        if !graduatedOnly, let caughtActive, caughtActive.rarity == .legendary {
+            individuals += caughtActive.pathIDs.prefix(caughtActive.stageIndex + 1).map { (speciesID: $0, form: caughtActive.form) }
         }
         return Set(individuals.flatMap { individual in
             let form = PokemonForm.unlockSource(speciesID: individual.speciesID) == nil ? individual.form : nil
@@ -2224,17 +2227,17 @@ struct CompanionState: Codable, Sendable, Equatable {
         if PokemonForm.unlockSource(speciesID: speciesID) != nil {
             guard let form, collectedForms(speciesID: speciesID).contains(form) else { return false }
             if dex.contains(where: { $0.isShiny && $0.chainOrder.contains(speciesID) }) { return true }
-            guard let active, active.pathIDs.prefix(active.stageIndex + 1).contains(speciesID) else { return false }
-            return active.displaysShiny
+            guard let caughtActive, caughtActive.pathIDs.prefix(caughtActive.stageIndex + 1).contains(speciesID) else { return false }
+            return caughtActive.displaysShiny
         }
         if dex.contains(where: {
             $0.isShiny && $0.chainOrder.contains(speciesID)
                 && PokemonForm.resolved(speciesID: speciesID, form: $0.form) == form
         }) { return true }
-        guard let active,
-              active.pathIDs.prefix(active.stageIndex + 1).contains(speciesID),
-              PokemonForm.resolved(speciesID: speciesID, form: active.form) == form else { return false }
-        return active.displaysShiny
+        guard let caughtActive,
+              caughtActive.pathIDs.prefix(caughtActive.stageIndex + 1).contains(speciesID),
+              PokemonForm.resolved(speciesID: speciesID, form: caughtActive.form) == form else { return false }
+        return caughtActive.displaysShiny
     }
 
     /// 대표 포켓몬은 사용자가 현재 보유한 종만 가리킨다. Fresh Egg·메타몽 리빌·손편집 세이브가

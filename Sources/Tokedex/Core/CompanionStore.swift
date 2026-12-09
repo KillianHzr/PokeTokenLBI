@@ -1574,7 +1574,8 @@ final class CompanionStore {
                 acc[key] = a
             }
         }
-        if let active = state.active {
+        // A fusion's halves are not Pokémon caught (`fusionDex`).
+        if let active = state.active, active.fusion == nil {
             // 도달분만 — stageIndex 가 pathIDs 범위 안임은 두 입구가 보장한다:
             // MonState.init(from:) 의 clamp, 그리고 SaveTransfer 의 가져오기 정규화.
             for id in active.pathIDs.prefix(active.stageIndex + 1) {

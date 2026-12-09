@@ -85,6 +85,20 @@ final class FusionFlowTests: XCTestCase {
         XCTAssertTrue(s.state.eggIsFusion, "Home chose fusions: the next egg is one")
     }
 
+    /// The species a fusion raises is not in the Pokémon Pokédex while it grows: Charmander, never caught, stays missing.
+    func testARaisedFusionIsNotInThePokemonPokedex() async throws {
+        let s = try store(species: 514) { st in
+            self.charmanderEgg(&st)
+            st.dex.removeAll { $0.finalID == 4 }   // 513 species, Charmander not among them
+        }
+        s.setEggUsageForTesting(s.eggHatchThreshold)
+        await s.hatchIfNeeded()
+        XCTAssertTrue(s.isRaisingFusion)
+        XCTAssertFalse(s.dexSpecies.contains { $0.id == 4 }, "Charmander is caught only as half of a fusion")
+        XCTAssertTrue(s.activeGoals.isEmpty, "no Pokémon achievement counts a fusion's graduation")
+        XCTAssertNil(s.activeNews)
+    }
+
     func testAFusionSentOffForABagEggLeavesNoPokemonRecord() async throws {
         let s = try store { st in
             self.charmanderEgg(&st)
