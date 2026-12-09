@@ -25,7 +25,7 @@ import tempfile
 from PIL import Image, ImageDraw
 
 import banner
-from pixel import (FRAME, GREEN, GREEN_DIM, LIGHTS, MIST, NIGHT, ROOT, SCREEN, SKY, WHITE, big, device, face_for,
+from pixel import (FRAME, button, GREEN, GREEN_DIM, LIGHTS, MIST, NIGHT, ROOT, SCREEN, SKY, WHITE, big, device, face_for,
                    heading, letters)
 
 OUT = os.path.join(ROOT, "assets", "readme")
@@ -46,6 +46,7 @@ TITLES = {
     "thanks": ("heart", {"en": "Thanks", "ko": "감사의 말", "ja": "謝辞"}),
     "license": ("scroll", {"en": "License & disclaimer", "ko": "라이선스 & 면책", "ja": "ライセンス & 免責"}),
 }
+DOWNLOAD = {"en": "Download for macOS", "ko": "macOS용 다운로드", "ja": "macOS 版をダウンロード"}
 STEPS = {
     "en": ["You code", "Tokedex counts", "Your Pokémon grows"],
     "ko": ["평소처럼 코딩", "Tokedex가 세고", "포켓몬이 자랍니다"],
@@ -315,6 +316,8 @@ def main():
         if want("h-"):
             for key, (mark, words) in TITLES.items():
                 still(f"h-{key}{suffix}.png", heading(words[language], mark, language))
+        if want("download"):
+            still(f"download{suffix}.png", button(DOWNLOAD[language], language))
         if want("banner"):
             encode(f"banner{suffix}.webp", banner.frames(language), lossless=True, first=84)
         if want("how"):

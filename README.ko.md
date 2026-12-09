@@ -8,6 +8,11 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/KillianHzr/Tokedex/releases/latest/download/Tokedex.zip"><img src="assets/readme/download-ko.png" width="250" alt="macOS용 Tokedex 다운로드"></a><br>
+  <sub>macOS 14 이상, Apple Silicon 또는 Intel. <a href="#직접-내려받기">처음 열 때</a> · <a href="#homebrew">Homebrew</a></sub>
+</p>
+
+<p align="center">
   <a href="https://www.apple.com/macos/"><img src="https://img.shields.io/badge/macOS-14%2B-0969da" alt="macOS 14+"></a>
   <a href="https://swift.org"><img src="https://img.shields.io/badge/Swift-6-f05138" alt="Swift 6"></a>
   <a href="#homebrew"><img src="https://img.shields.io/badge/Homebrew-cask-8957e5" alt="Homebrew cask"></a>
