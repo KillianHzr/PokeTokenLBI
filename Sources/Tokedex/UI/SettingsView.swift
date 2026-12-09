@@ -105,6 +105,7 @@ struct SettingsView: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 18) {
                         generalGroup(store)
+                        DifficultySettingsSection(companion: companion)
                         menuBarGroup(store)
                         floatingPetGroup(store)
                         notificationsGroup(store)

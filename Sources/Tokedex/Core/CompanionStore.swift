@@ -123,9 +123,14 @@ final class CompanionStore {
     /// 성장 배율 — 알 부화 임계 + 진화/졸업 임계에 곱한다. 낮을수록 빨리 자란다.
     /// The candy's XP (`RareCandy.xp`) is a common line at the one difficulty, not at this one: scaled with it, a test
     /// store at 1.0 would see 750M candies.
-    let growthDifficulty: Double
+    private(set) var growthDifficulty: Double
     /// 상점 배율: 아이템·알 가격에 곱한다. 낮을수록 싸다.
-    let shopDifficulty: Double
+    private(set) var shopDifficulty: Double
+    /// The difficulty chosen in Settings (`PokemonBalance.difficultyRange`). A key of its own: the sliders' old keys are
+    /// read once by `migrateToOneDifficultyIfNeeded`, then removed.
+    static let difficultyKey = "playerDifficulty"
+    /// The dungeons' costs: the one difficulty, whatever the Settings slider (Killian, 2026-12-09: growth only).
+    let dungeonDifficulty: Double
 
     init(provider: any PokeProviding = PokeAPIClient.shared,
          detailProvider: (any PokemonDetailProviding)? = nil,
@@ -134,7 +139,7 @@ final class CompanionStore {
          rng: any RandomNumberGenerator = SystemRandomNumberGenerator(),
          dittoDisguiseRollingEnabled: Bool = AppEnv.isBundledApp,
          defaults: UserDefaults = .standard,
-         difficulty: Double = PokemonBalance.difficulty,
+         difficulty: Double? = nil,
          writer: SaveWriter? = SaveWriter.current) {
         self.writer = writer
         self.provider = provider
@@ -146,9 +151,13 @@ final class CompanionStore {
         self.defaults = defaults
         oakAdviceEnabled = defaults.object(forKey: "oakAdviceEnabled") as? Bool ?? true
         merchantSeenDay = defaults.string(forKey: "merchantSeenDay")
-        // The players' difficulty; tests of the mechanics pass 1, the tables as they are.
-        growthDifficulty = difficulty
-        shopDifficulty = difficulty
+        // The player's difficulty, chosen in Settings; tests of the mechanics pass 1, the tables as they are.
+        let chosen = difficulty ?? PokemonBalance.clampDifficulty(
+            defaults.object(forKey: Self.difficultyKey) as? Double ?? PokemonBalance.difficulty)
+        growthDifficulty = chosen
+        // The slider lowers the growth only (Killian, 2026-12-09): the Shop and the dungeons keep the one difficulty.
+        shopDifficulty = difficulty ?? PokemonBalance.difficulty
+        dungeonDifficulty = difficulty ?? PokemonBalance.difficulty
         load()
         migrateToOneDifficultyIfNeeded()
         migrateToAdditiveGrowthIfNeeded()
@@ -210,6 +219,17 @@ final class CompanionStore {
         let previous = min(20, max(0.0001, stored))
         guard previous != growthDifficulty else { return }
         rescaleBankedGrowth(from: previous, to: growthDifficulty)
+        save()
+    }
+
+    /// The Settings slider: the egg or stage keeps the fraction it had, at the new difficulty.
+    func setDifficulty(_ value: Double) {
+        let new = PokemonBalance.clampDifficulty(value)
+        guard new != growthDifficulty else { return }
+        rescaleBankedGrowth(from: growthDifficulty, to: new)
+        growthDifficulty = new
+        defaults.set(new, forKey: Self.difficultyKey)
+        AppLog.write("difficulty: \(Int((new * 100).rounded()))%")
         save()
     }
 

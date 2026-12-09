@@ -67,6 +67,15 @@ enum Changelog {
 
     static let days: [ChangelogDay] = [
         ChangelogDay(date: "2026-12-09", entries: [
+            .new("2026-12-09-difficulty-slider", { $0.t(
+                "설정에 난이도 슬라이더가 돌아왔어요. 5%에서 10%까지 고를 수 있어요. 10%가 지금까지의 난이도이자 가장 어려운 단계예요. 5%에서는 부화, 진화, 졸업에 필요한 토큰이 절반이에요. 상점과 던전은 그대로예요.",
+                "The difficulty slider is back in Settings, from 5% to 10%. 10% is the difficulty you had and the hardest; at 5%, hatching, evolving and graduating take half the tokens. The Shop and the dungeons stay the same.",
+                "設定に難易度スライダーが戻りました。5%から10%まで選べます。10%はこれまでの難易度で、いちばん難しい設定です。5%では、ふか、進化、卒業に必要なトークンが半分になります。ショップとダンジョンは変わりません。",
+                "Vuelve el control de dificultad en Ajustes, del 5% al 10%. El 10% es la dificultad que tenías y la más difícil; al 5%, nacer, evolucionar y graduarse piden la mitad de tokens. La tienda y las mazmorras no cambian.",
+                "Le curseur de difficulté revient dans les Réglages, de 5 % à 10 %. 10 % est la difficulté que tu avais, et la plus dure ; à 5 %, éclore, évoluer et se diplômer demandent deux fois moins de jetons. La Boutique et les donjons ne changent pas.",
+                "O controle de dificuldade voltou aos Ajustes, de 5% a 10%. 10% é a dificuldade que você tinha e a mais difícil; em 5%, chocar, evoluir e se formar pedem metade dos tokens. A loja e as masmorras não mudam.",
+                "Der Schwierigkeitsregler ist zurück in den Einstellungen, von 5 % bis 10 %. 10 % ist die bisherige und schwerste Stufe; bei 5 % brauchen Schlüpfen, Entwickeln und Abschließen nur halb so viele Tokens. Shop und Dungeons bleiben gleich.",
+                "Ползунок сложности вернулся в настройки: от 5% до 10%. 10% это прежняя и самая высокая сложность; при 5% вылупление, эволюция и выпуск требуют вдвое меньше токенов. Магазин и подземелья не меняются.") }),
             .improved("2026-12-09-shiny-charm-artifacts") { l in
                 let charm = l.itemName(.shinyCharm), tab = l.collectorGroupTitle(.legendaryArtifacts)
                 return l.t("가방의 \(KoreanParticle.subject.attach(to: charm)) 이제 다른 부적들과 함께 \(tab) 탭에 있어요.",
