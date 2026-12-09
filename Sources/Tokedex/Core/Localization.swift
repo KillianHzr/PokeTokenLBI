@@ -3954,6 +3954,21 @@ struct L {
           "Du hast den halben Pokédex gefüllt. Wähle Fusionen auf der Startseite, dann schlüpfen aus deinen Eiern Fusionen aus zwei Pokémon.",
           "Ты заполнил половину покедекса. Выбери \"Слияния\" на главной, и из яиц будут вылупляться слияния двух покемонов.")
     }
+    var fusionsNotOpenYet: String {
+        t("퓨전은 도감의 절반(513종)을 졸업하면 열려요.", "Fusions open once half the Pokédex (513 species) is graduated.",
+          "フュージョンは図鑑の半分（513種）を卒業すると解放されます。",
+          "Las fusiones se abren al graduar la mitad de la Pokédex (513 especies).",
+          "Les fusions s'ouvrent quand la moitié du Pokédex (513 espèces) est diplômée.",
+          "As fusões abrem quando metade da Pokédex (513 espécies) estiver formada.",
+          "Fusionen öffnen sich, sobald der halbe Pokédex (513 Arten) abgeschlossen ist.",
+          "Слияния открываются, когда выпущена половина покедекса (513 видов).")
+    }
+    var superSplicersHead: String { t("머리", "Head", "あたま", "Cabeza", "Tête", "Cabeça", "Kopf", "Голова") }
+    var superSplicersBody: String { t("몸", "Body", "からだ", "Cuerpo", "Corps", "Corpo", "Körper", "Тело") }
+    var superSplicersPick: String {
+        t("머리와 몸을 골라요", "Pick a head and a body", "頭と体を選んでください", "Elige una cabeza y un cuerpo",
+          "Choisis une tête et un corps", "Escolha uma cabeça e um corpo", "Wähle Kopf und Körper", "Выбери голову и тело")
+    }
     var fusionEggName: String {
         t("퓨전 알", "Fusion Egg", "フュージョンのタマゴ", "Huevo de fusión", "Œuf de fusion", "Ovo de fusão", "Fusions-Ei", "Яйцо слияния")
     }

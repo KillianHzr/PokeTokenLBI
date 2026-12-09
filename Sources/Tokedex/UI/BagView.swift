@@ -275,6 +275,7 @@ private struct ItemCard: View {
     private var canUse: Bool {
         switch kind {
         case .rareCandy: return store.canUseRareCandy
+        case .dnaReverser: return store.isRaisingFusion
         // 보유형: 사용 개념 없음(상시 효과). Stones have their own controls (`useControls`).
         default:         return false
         }
@@ -287,6 +288,7 @@ private struct ItemCard: View {
     private func performUse() {
         switch kind {
         case .rareCandy: _ = store.useRareCandy(count: selectedCandyCount)
+        case .dnaReverser: _ = store.useDnaReverser()
         default:         break   // 보유형: 사용 동작 없음
         }
     }
@@ -331,6 +333,15 @@ private struct ItemCard: View {
                                   confirmText: l.stoneConfirm(store.displayName, l.itemName(kind))) {
                 store.useEventEgg(event)
             }
+        } else if kind.isFusionEgg {
+            ReleaseForEggControls(store: store, nav: nav, detail: effectHint(l), actionTitle: l.useItem,
+                                  isAvailable: store.canUseFusionEgg(kind),
+                                  unavailableText: store.fusionsOpen ? l.useNeedsPokemon : l.fusionsNotOpenYet,
+                                  confirmText: l.stoneConfirm(store.displayName, l.itemName(kind))) {
+                store.useFusionEgg(kind)
+            }
+        } else if kind == .superSplicers {
+            SuperSplicersControls(store: store, nav: nav)
         } else if kind.isShopEgg {
             ReleaseForEggControls(store: store, nav: nav, detail: effectHint(l), actionTitle: l.useItem,
                                   isAvailable: store.canUseBagEgg(kind), unavailableText: l.useNeedsPokemon,
