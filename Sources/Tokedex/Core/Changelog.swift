@@ -67,6 +67,17 @@ enum Changelog {
 
     static let days: [ChangelogDay] = [
         ChangelogDay(date: "2026-12-09", entries: [
+            .improved("2026-12-09-shiny-charm-artifacts") { l in
+                let charm = l.itemName(.shinyCharm), tab = l.collectorGroupTitle(.legendaryArtifacts)
+                return l.t("가방의 \(KoreanParticle.subject.attach(to: charm)) 이제 다른 부적들과 함께 \(tab) 탭에 있어요.",
+                           "In the Bag, the \(charm) now sits in the \(tab) tab, with the other charms.",
+                           "バッグの\(charm)は、ほかのおまもりと一緒に\(tab)タブに移りました。",
+                           "En la bolsa, el \(charm) ahora está en la pestaña \(tab), con los demás amuletos.",
+                           "Dans le Sac, le \(charm) rejoint l'onglet \(tab), avec les autres charmes.",
+                           "Na bolsa, o \(charm) agora fica na aba \(tab), com os outros amuletos.",
+                           "Im Beutel liegt der \(charm) jetzt im Reiter \(tab), bei den anderen Pins.",
+                           "\"\(charm)\" теперь в сумке во вкладке \"\(tab)\", вместе с другими талисманами.")
+            },
             .fixed("2026-12-09-popover-full-screen", { $0.t(
                 "전체 화면 앱 위에서 창을 연 뒤 메뉴 막대가 사라지거나 버튼을 누르면 창이 화면 왼쪽으로 밀려나던 문제를 고쳤어요. 이제 창은 연 자리에 그대로 있어요.",
                 "Fixed the window sliding to the left of the screen over a full-screen app, once the menu bar hid or a button was pressed. It now stays where it opened.",
