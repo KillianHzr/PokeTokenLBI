@@ -583,7 +583,9 @@ enum ItemKind: String, Codable, Sendable, CaseIterable {
              .greatBall, .ultraBall, .masterBall, .oranBerry, .sitrusBerry, .revive, .maxRevive,
              .silverCapsule, .goldCapsule, .treasureMap, .explorerChest, .legendaryKey, .wishingPiece,
              .discoveryMedal, .adventureMedal, .expertMedal, .legendsMedal, .originMedal, .battleFormsMedal,
-             .costumeMedal, .costumeLotsMedal:
+             .costumeMedal, .costumeLotsMedal,
+             // Used up, as the eggs and the candies are: their Bag rows have a Use button, the Shop sells them again.
+             .fusionEgg, .uncommonFusionEgg, .rareFusionEgg, .legendaryFusionEgg, .superSplicers, .dnaReverser, .fusionCandy:
             return false
         default:
             return true

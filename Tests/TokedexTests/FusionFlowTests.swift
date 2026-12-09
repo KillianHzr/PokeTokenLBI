@@ -183,6 +183,13 @@ final class FusionFlowTests: XCTestCase {
         XCTAssertEqual(s.price(of: .superSplicers), 250_000_000)
         XCTAssertEqual(s.price(of: .dnaReverser), 100_000_000)
         XCTAssertNil(ItemKind.legendaryFusionEgg.shopPrice, "found in the fusion dungeon only")
+        // Used up, not kept for good: a Use button in the Bag, sold again while one is held.
+        for kind in [ItemKind.fusionEgg, .uncommonFusionEgg, .rareFusionEgg, .legendaryFusionEgg, .superSplicers,
+                     .dnaReverser, .fusionCandy] {
+            XCTAssertFalse(kind.isPassive, "\(kind)")
+        }
+        let holding = try store { st in st.inventory[ItemKind.superSplicers.rawValue] = 1 }
+        XCTAssertTrue(holding.purchasableItems.contains(.superSplicers))
     }
 
     /// Rare Candies do nothing for a fusion; Fusion Candies do (Killian, 2026-12-09).
