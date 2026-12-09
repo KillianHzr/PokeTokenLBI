@@ -1,0 +1,68 @@
+name: Release
+
+# Every push to main (each merge of the release -> main pull request) is an update for every player: it is published as
+# the next version (the latest v* tag plus one in the last place, scripts/next-version.sh), signed, for the in-app
+# update to download. Nobody bumps a number by hand. A run on a commit that already has its release does nothing.
+# This job's check run is also what the updaters of the builds before releases wait for: they offer a commit of main
+# only once its checks passed, so they see this one once its release is out (scripts/build-app.sh then installs it).
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+# One at a time, none cancelled: each version follows the one before.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.repository == 'KillianHzr/Tokedex'
+    # macos-15 ships Xcode 16 / Swift 6, which Package.swift requires, as in ci.yml.
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          # The tags, for the next version and the previous release's What's New entries.
+          fetch-depth: 0
+
+      - name: Show Swift version
+        run: swift --version
+
+      - name: Build
+        run: swift build -v
+
+      # The same tests and coverage gate as ci.yml.
+      - name: Test + coverage gate
+        env:
+          PTB_SNAPSHOT_SCREENSHOT_DIR: ${{ runner.temp }}/snapshot-history-renders
+          PTB_ZERO_USAGE_SCREENSHOT_DIR: ${{ runner.temp }}/snapshot-history-renders/zero-usage
+        run: ./scripts/test-gate.sh
+
+      # The same certificate for every version, in a keychain that goes away with the machine. Without it every player
+      # would have to allow the app again after each update.
+      - name: Certificate
+        env:
+          CERTIFICATE: ${{ secrets.SIGNING_CERTIFICATE }}
+          PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
+        run: |
+          keychain="$RUNNER_TEMP/signing.keychain-db"
+          echo "$CERTIFICATE" | base64 -d > "$RUNNER_TEMP/both.p12"
+          security create-keychain -p "$PASSWORD" "$keychain"
+          security set-keychain-settings -lut 3600 "$keychain"
+          security unlock-keychain -p "$PASSWORD" "$keychain"
+          security import "$RUNNER_TEMP/both.p12" -k "$keychain" -P "$PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$PASSWORD" "$keychain" >/dev/null
+          security list-keychains -d user -s "$keychain" login.keychain-db
+          rm "$RUNNER_TEMP/both.p12"
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CODESIGN_IDENTITY: Tokedex Releases
+          # Where main was before this push: the first release's notes are the What's New entries added since.
+          PTB_PREVIOUS_COMMIT: ${{ github.event.before }}
+        run: ./scripts/publish-release.sh

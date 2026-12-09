@@ -12,11 +12,11 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-# Tokedex ships through its in-app update (a merge into the fork's main), not through releases, Homebrew or
-# Pages, and this script releases the upstream project (its repository, cask and `git push origin`). It only checks the
-# docs here, unless PTB_UPSTREAM_RELEASE=1 says the release is upstream's.
+# Tokedex publishes a version on every push to main (.github/workflows/release.yml, scripts/publish-release.sh), and
+# this script is the manual release of the project it came from (a version bump, `git push origin`, a cask, Pages). It
+# only checks the docs here, unless PTB_UPSTREAM_RELEASE=1 says the release is upstream's.
 if [[ "${1:-}" != "--check-only" && "${PTB_UPSTREAM_RELEASE:-0}" != "1" ]]; then
-  echo "release.sh releases upstream Tokedex; Tokedex updates through the app (merge release into main)." >&2
+  echo "release.sh is upstream's manual release; Tokedex publishes on every push to main (release.yml)." >&2
   echo "Run with --check-only, or PTB_UPSTREAM_RELEASE=1 for an upstream release." >&2
   exit 1
 fi
