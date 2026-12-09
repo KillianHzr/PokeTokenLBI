@@ -28,17 +28,16 @@ final class BagSectionsTests: XCTestCase {
     }
 
     /// The raising tab: the Rare Candies first (the owner, 2026-11-09 evening), then the eggs, the Mint for the graduated
-    /// Pokémon, what is kept for good; among the eggs the Shop's three by rarity, the Legendary Egg under the Rare one,
-    /// the other eggs, the stones last.
+    /// Pokémon; among the eggs the Shop's three by rarity, the Legendary Egg under the Rare one, the other eggs, the
+    /// stones last.
     func testTheRaisingTabFollowsTheShop() {
-        let held: [(kind: ItemKind, count: Int)] = [(.fireStone, 1), (.shinyCharm, 1), (.legendaryEgg, 1), (.rareCandy, 3),
+        let held: [(kind: ItemKind, count: Int)] = [(.fireStone, 1), (.legendaryEgg, 1), (.rareCandy, 3),
                                                      (.fossilEgg, 1), (.rareEgg, 2), (.mint, 2), (.pokemonEgg, 1)]
         let sections = BagView.itemSections(held, dungeonEggs: false)
-        XCTAssertEqual(sections.map(\.section), [.raising, .eggs, .graduated, .keptForGood])
+        XCTAssertEqual(sections.map(\.section), [.raising, .eggs, .graduated])
         XCTAssertEqual(sections[0].items.map(\.kind), [.rareCandy])
         XCTAssertEqual(sections[1].items.map(\.kind), [.pokemonEgg, .rareEgg, .legendaryEgg, .fossilEgg, .fireStone])
         XCTAssertEqual(sections[2].items.map(\.kind), [.mint])
-        XCTAssertEqual(sections[3].items.map(\.kind), [.shinyCharm])
         XCTAssertEqual(BagView.itemSections([(.rareCandy, 1)], dungeonEggs: true).map(\.section), [.raising, .eggs],
                        "the eggs' section for the dungeon eggs alone")
     }
