@@ -157,8 +157,14 @@ struct ExpeditionFloorCards: View {
         let tip = ExpeditionLogText.floor(n, of: e, store: store)
         return card(l.dungeonFloor(n), here: true) {
             if let lead {
-                SpriteView(speciesID: lead.spec.speciesID, size: 44, animated: true, shiny: lead.spec.isShiny,
-                           form: lead.spec.form)
+                Group {
+                    if let fusion = lead.spec.fusion {
+                        FusionSpriteView(key: fusion, size: 44, shiny: lead.spec.isShiny, bob: true)
+                    } else {
+                        SpriteView(speciesID: lead.spec.speciesID, size: 44, animated: true, shiny: lead.spec.isShiny,
+                                   form: lead.spec.form)
+                    }
+                }
                     .frame(width: 44, height: 44)
             }
         }
@@ -203,9 +209,15 @@ struct ExpeditionFloorCards: View {
             Image(systemName: "crown.fill").font(.system(size: 24, weight: .bold)).foregroundStyle(Color.yellow.opacity(0.85))
                 .frame(width: 44, height: 44)
         case .whole:
-            SpriteView(speciesID: boss.speciesID, size: 40, shiny: !silhouette && boss.isShiny, form: boss.form,
-                       isSilhouette: silhouette)
-                .frame(width: 44, height: 44)
+            if let fusion = boss.fusion {
+                FusionSpriteView(key: fusion, size: 40, shiny: !silhouette && boss.isShiny)
+                    .opacity(silhouette ? 0.3 : 1)
+                    .frame(width: 44, height: 44)
+            } else {
+                SpriteView(speciesID: boss.speciesID, size: 40, shiny: !silhouette && boss.isShiny, form: boss.form,
+                           isSilhouette: silhouette)
+                    .frame(width: 44, height: 44)
+            }
         }
     }
 }
@@ -225,11 +237,11 @@ struct ExpeditionTeamHUD: View {
     /// The name its Pokédex record keeps, there at once (a card's image draws it too); PokéAPI's otherwise.
     @ViewBuilder
     private func name(_ member: ExpeditionMember) -> some View {
-        if let record = store.state.dex.first(where: { $0.id == member.entryID }),
+        if member.spec.fusion == nil, let record = store.state.dex.first(where: { $0.id == member.entryID }),
            let stored = store.dexStoredChainNames(record)?[member.spec.speciesID] {
             Text(stored)
         } else {
-            PokemonNameLabel(.pokemonSpecies, String(member.spec.speciesID), language: store.language)
+            BattlerName(store: store, speciesID: member.spec.speciesID, fusion: member.spec.fusion)
         }
     }
 
@@ -237,7 +249,8 @@ struct ExpeditionTeamHUD: View {
         let share = Double(max(0, member.spec.hp)) / Double(max(1, member.spec.stats.hp))
         let color: Color = share < 0.25 ? .readableOrange : Design.actionColor
         return HStack(spacing: 6) {
-            SpriteView(speciesID: member.spec.speciesID, size: 34, shiny: member.spec.isShiny, form: member.spec.form)
+            BattlerSprite(speciesID: member.spec.speciesID, form: member.spec.form, fusion: member.spec.fusion, size: 34,
+                          shiny: member.spec.isShiny, sameScale: false)
                 .frame(width: 34, height: 34)
                 .grayscale(member.isFainted ? 1 : 0).opacity(member.isFainted ? 0.45 : 1)
             VStack(alignment: .leading, spacing: 3) {

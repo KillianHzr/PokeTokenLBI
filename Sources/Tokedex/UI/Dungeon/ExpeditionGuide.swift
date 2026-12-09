@@ -55,6 +55,7 @@ struct ExpeditionGuideHeader: View {
     static func words(_ store: CompanionStore, _ e: Expedition) -> String {
         let l = store.l
         func name(_ m: ExpeditionMember) -> String {
+            if let fusion = m.spec.fusion { return store.fusionName(fusion, language: store.language) ?? "…" }
             if let entry = store.state.dex.first(where: { $0.id == m.entryID }) { return store.dexEntryName(entry) }
             let item = PokemonNameItem(resource: PokemonNameResource(kind: .pokemonSpecies, name: String(m.spec.speciesID)))
             return PokemonNameText(items: [item], language: store.language, names: PokemonNameDisplayStore.shared.names).text
@@ -195,6 +196,9 @@ struct ExpeditionResultGuide: View {
             Group {
                 if let egg = Self.egg(r) {
                     SpriteView(speciesID: nil, size: 120, animated: true, egg: egg.kind)
+                } else if let fusion = r.boss.fusion {
+                    FusionSpriteView(key: fusion, size: 120, shiny: r.boss.isShiny, bob: !missed)
+                        .opacity(missed ? 0.35 : 1)
                 } else {
                     // Got away: a silhouette, as its place in the dungeon shows it until it is caught there.
                     SpriteView(speciesID: form?.speciesID ?? r.boss.speciesID, size: 120, animated: !missed, shiny: r.boss.isShiny,
@@ -223,7 +227,7 @@ struct ExpeditionResultGuide: View {
                 } else if let form {
                     BattleFormTitle(form: form, language: store.language, wrap: l.challengeFormWon)
                 } else {
-                    PokemonNameLabel(.pokemonSpecies, String(r.boss.speciesID), language: store.language)
+                    BattlerName(store: store, speciesID: r.boss.speciesID, fusion: r.boss.fusion)
                 }
             }
             .font(.system(size: 17, weight: .bold, design: .rounded)).multilineTextAlignment(.center)

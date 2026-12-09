@@ -2691,3 +2691,10 @@ running app is never quit nor deleted before the new one is in place, a wait for
   window of its own, put over the status item's spot when it opens (`AppDelegate.anchorRect`, `PopoverAnchorTests`).
   Anything shown relative to the status item lives as long as the menu bar does: anchor it to something that does not
   move.
+- **A test ran a battle on an async task's 512 KB stack.** `BattleThreadTests` compared a battle run off the main thread
+  with one run inside its own `XCTAssertEqual`, on the async test's cooperative thread; the battle's deepest call was
+  just under 512 KB, and a field added to `BattlerSpec` overflowed it. The crash (SIGBUS in `___chkstk_darwin`) was
+  reported against the next test, `BattleMovesTests`, which passed alone. **Why missed:** the guard against the engine
+  on a small stack (`testNoEngineRunInADetachedTask`) scanned `Sources` only, not the tests. A synchronous caller now
+  uses `BattleEngine.runOnOwnStack`, and the tests call it; read the `.ips` report's faulting thread before trusting
+  the test XCTest names.

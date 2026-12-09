@@ -398,7 +398,9 @@ extension CompanionStore {
     }
 
     /// Whether graduating the Pokémon being raised adds a Rare Candy: the Reins of Unity's, but not for a Common.
-    var reinsCandyOnGraduation: Bool { ownsReinsOfUnity && state.active.map { $0.rarity != .common } == true }
+    var reinsCandyOnGraduation: Bool {
+        ownsReinsOfUnity && state.active.map { $0.rarity != .common && $0.fusion == nil } == true
+    }
 
     /// Whether this item of the Bag sends the Pokémon raised off for an egg, now or once the team exploring is back.
     private func canSendOff(for kind: ItemKind) -> Bool {
@@ -460,7 +462,7 @@ extension CompanionStore {
             next = hatches(egg, index: index)
         } else if let egg = release?.hatchEgg {
             next = hatches(egg, index: index)
-        } else if let raised = state.active {
+        } else if let raised = state.active, raised.fusion == nil {
             fresh.remove(DexSpeciesKey(speciesID: raised.baseID, form: raised.form))
         } else if state.eggFromTypeNullEgg {
             next = hatches(.typeNullEgg, index: index) ?? []
@@ -598,7 +600,7 @@ extension CompanionStore {
     /// The one achievement that counts copies: a legendary graduated a second time unlocks the Azure Flute. A Spare
     /// already has a graduated copy of each final it can reach. Every other achievement counts species or forms.
     private var copyAchievement: ItemKind? {
-        guard state.active?.rarity == .legendary, !isUnlocked(.legendCharm) else { return nil }
+        guard state.active?.rarity == .legendary, state.active?.fusion == nil, !isUnlocked(.legendCharm) else { return nil }
         return .legendCharm
     }
 }

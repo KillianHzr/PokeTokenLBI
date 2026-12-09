@@ -321,6 +321,43 @@ enum DungeonSprites {
         canvas.ball(cx + 1, cy - 2 - t * 6, 2 + t * 2, rgb(0xC9CDD3).mixed(with: rgb(0x9DA4AC), t), gloss: 0)
     }
 
+    /// The Cinnabar Lab (the fusion dungeon, Killian 2026-12-09): a white lab with a red roof on the island's volcanic
+    /// ground, and beside it two fusion tanks of green liquid, bubbling, a DNA glow running between them.
+    static func cinnabarLab(_ t: Double, _ canvas: inout EggCanvas) {
+        let phase = 2 * Double.pi * t
+        var s = Scene()
+        s.base = 38
+        s.ground({ _, _ in 1 }, top: { x, z, _ in rgb(0x6B4A44).mixed(with: rgb(0x52403D), h(x, z, 61)) }, side: rgb(0x3E302D))
+        let wall = rgb(0xE8ECEF), roof = rgb(0xD0473A), pane = rgb(0x7FB8E6)
+        for x in 1...4 { for z in 1...4 { for y in 1...3 {
+            let window = y == 2 && (x == 2 || x == 3 || z == 2 || z == 3)
+            s.add(x, y, z, wall, left: window && z == 4 ? pane : nil, right: window && x == 4 ? pane : nil)
+        } } }
+        for x in 1...4 { for z in 1...4 { s.add(x, 4, z, roof) } }
+        let glass = rgb(0x9FE8C8), liquid = rgb(0x46C98A)
+        for (tx, tz) in [(6, 2), (6, 5)] {
+            s.add(tx, 1, tz, rgb(0x7A818A))
+            let level = 2 + Int((sin(phase + Double(tz)) + 1) * 1.2)
+            for y in 2...5 { s.add(tx, y, tz, y <= level ? liquid : glass, glow: y <= level) }
+            s.add(tx, 6, tz, rgb(0x7A818A))
+        }
+        s.draw(&canvas)
+        canvas.outline(rgb(0x20252C))
+        // The DNA glow between the tanks: two strands winding, their colors the fusion egg's.
+        let a = s.point(6.5, 4, 2.5), b = s.point(6.5, 4, 5.5)
+        for strand in 0..<2 {
+            var points: [(Double, Double)] = []
+            for k in 0...8 {
+                let u = Double(k) / 8
+                let wave = sin(u * .pi * 2 + phase + Double(strand) * .pi) * 2.2
+                points.append((a.0 + (b.0 - a.0) * u, a.1 + (b.1 - a.1) * u + wave))
+            }
+            canvas.path(points, width: 1.2, strand == 0 ? FusionEggArt.strandA : FusionEggArt.strandB)
+        }
+        let bubble = s.point(6.5, 3 + t * 3, 2.5)
+        canvas.ball(bubble.0, bubble.1, 0.9, rgb(0xE6FFF3), gloss: 0)
+    }
+
     // MARK: The villains' hideouts (issue #180, the owner, 2026-11-10: "design l'icône de donjon de chaque team")
 
     static func hideout(_ team: VillainTeam) -> (Double, inout EggCanvas) -> Void {
@@ -632,6 +669,7 @@ enum DungeonSprites {
         case .powerPlant: powerPlant
         case .seafoamIslands: seafoamIslands
         case .ceruleanCave: ceruleanCave
+        case .cinnabarLab: cinnabarLab
         case .mtCoronet: mtCoronet
         case .ruinsOfAlph: ruinsOfAlph
         case .hallOfOrigin: hallOfOrigin

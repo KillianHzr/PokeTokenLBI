@@ -599,7 +599,7 @@ final class SaveTransferTests: XCTestCase {
         XCTAssertEqual(kept.battlers[0].level, 100)
         XCTAssertEqual(kept.battlers[0].stats.hp, 1)
         XCTAssertEqual(kept.battlers[0].stats.attack, 20_000)
-        _ = BattleEngine.run(try XCTUnwrap(battles.first?.setup))   // it replays
+        _ = BattleEngine.runOnOwnStack(try XCTUnwrap(battles.first?.setup))   // it replays
     }
 
     func testTheDungeonsTravelAndAreClamped() throws {
@@ -718,7 +718,11 @@ final class SaveTransferTests: XCTestCase {
                                      // belong to follow the save.
                                      "wearerEggs", "eggFromWearer",
                                      // The Pokémon liked: the Pokédex records they point at follow the save.
-                                     "favoriteSpecies"]
+                                     "favoriteSpecies",
+                                     // Fusions: the egg incubating and its drawn partner, Home's choice, the fusion
+                                     // Pokédex, the graduated fusions and the opening told: progress, as the Pokédex is.
+                                     "eggIsFusion", "pendingFusionPartner", "hatchMode", "fusionDex", "graduatedFusions",
+                                     "fusionsAnnounced", "fusionBossesCaught"]
         let deviceLedger: Set<String> = ["installBaselineSet", "claimedTodayTokensByProvider", "lastDate"]
         let accountLedger: Set<String> = ["candyGrantTier", "candyWindowEpoch", "candyWindowPlan", "candyFeatureSeeded",
                                           "candyGrantsAsYouGo", "wishingPiecesGiven", "wearerEggsGiven"]

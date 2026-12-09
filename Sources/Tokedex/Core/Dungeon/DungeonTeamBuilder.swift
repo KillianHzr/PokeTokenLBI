@@ -7,6 +7,9 @@ enum DungeonTeamBuilder {
     /// one the app suggests against `theme` with the moves `unlocked` (R4).
     static func spec(for entry: DexEntry, loop: [String]? = nil, unlocked: Set<String> = [],
                      theme: [PokemonType] = [], bosses: [[PokemonType]] = []) -> BattlerSpec? {
+        if let fusion = entry.fusion {
+            return fusionSpec(entry, fusion, loop: loop, unlocked: unlocked, theme: theme, bosses: bosses)
+        }
         // A battle form has its own ability (a Mega Charizard X's Tough Claws), not the Pokémon's usual one.
         let battleForm = BattleForms.form(speciesID: entry.finalID, form: entry.form)
         // Giovanni's armor: perfect IVs and EVs, whatever the Mewtwo wearing it (the owner, 2026-11-17).
@@ -27,6 +30,29 @@ enum DungeonTeamBuilder {
         // Its profile's gender, or the one its profile will draw once enriched.
         spec.gender = entry.profile.flatMap { profile in
             profile.gender ?? SpeciesInfo.all[entry.finalID]?.genderRate.map(profile.drawnGender)
+        }
+        let chosen = (loop ?? []).filter { MoveTable.move($0) != nil }
+        spec.moves = chosen.isEmpty
+            ? MoveSuggester.suggest(data, stats: spec.stats, types: spec.types,
+                                    learnable: entry.profile?.moves.map(\.name) ?? [], unlocked: unlocked, theme: theme,
+                                    bosses: bosses)
+            : Array(chosen.prefix(4))
+        if spec.moves.isEmpty { spec.moves = ["struggle"] }
+        return spec
+    }
+
+    /// A graduated fusion at level 100 with its IVs, nature and ability; its loop the one chosen for it, else the one the
+    /// app suggests from both halves' moves.
+    private static func fusionSpec(_ entry: DexEntry, _ fusion: FusionKey, loop: [String]?, unlocked: Set<String>,
+                                   theme: [PokemonType], bosses: [[PokemonType]]) -> BattlerSpec? {
+        let ivs = entry.profile.map { p in
+            [p.ivs.hp, p.ivs.attack, p.ivs.defense, p.ivs.specialAttack, p.ivs.specialDefense, p.ivs.speed]
+        } ?? Array(repeating: 15, count: 6)
+        guard var spec = BattlerSpec.make(id: entry.id, fusion: fusion, level: 100, ivs: ivs, nature: entry.nature,
+                                          ability: entry.profile?.abilityName, isShiny: entry.isShiny),
+              let data = FusionMoves.battleData(fusion) else { return nil }
+        spec.gender = entry.profile.flatMap { profile in
+            profile.gender ?? SpeciesInfo.all[fusion.body]?.genderRate.map(profile.drawnGender)
         }
         let chosen = (loop ?? []).filter { MoveTable.move($0) != nil }
         spec.moves = chosen.isEmpty

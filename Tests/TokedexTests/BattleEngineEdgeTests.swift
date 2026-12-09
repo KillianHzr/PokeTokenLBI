@@ -10,7 +10,7 @@ final class BattleEngineEdgeTests: XCTestCase {
 
     private func battle(_ mine: [BattlerSpec], _ theirs: [BattlerSpec], active: Int = 1, theirActive: Int = 1,
                         seed: UInt64 = 1, rules: Int = BattleRules.version) -> BattleOutcome {
-        BattleEngine.run(BattleSetup(sides: [BattleSideSpec(battlers: mine, active: active),
+        BattleEngine.runOnOwnStack(BattleSetup(sides: [BattleSideSpec(battlers: mine, active: active),
                                              BattleSideSpec(battlers: theirs, active: theirActive)], seed: seed, rules: rules))
     }
 

@@ -26,6 +26,23 @@ enum BattleEngine {
         }
     }
 
+    /// A battle on a thread of its own with `stackSize`, the calling thread waiting: what a synchronous caller (the
+    /// tests) must use instead of `run` on its own thread. The main thread's 8 MB was at its limit for the longest
+    /// battles, and a field added to `BattlerSpec` overflowed it (2026-12-09).
+    static func runOnOwnStack(_ setup: BattleSetup) -> BattleOutcome {
+        let result = ParallelResults<BattleOutcome>(count: 1)
+        let done = DispatchSemaphore(value: 0)
+        let thread = Thread {
+            result.store(run(setup), at: 0)
+            done.signal()
+        }
+        thread.stackSize = stackSize
+        thread.qualityOfService = .userInitiated
+        thread.start()
+        done.wait()
+        return result.values()[0]
+    }
+
     /// `work` on every item, on as many threads as the Mac has cores, each with `stackSize`, the calling thread
     /// waiting: "Compose for me" plays its thousands of expeditions in seconds (the owner, 2026-11-13: "il faut la
     /// meilleure équipe possible", a few seconds of loading allowed). The results come in the items' order, whichever

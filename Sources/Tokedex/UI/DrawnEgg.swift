@@ -62,6 +62,8 @@ enum EggKind: Hashable, Sendable {
     case dungeon(Int)
     /// The Secret Egg, every secret boss's (`SecretBosses`): one look for all, whatever it holds.
     case secret
+    /// A fusion egg (`FusionEggArt`).
+    case fusion
     /// A Costume Egg (`CostumeEgg`), by its month: drawn as its season's event egg (`costumeLook`).
     case costume(Int)
 
@@ -103,6 +105,7 @@ enum EggKind: Hashable, Sendable {
         case .fossil: return EggColor(0.9, 0.6, 0.2)
         case .dungeon(let species): return EggKind.dungeonLook(species).shell
         case .secret: return EggColor(0.06, 0.05, 0.09)
+        case .fusion: return FusionEggArt.violet
         case .costume(let month): return EggKind.event(EggKind.costumeLook(month)).shell
         }
     }
@@ -118,6 +121,7 @@ enum EggKind: Hashable, Sendable {
         case .fossil: return EggColor(0.45, 0.25, 0.08)
         case .dungeon(let species): return EggKind.dungeonLook(species).marks
         case .secret: return EggColor(1, 0.86, 0.5)
+        case .fusion: return FusionEggArt.rung
         case .costume(let month): return EggKind.event(EggKind.costumeLook(month)).marks
         }
     }
@@ -304,6 +308,7 @@ enum EggRenderer {
 extension CompanionStore {
     /// The egg being incubated: the Type: Null Egg's, or what it guarantees.
     var eggKind: EggKind {
+        if state.active == nil, state.eggIsFusion { return .fusion }
         if state.active == nil, state.eggFromTypeNullEgg { return .typeNull }
         if state.active == nil, state.eggFromBirthdayEgg { return .birthday }
         if state.active == nil, let event = state.eggEvent { return .event(event) }
@@ -329,6 +334,7 @@ extension CompanionStore {
                 : state.eggFromDungeon.map { DungeonEggTitle.text($0.baseID, l: l, language: language, secret: $0.isSecret == true) }
                 ?? l.eggName(nil)
         case .costume(let month): l.costumeEggName(month)
+        case .fusion: l.fusionEggName
         }
     }
 }

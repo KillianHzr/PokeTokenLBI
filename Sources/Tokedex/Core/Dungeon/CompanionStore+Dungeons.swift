@@ -43,13 +43,16 @@ extension CompanionStore {
         case .treasureMap: return itemCount(.treasureMap) > 0
         case .caughtBosses(let ids): return bossesLeft(ids).isEmpty
         case .legendaryLeft: return !alphBossPool.isEmpty
+        case .fusionGraduated: return !state.graduatedFusions.isEmpty
         }
     }
 
     /// Whether the Dungeons list shows it: the challenges and hideouts have their own places, and the Ruins of Alph show
-    /// only while a Treasure Map can open them, won before or not (the owner, 2026-11-25).
+    /// only while a Treasure Map can open them, won before or not (the owner, 2026-11-25). The Cinnabar Lab once fusions
+    /// are open.
     func isListed(_ id: DungeonID) -> Bool {
         !id.isChallenge && !id.isHideout && (id != .ruinsOfAlph || itemCount(.treasureMap) > 0)
+            && (!id.fusesItsPokemon || fusionsOpen)
     }
 
     /// The Ruins of Alph's bosses still to find: the legendaries and mythicals of its list the player has not, in the
@@ -296,6 +299,7 @@ extension CompanionStore {
     var dungeonCandidates: [DexEntry] {
         // Observed even from the cache: a view reading it redraws when the Pokédex or a battle form changes.
         _ = state.dex.count
+        _ = state.graduatedFusions.count
         _ = state.dungeons.battleFormChoice.count
         if let cached = dungeonCandidatesCache { return cached }
         let candidates = state.dex.filter { !$0.isReleased && SpeciesBattleTable.data(speciesID: $0.finalID, form: $0.form) != nil }
@@ -306,6 +310,8 @@ extension CompanionStore {
                 shown.form = form.form
                 return shown
             }
+            // The graduated fusions fight too (`GraduatedFusion.teamEntry`).
+            + state.graduatedFusions.filter { FusionMoves.battleData($0.key) != nil }.map(\.teamEntry)
         dungeonCandidatesCache = candidates
         dungeonCandidatesBuilds += 1
         return candidates
@@ -324,7 +330,7 @@ extension CompanionStore {
     /// The species a team holds, for the team screens' rows: one look-up per render, not one per row and member.
     func teamSpecies(_ team: [String]) -> Set<Int> {
         let ids = Set(team)
-        return Set(dungeonCandidates.lazy.filter { ids.contains($0.id) }.map(\.finalID))
+        return Set(dungeonCandidates.lazy.filter { ids.contains($0.id) }.map(\.teamKey))
     }
 
     /// What a dungeon's moves are suggested against (the owner, 2026-11-09: "l'équipe doit toujours aussi viser le
@@ -729,7 +735,7 @@ extension CompanionStore {
     /// Whether the player has this species shiny: in the Pokédex, or the Pokémon raised once at it.
     func hasCaughtShiny(_ speciesID: Int) -> Bool {
         state.dex.contains { $0.isShiny && $0.chainOrder.contains(speciesID) }
-            || state.active.map { $0.isShiny && $0.pathIDs.prefix($0.stageIndex + 1).contains(speciesID) } == true
+            || state.active.map { $0.fusion == nil && $0.isShiny && $0.pathIDs.prefix($0.stageIndex + 1).contains(speciesID) } == true
     }
 
     /// Whether this legendary boss's egg was won (once per species, the owner 2026-11-04): recorded at the capture,
@@ -1079,6 +1085,8 @@ extension CompanionStore {
         }
         _ = grantRareCandies(loot.candies)
         for (key, count) in loot.items { if let kind = ItemKind(rawValue: key) { changeBag(kind, by: count) } }
+        // A Legendary Fusion Egg is the Cinnabar Lab's fused boss caught (Mewtwo's Gene).
+        noteFusionBossesCaught(loot.items[ItemKind.legendaryFusionEgg.rawValue] ?? 0)
         // An expedition set off before berries and Revives were read live took its stock out of the Bag: what it did
         // not use goes back. One read live never took any out, so nothing is returned (it ends after a step that
         // already settled the Bag; one abandoned before any step keeps its Bag untouched).

@@ -13,7 +13,9 @@ final class BattleThreadTests: XCTestCase {
         let stack = await BattleEngine.offMain { Thread.current.stackSize }
         XCTAssertGreaterThanOrEqual(stack, 8 << 20, "at least a main thread's stack")
         let off = await BattleEngine.offMain { BattleEngine.run(setup) }
-        XCTAssertEqual(off, BattleEngine.run(setup))
+        // The reference battle on a big stack too: this async test's own thread has a task's 512 KB, which a battle
+        // overflowed once `BattlerSpec` grew a field (2026-12-09).
+        XCTAssertEqual(off, BattleEngine.runOnOwnStack(setup))
     }
 
     /// No screen runs the engine in a detached task again: its thread's stack is too small.

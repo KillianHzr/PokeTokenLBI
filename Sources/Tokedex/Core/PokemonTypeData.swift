@@ -1495,6 +1495,12 @@ enum PokemonTypeData {
 
     /// 특정 종이 공격 타입(배지)에 약한지(상성 배율 > 1.0) 판정.
     /// 노말 배지는 방어 상성 약점이 존재하지 않으므로 노말 타입 종에게 상시 유효.
+    /// The same for given types: a fusion's, which no species has (`FusionKey.types`).
+    static func isWeak(to attacking: PokemonType, types defending: [PokemonType]) -> Bool {
+        if attacking == .normal { return defending.contains(.normal) }
+        return defending.reduce(1.0) { $0 * effectiveness(attacking: attacking, defending: $1) } > 1.0
+    }
+
     static func isWeak(to attacking: PokemonType, speciesID: Int, form: PokemonForm?) -> Bool {
         if attacking == .normal {
             return types(forSpeciesID: speciesID, form: form).contains(.normal)

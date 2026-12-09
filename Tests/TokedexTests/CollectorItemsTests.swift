@@ -70,6 +70,7 @@ final class CollectorItemsTests: XCTestCase {
         XCTAssertEqual(s.collectorItems(in: .gymBadges).count, 18)
         XCTAssertEqual(s.collectorItems(in: .forms).count, 26, "with Tauros's and Necrozma's, and #135's fourteen")
         XCTAssertEqual(Set(CompanionStore.achievementItems), Set(ItemKind.allCases.filter { $0.collectorGroup != nil }))
+        // The fusion achievements are hidden and not counted until fusions open (half the Pokédex graduated).
         XCTAssertEqual(s.totalAchievementsCount, 298,
                        "10 stones, 39 artifacts and the Legendary Egg's 9 regions, 161 badge regions, 26 forms, 15 digs, "
                        + "16 Dungeons medal steps, 6 Battle Forms Medal steps, 4 Costume Medal steps, 12 Seasons Medal steps")
@@ -92,6 +93,13 @@ final class CollectorItemsTests: XCTestCase {
                 XCTAssertNil(kind.unlock)
                 XCTAssertNil(kind.shopPrice)
                 XCTAssertFalse(kind.isAchievement)
+            } else if kind.isFusionItem {
+                // Used up and never an achievement; the plain fusion egg comes with a graduation and the legendary one
+                // from the fusion dungeon, the others are sold once fusions open.
+                XCTAssertNil(kind.unlock)
+                XCTAssertFalse(kind.isAchievement)
+                XCTAssertFalse(kind.isPassive, "\(kind) is used up")
+                XCTAssertEqual(kind.shopPrice == nil, [.fusionEgg, .legendaryFusionEgg].contains(kind), "\(kind)")
             } else if kind.isDungeonItem {
                 // Found in dungeons, never an achievement; only the Great and Ultra Balls are sold (R12 B), and the
                 // Mint (2026-11-09).

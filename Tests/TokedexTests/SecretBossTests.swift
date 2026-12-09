@@ -38,7 +38,8 @@ final class SecretBossTests: XCTestCase {
     func testEachDungeonHasItsSecret() {
         // The Ruins of Alph's secret is their boss shiny (the owner, 2026-11-25): `DungeonCatalog.alphBoss`.
         XCTAssertTrue(SecretBosses.candidates(.ruinsOfAlph).isEmpty)
-        let regular = DungeonID.allCases.filter { !$0.isChallenge && !$0.isHideout && $0 != .ruinsOfAlph }
+        // The Cinnabar Lab's bosses are fusions already: it has no secret one.
+        let regular = DungeonID.allCases.filter { !$0.isChallenge && !$0.isHideout && $0 != .ruinsOfAlph && !$0.fusesItsPokemon }
         for id in regular {
             let secrets = SecretBosses.candidates(id)
             XCTAssertFalse(secrets.isEmpty, "\(id)")

@@ -136,6 +136,9 @@ final class PopoverNavigation {
     var showingCostumes = false
     /// The battle forms (`BattleFormsScreen`), and its filter of the won ones, kept across openings.
     var showingBattleForms = false
+    /// The Pokédex switched to the fusions: a switch in the Pokédex, not a screen of its own (Killian, 2026-12-09).
+    /// Kept across openings, like the segment.
+    var dexShowsFusions = false { didSet { if dexShowsFusions != oldValue { dexDetailCollectionID = nil } } }
     var battleFormsWonOnly = false
     /// Every expedition that ended (#133), and one of them opened on its journal (`endedAt` names it).
     var showingRunHistory = false

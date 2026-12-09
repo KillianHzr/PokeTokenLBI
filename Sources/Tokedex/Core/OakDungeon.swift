@@ -52,7 +52,7 @@ extension CompanionStore {
 
     var oakDungeon: OakDungeon? {
         guard expedition == nil, !oakDungeonBudgetSpent else { return nil }
-        let regular = DungeonCatalog.all.filter { !$0.id.isChallenge && $0.id != .ruinsOfAlph && !$0.id.isHideout }
+        let regular = DungeonCatalog.all.filter { !$0.id.isOffTheTiers }
         let open = DungeonTier.allCases.flatMap { tier in regular.filter { $0.tier == tier && isDungeonOpen($0.id) } }
         var waiting: DungeonID?
         var searching = false
