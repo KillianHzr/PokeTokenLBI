@@ -42,8 +42,16 @@ struct DungeonsView: View {
                     }
                 }
                 .fixedSize(horizontal: false, vertical: true)
-                ForEach(shown, id: \.self) { id in
+                ForEach(shown.filter { !$0.fusesItsPokemon }, id: \.self) { id in
                     DungeonCard(store: store, id: id, onPrepare: { nav.dungeonTeam = id }, onDetails: { nav.dungeonDetail = id })
+                }
+                // The fusion dungeons, a category of their own (Killian, 2026-12-09).
+                let fusionDungeons = shown.filter(\.fusesItsPokemon)
+                if !fusionDungeons.isEmpty {
+                    SectionTitle(text: l.hatchModeFusion, systemImage: "arrow.triangle.merge").padding(.top, 6)
+                    ForEach(fusionDungeons, id: \.self) { id in
+                        DungeonCard(store: store, id: id, onPrepare: { nav.dungeonTeam = id }, onDetails: { nav.dungeonDetail = id })
+                    }
                 }
             }
             .reservesScrollerLane()

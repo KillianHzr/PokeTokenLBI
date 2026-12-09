@@ -209,9 +209,15 @@ struct ExpeditionFloorCards: View {
             Image(systemName: "crown.fill").font(.system(size: 24, weight: .bold)).foregroundStyle(Color.yellow.opacity(0.85))
                 .frame(width: 44, height: 44)
         case .whole:
-            SpriteView(speciesID: boss.speciesID, size: 40, shiny: !silhouette && boss.isShiny, form: boss.form,
-                       isSilhouette: silhouette)
-                .frame(width: 44, height: 44)
+            if let fusion = boss.fusion {
+                FusionSpriteView(key: fusion, size: 40, shiny: !silhouette && boss.isShiny)
+                    .opacity(silhouette ? 0.3 : 1)
+                    .frame(width: 44, height: 44)
+            } else {
+                SpriteView(speciesID: boss.speciesID, size: 40, shiny: !silhouette && boss.isShiny, form: boss.form,
+                           isSilhouette: silhouette)
+                    .frame(width: 44, height: 44)
+            }
         }
     }
 }

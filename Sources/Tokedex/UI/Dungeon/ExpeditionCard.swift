@@ -631,10 +631,11 @@ struct ExpeditionResultCard: View {
             // A challenge's boss is no capture: the form it gave says it below; nor a hideout's leader.
             if r.won, !r.dungeon.isChallenge, !r.dungeon.isHideout {
                 rewardRow {
-                    SpriteView(speciesID: r.boss.speciesID, size: 24, shiny: r.boss.isShiny, form: r.boss.form)
+                    BattlerSprite(speciesID: r.boss.speciesID, form: r.boss.form, fusion: r.boss.fusion, size: 24,
+                                  shiny: r.boss.isShiny, sameScale: false)
                 } text: {
                     VStack(alignment: .leading, spacing: 1) {
-                        PokemonNameLabel(.pokemonSpecies, String(r.boss.speciesID), language: store.language)
+                        BattlerName(store: store, speciesID: r.boss.speciesID, fusion: r.boss.fusion)
                             .font(.system(size: 12, weight: .semibold))
                         Text(Self.bossLine(r, l)).font(.caption).foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)

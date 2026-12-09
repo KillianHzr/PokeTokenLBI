@@ -107,3 +107,35 @@ final class FusionBattleTests: XCTestCase {
         XCTAssertTrue(sources.contains(.item(.nSolarizer)), "Charmander is a starter")
     }
 }
+
+/// The Cinnabar Lab, the fusion dungeon (Killian, 2026-12-09).
+@MainActor
+final class FusionDungeonTests: XCTestCase {
+    private let lab = DungeonCatalog.dungeon(.cinnabarLab)
+
+    func testTheLabIsAT4OutsideTheTiers() {
+        XCTAssertEqual(lab.tier, .t4)
+        XCTAssertEqual(lab.tier.cost(difficulty: 0.1), 600_000_000)
+        XCTAssertTrue(DungeonID.cinnabarLab.isOffTheTiers)
+        XCTAssertFalse(DungeonMedals.dungeons(.t4).contains(.cinnabarLab), "it never stands between a player and the T5")
+        XCTAssertEqual(lab.unlocks, [.fusionGraduated])
+        XCTAssertTrue(lab.wild.allSatisfy(FusionCatalog.contains))
+        XCTAssertTrue(lab.bosses.allSatisfy { SpeciesInfo.lineRarity(of: $0) == .legendary })
+    }
+
+    func testItsFoesAndBossAreFusions() throws {
+        let context = ExpeditionContext(tier: .t4, shinyDenominator: 64, now: Date())
+        var e = ExpeditionEngine.start(dungeon: lab, team: [], rules: [], teamSize: 6, seed: 11, cost: 0, berries: [:],
+                                       revives: [:], context: context)
+        XCTAssertNotNil(e.boss.fusion, "two legendaries fused")
+        XCTAssertNotEqual(e.boss.fusion?.head, e.boss.fusion?.body)
+        var random = BattleRandom(seed: 3)
+        let boss = try XCTUnwrap(ExpeditionEngine.bossSpec(e.boss, tier: .t4, random: &random))
+        XCTAssertEqual(boss.fusion, e.boss.fusion)
+        XCTAssertTrue(boss.isBoss)
+        e.floor = 1
+        XCTAssertTrue(ExpeditionEngine.fusionLabItems.contains(.superSplicers))
+        XCTAssertEqual(ExpeditionEngine.itemTable(.t4, dungeon: .cinnabarLab), ExpeditionEngine.fusionLabItems)
+        XCTAssertNotEqual(ExpeditionEngine.itemTable(.t4), ExpeditionEngine.fusionLabItems)
+    }
+}

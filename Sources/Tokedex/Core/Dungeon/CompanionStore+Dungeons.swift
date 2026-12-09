@@ -43,13 +43,16 @@ extension CompanionStore {
         case .treasureMap: return itemCount(.treasureMap) > 0
         case .caughtBosses(let ids): return bossesLeft(ids).isEmpty
         case .legendaryLeft: return !alphBossPool.isEmpty
+        case .fusionGraduated: return !state.graduatedFusions.isEmpty
         }
     }
 
     /// Whether the Dungeons list shows it: the challenges and hideouts have their own places, and the Ruins of Alph show
-    /// only while a Treasure Map can open them, won before or not (the owner, 2026-11-25).
+    /// only while a Treasure Map can open them, won before or not (the owner, 2026-11-25). The Cinnabar Lab once fusions
+    /// are open.
     func isListed(_ id: DungeonID) -> Bool {
         !id.isChallenge && !id.isHideout && (id != .ruinsOfAlph || itemCount(.treasureMap) > 0)
+            && (!id.fusesItsPokemon || fusionsOpen)
     }
 
     /// The Ruins of Alph's bosses still to find: the legendaries and mythicals of its list the player has not, in the

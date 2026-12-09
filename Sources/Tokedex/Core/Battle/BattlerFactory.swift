@@ -24,15 +24,17 @@ extension BattlerSpec {
     /// species is its body's, whose shape and weight it has. Nil when either half is missing from the table.
     static func make(id: String, fusion: FusionKey, level: Int, ivs: [Int] = Array(repeating: 31, count: 6),
                      nature: PokemonNature? = nil, ability: String? = nil, moves: [String]? = nil,
-                     isShiny: Bool = false) -> BattlerSpec? {
+                     isShiny: Bool = false, isBoss: Bool = false, hpFactor: Double = 1,
+                     statFactor: Double = 1) -> BattlerSpec? {
         guard let head = SpeciesBattleTable.data(speciesID: fusion.head, form: fusion.headForm),
               let body = SpeciesBattleTable.data(speciesID: fusion.body, form: fusion.bodyForm) else { return nil }
         let base = FusionRules.baseStats(head: head.baseStats, body: body.baseStats)
-        let stats = BattleStats.computed(base: base, ivs: ivs, evs: [], level: level, nature: nature, speciesID: fusion.body)
+        var stats = BattleStats.computed(base: base, ivs: ivs, evs: [], level: level, nature: nature, speciesID: fusion.body)
+        if hpFactor != 1 || statFactor != 1 { stats = stats.scaled(hp: hpFactor, stats: statFactor) }
         let loop = (moves ?? FusionMoves.loop(head: head, body: body)).filter { MoveTable.move($0) != nil }
         var spec = BattlerSpec(id: id, speciesID: fusion.body, form: fusion.bodyForm, level: level, types: fusion.types,
                                stats: stats, hp: stats.hp, ability: ability ?? head.abilities.first?.slug,
-                               moves: loop.isEmpty ? ["struggle"] : Array(loop.prefix(4)), isShiny: isShiny)
+                               moves: loop.isEmpty ? ["struggle"] : Array(loop.prefix(4)), isShiny: isShiny, isBoss: isBoss)
         spec.hiddenPowerType = BattlerSpec.hiddenPowerType(ivs: ivs)
         spec.fusion = fusion
         return spec
