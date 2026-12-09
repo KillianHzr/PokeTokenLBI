@@ -1425,8 +1425,10 @@ struct MonState: Codable, Sendable, Equatable {
     var profile: PokemonProfile?
     var hasGrowthBoost = false
     var rolledGigantamaxFactor = false
+    /// A fusion has no Gigantamax form, whatever its halves.
     var hasGigantamaxFactor: Bool {
-        rolledGigantamaxFactor || plannedPathIDs.last.map(GigantamaxFactor.speciesIDs.contains) == true
+        guard fusion == nil else { return false }
+        return rolledGigantamaxFactor || plannedPathIDs.last.map(GigantamaxFactor.speciesIDs.contains) == true
     }
     /// Hatched in a form its line had never registered (Prison Bottle). Fixed at hatch, kept through evolution.
     var hasNewForm = false
@@ -1593,7 +1595,8 @@ struct DexEntry: Codable, Sendable, Identifiable, Equatable {
     var costume: String?
     var rolledGigantamaxFactor = false
     var hasGigantamaxFactor: Bool {
-        rolledGigantamaxFactor || finalsAhead.allSatisfy(GigantamaxFactor.speciesIDs.contains)
+        guard fusion == nil else { return false }   // a fusion has no Gigantamax form, whatever its halves
+        return rolledGigantamaxFactor || finalsAhead.allSatisfy(GigantamaxFactor.speciesIDs.contains)
     }
     private var finalsAhead: [Int] {
         guard isReleased else { return [finalID] }

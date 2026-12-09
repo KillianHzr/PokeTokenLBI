@@ -50,6 +50,16 @@ final class FusionBattleTests: XCTestCase {
         XCTAssertEqual(s.teamSpecies(s.dungeonCandidates.map(\.id)).count, 2)
     }
 
+    /// A fusion with a Charizard body shows no Gigantamax Factor: a fusion has no Gigantamax form.
+    func testAFusionHasNoGigantamaxFactor() {
+        XCTAssertFalse(fusion(FusionKey(head: 3, body: 6), id: "g").teamEntry.hasGigantamaxFactor)
+        var mon = MonState(baseID: 4, pathIDs: [4], plannedPathIDs: [4, 5, 6], stageIndex: 0, usedAtStage: 0, rarity: .rare,
+                           totalForms: 3)
+        XCTAssertTrue(mon.hasGigantamaxFactor, "a Charmander planned into Charizard, as a Pokémon")
+        mon.fusion = FusionPartner(speciesID: 2, form: nil, isHead: false)
+        XCTAssertFalse(mon.hasGigantamaxFactor)
+    }
+
     func testTheDungeonsRulesReadTheFusionsOwnTypes() throws {
         let candidate = DungeonCandidate(fusion(charmanderOnBulbasaur, id: "b").teamEntry)
         XCTAssertEqual(candidate.types, [.fire, .poison])
