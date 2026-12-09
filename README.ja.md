@@ -309,8 +309,12 @@ macOS 14 以降、Apple Silicon または Intel。
 ### Homebrew
 
 ```bash
+brew tap killianhzr/tap
+brew trust --cask killianhzr/tap/tokedex
 brew install --cask killianhzr/tap/tokedex
 ```
+
+Homebrew 7 は公式リポジトリ以外の cask を、信頼すると伝えたあとでしかインストールしません。2 行目がそれです。その後のアップデートはアプリが自分で行います。
 
 ### ダウンロード
 
