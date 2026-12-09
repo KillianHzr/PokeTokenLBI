@@ -3847,6 +3847,58 @@ struct L {
     // 알 (리롤) — tier = 보증 등급 하한(nil = 보증 없는 기본 알).
     // 이름은 `rarityLabel(r) + " 알"` 식 조합으로 만들지 않는다: 한국어·영어는 맞아떨어져도 일본어에서
     // 조사가 어긋난다(レアのタマゴ vs 자연스러운 レアなタマゴ). 세 언어를 명시 트리플로 적는다.
+    var hatchModePokemon: String { t("포켓몬", "Pokémon", "ポケモン", "Pokémon", "Pokémon", "Pokémon", "Pokémon", "Покемоны") }
+    var hatchModeFusion: String { t("퓨전", "Fusions", "フュージョン", "Fusiones", "Fusions", "Fusões", "Fusionen", "Слияния") }
+    var hatchModeHelp: String {
+        t("다음 알에서 무엇이 태어날지 골라요: 포켓몬, 아니면 두 포켓몬의 퓨전.",
+          "Choose what your next eggs hatch: Pokémon, or fusions of two Pokémon.",
+          "次のタマゴから生まれるものを選びます：ポケモンか、2匹のポケモンのフュージョンか。",
+          "Elige qué nacerá de tus próximos huevos: Pokémon, o fusiones de dos Pokémon.",
+          "Choisis ce que tes prochains œufs font éclore : des Pokémon, ou des fusions de deux Pokémon.",
+          "Escolha o que seus próximos ovos vão chocar: Pokémon, ou fusões de dois Pokémon.",
+          "Wähle, was aus deinen nächsten Eiern schlüpft: Pokémon oder Fusionen aus zwei Pokémon.",
+          "Выбери, кто вылупится из следующих яиц: покемоны или слияния двух покемонов.")
+    }
+    func fusionDexCount(_ count: Int, total: Int) -> String {
+        let n = TokenFormatter.grouped(count), t = TokenFormatter.grouped(total)
+        return self.t("퓨전 \(n) / \(t)", "\(n) of \(t) fusions", "フュージョン \(n) / \(t)", "\(n) de \(t) fusiones",
+                      "\(n) fusions sur \(t)", "\(n) de \(t) fusões", "\(n) von \(t) Fusionen", "Слияний: \(n) из \(t)")
+    }
+    func fusionDexShinyCount(_ count: Int) -> String {
+        t("이로치 \(count)", "\(count) shiny", "色違い \(count)", "\(count) variocolor", "\(count) chromatiques",
+          "\(count) shiny", "\(count) schillernd", "Шайни: \(count)")
+    }
+    var fusionDexEmpty: String {
+        t("아직 퓨전이 없어요. 홈에서 퓨전을 고르면 다음 알에서 태어나요.",
+          "No fusion yet. Choose Fusions on Home and your next egg hatches one.",
+          "まだフュージョンはいません。ホームでフュージョンを選ぶと、次のタマゴから生まれます。",
+          "Aún no hay fusiones. Elige Fusiones en Inicio y tu próximo huevo hará nacer una.",
+          "Pas encore de fusion. Choisis Fusions sur l'Accueil et ton prochain œuf en fera éclore une.",
+          "Ainda não há fusões. Escolha Fusões no Início e seu próximo ovo vai chocar uma.",
+          "Noch keine Fusion. Wähle Fusionen auf der Startseite, dann schlüpft aus deinem nächsten Ei eine.",
+          "Слияний пока нет. Выбери \"Слияния\" на главной, и из следующего яйца вылупится одно.")
+    }
+    var fusionDexButtonHint: String {
+        t("퓨전 도감", "Fusion Pokédex", "フュージョン図鑑", "Pokédex de fusiones", "Pokédex des fusions",
+          "Pokédex de fusões", "Fusions-Pokédex", "Покедекс слияний")
+    }
+    var fusionsOpenTitle: String {
+        t("퓨전이 열렸어요", "Fusions are open", "フュージョンが解放されました", "Las fusiones están abiertas",
+          "Les fusions sont ouvertes", "As fusões foram liberadas", "Fusionen sind freigeschaltet", "Слияния открыты")
+    }
+    var fusionsOpenBody: String {
+        t("도감의 절반을 채웠어요. 홈에서 퓨전을 고르면 알에서 두 포켓몬의 퓨전이 태어나요.",
+          "You filled half the Pokédex. Choose Fusions on Home and your eggs hatch fusions of two Pokémon.",
+          "図鑑の半分がうまりました。ホームでフュージョンを選ぶと、タマゴから2匹のポケモンのフュージョンが生まれます。",
+          "Completaste la mitad de la Pokédex. Elige Fusiones en Inicio y tus huevos harán nacer fusiones de dos Pokémon.",
+          "Tu as rempli la moitié du Pokédex. Choisis Fusions sur l'Accueil et tes œufs feront éclore des fusions de deux Pokémon.",
+          "Você completou metade da Pokédex. Escolha Fusões no Início e seus ovos vão chocar fusões de dois Pokémon.",
+          "Du hast den halben Pokédex gefüllt. Wähle Fusionen auf der Startseite, dann schlüpfen aus deinen Eiern Fusionen aus zwei Pokémon.",
+          "Ты заполнил половину покедекса. Выбери \"Слияния\" на главной, и из яиц будут вылупляться слияния двух покемонов.")
+    }
+    var fusionEggName: String {
+        t("퓨전 알", "Fusion Egg", "フュージョンのタマゴ", "Huevo de fusión", "Œuf de fusion", "Ovo de fusão", "Fusions-Ei", "Яйцо слияния")
+    }
     func eggName(_ tier: Rarity?) -> String {
         switch tier {
         case nil, .common?: return t("포켓몬 알", "Pokémon Egg", "ポケモンのタマゴ", "Huevo Pokémon", "Œuf Pokémon", "Ovo Pokémon", "Pokémon-Ei", "Яйцо покемона")

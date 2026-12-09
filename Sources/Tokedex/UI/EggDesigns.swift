@@ -237,6 +237,7 @@ enum EggDesigns {
         case .tier(.rare): return sapphire
         case .tier(.legendary): return legendary
         case .secret: return secret
+        case .fusion: return FusionEggArt.design
         case .costume(let month): return EventEggArt.design(EggKind.costumeLook(month))
         case .plain, .tier: return nil
         }
@@ -1000,7 +1001,7 @@ enum EggDesigns {
     }
 
     /// Sparkles flashing in turn, at points of the egg's frame.
-    private static func sparkles(_ canvas: inout EggCanvas, _ f: EggFrame, _ spots: [(Double, Double)],
+    static func sparkles(_ canvas: inout EggCanvas, _ f: EggFrame, _ spots: [(Double, Double)],
                                  _ color: EggColor) {
         for (i, (x, y)) in spots.enumerated() {
             let pulse = max(0, sin(f.phase * 2 + Double(i) * 2.4))

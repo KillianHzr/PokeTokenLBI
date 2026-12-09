@@ -729,7 +729,7 @@ extension CompanionStore {
     /// Whether the player has this species shiny: in the Pokédex, or the Pokémon raised once at it.
     func hasCaughtShiny(_ speciesID: Int) -> Bool {
         state.dex.contains { $0.isShiny && $0.chainOrder.contains(speciesID) }
-            || state.active.map { $0.isShiny && $0.pathIDs.prefix($0.stageIndex + 1).contains(speciesID) } == true
+            || state.active.map { $0.fusion == nil && $0.isShiny && $0.pathIDs.prefix($0.stageIndex + 1).contains(speciesID) } == true
     }
 
     /// Whether this legendary boss's egg was won (once per species, the owner 2026-11-04): recorded at the capture,

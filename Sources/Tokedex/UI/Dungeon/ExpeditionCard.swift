@@ -777,7 +777,9 @@ struct PausedCompanionStrip: View {
         let l = store.l
         HStack(spacing: 8) {
             Group {
-                if store.hasActive {
+                if let fusion = store.activeFusionKey {
+                    FusionSpriteView(key: fusion, size: 26, shiny: store.state.active?.isShiny == true)
+                } else if store.hasActive {
                     SpriteView(speciesID: store.currentSpeciesID, size: 26, shiny: store.state.active?.isShiny == true,
                                form: store.currentForm, sameScale: true)
                 } else {

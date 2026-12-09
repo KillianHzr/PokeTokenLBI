@@ -409,6 +409,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         }
         let subject = companion.representativeSubject
         let challengeBoss = companion.expedition.flatMap { $0.dungeon.isChallenge ? $0.boss : nil }
+        // A fusion has a still sprite: it bobs, as a Pokémon without an animation does.
+        if challengeBoss == nil, let fusion = subject.fusion {
+            let key = "fusion-\(fusion.head)-\(fusion.body)-\(subject.isShiny)-\(menuFrameFloor)" + (still ? "-still" : "")
+            if key == menuSpriteKey, !menuFrames.isEmpty { return }
+            menuLoadTask?.cancel()
+            menuSpriteKey = key
+            menuLoadGen += 1
+            let gen = menuLoadGen
+            setMenuFrames(Self.stillFrame(from: EggRenderer.still(.fusion)))
+            menuLoadTask = Task { @MainActor [weak self] in
+                let data = await FusionSpriteStore.shared.data(fusion, shiny: subject.isShiny)
+                guard let self, !Task.isCancelled, gen == self.menuLoadGen,
+                      let sprite = data.flatMap(NSImage.init(data:)) else { return }
+                self.menuLoadTask = nil
+                self.setMenuFrames(still ? Self.stillFrame(from: sprite) : Self.bobFrames(from: sprite))
+            }
+            return
+        }
         let id = challengeBoss?.speciesID ?? subject.speciesID
         let shiny = challengeBoss == nil && subject.isShiny
         let form = challengeBoss.map(\.form) ?? subject.form
