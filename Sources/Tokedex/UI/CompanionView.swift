@@ -1063,20 +1063,7 @@ struct CompanionHeader: View {
     /// Its own property, out of `body`: the body is long enough for a newer compiler to give up on it.
     @ViewBuilder
     private var copyButton: some View {
-        if store.hasActive, !store.isRaisingFusion {
-            CatchCopyButton(store: store).padding(.top, 6).padding(.trailing, 6)
-        }
-    }
-
-    /// The raised Pokémon, or fusion, or the egg.
-    @ViewBuilder
-    private var heroSprite: some View {
-        if let key = store.activeFusionKey {
-            FusionSpriteView(key: key, size: 80, shiny: store.currentIsShiny, bob: true)
-        } else {
-            SpriteView(speciesID: store.currentSpeciesID, size: 80, bob: true, animated: true,
-                       shiny: store.currentIsShiny, form: store.currentSpriteForm, egg: store.eggKind)
-        }
+        if store.hasActive { CatchCopyButton(store: store).padding(.top, 6).padding(.trailing, 6) }
     }
 
     var body: some View {
@@ -1084,7 +1071,8 @@ struct CompanionHeader: View {
         let dexLinks = onOpenDexEntry == nil ? [:] : store.dexLinkTargets
         VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .center, spacing: 12) {
-                heroSprite
+                SpriteView(speciesID: store.currentSpeciesID, size: 80, bob: true, animated: true,
+                           shiny: store.currentIsShiny, form: store.currentSpriteForm, egg: store.eggKind)
                     .frame(width: 84, height: 84)
                     // A soft ground shadow under the Pokémon, on the hero card's glow.
                     .background(alignment: .bottom) {
@@ -1151,9 +1139,8 @@ struct CompanionHeader: View {
                         if store.currentHasGigantamaxFactor { GigantamaxFactorBadge(l: store.l, size: 11) }
                     }
                     if store.hasActive, let id = store.currentSpeciesID {
-                        let types = store.activeFusionKey.map { $0.types.map(\.rawValue) }
-                            ?? PokemonTypeData.typeNames(speciesID: id, form: store.currentForm,
-                                                         fallback: store.pokemonDetails(speciesID: id, form: store.currentForm)?.types)
+                        let types = PokemonTypeData.typeNames(speciesID: id, form: store.currentForm,
+                                                              fallback: store.pokemonDetails(speciesID: id, form: store.currentForm)?.types)
                         if !types.isEmpty { TypeBadges(types: types, language: store.language) }
                     }
                     if store.hasActive {
@@ -1220,18 +1207,10 @@ struct CompanionHeader: View {
                 Spacer()
             }
             let track = store.evolutionTrack
-            if store.hasActive, !store.isRaisingFusion, !track.isEmpty {
+            if store.hasActive, !track.isEmpty {
                 evolutionTrack(track, dexLinks: dexLinks)
             }
             ActiveGoalsList(store: store, onOpen: onOpenAchievement)
-            if store.fusionsOpen, !store.fusionsForced {
-                Picker("", selection: Binding(get: { store.state.hatchMode }, set: { store.setHatchMode($0) })) {
-                    Text(store.l.hatchModePokemon).tag(HatchMode.pokemon)
-                    Text(store.l.hatchModeFusion).tag(HatchMode.fusion)
-                }
-                .pickerStyle(.segmented).labelsHidden().controlSize(.small)
-                .help(store.l.hatchModeHelp)
-            }
             if let g = store.justGraduated {
                 Text(store.l.graduated(g))
                     .font(.caption2).foregroundStyle(Color.readableOrange)
@@ -1243,9 +1222,6 @@ struct CompanionHeader: View {
         .overlay(alignment: .topTrailing) { copyButton }
         // The current form's PokéAPI details, cached after the first fetch: they fill the individual's ability and
         // moves. Same ID as the sprite, so a disguised Ditto loads its disguise's.
-        .task(id: store.activeFusionKey) {
-            if let key = store.activeFusionKey { await store.loadFusionNames(key) }
-        }
         .task(id: store.currentSpeciesID.map { PokemonForm.detailsID(speciesID: $0, form: store.currentForm) }) {
             if store.hasActive, let id = store.currentSpeciesID {
                 await store.loadPokemonDetails(speciesID: id, form: store.currentForm)
@@ -1543,12 +1519,6 @@ struct CollectionView: View {
                     // Every Mega and Gigantamax won, like the costumes (the owner, 2026-11-24).
                     CircleIconButton(systemImage: "atom", help: store.l.battleFormsButtonHint) {
                         nav.showingBattleForms = true
-                    }
-                    // The fusion Pokédex, once fusions are open or one was had.
-                    if store.fusionsOpen || !store.state.fusionDex.isEmpty {
-                        CircleIconButton(systemImage: "arrow.triangle.merge", help: store.l.fusionDexButtonHint) {
-                            nav.showingFusions = true
-                        }
                     }
                 }
 
