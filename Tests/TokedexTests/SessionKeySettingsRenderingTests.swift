@@ -46,8 +46,8 @@ final class SessionKeySettingsRenderingTests: XCTestCase {
             XCTAssertNotNil(secure.currentEditor(), "session key entry must receive keyboard focus")
             XCTAssertTrue(secure.currentEditor() === window.firstResponder)
         }
-        // The difficulty (back since 2026-12-09, growth only), then the floating pet's size and opacity.
-        XCTAssertEqual(views.compactMap { $0 as? NSSlider }.count, 3)
+        // The floating pet's size and opacity; the difficulty slider works but is not shown (2026-12-09).
+        XCTAssertEqual(views.compactMap { $0 as? NSSlider }.count, 2)
         XCTAssertTrue(navigation.showSettings)
         navigation.reset()
         XCTAssertFalse(navigation.expandAdvancedOnOpen)
