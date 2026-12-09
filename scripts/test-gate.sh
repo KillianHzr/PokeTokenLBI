@@ -43,6 +43,10 @@ LOGIC_CORE=(
   "Sources/Tokedex/Core/SaveSnapshots.swift"
   "Sources/Tokedex/Core/SingleInstance.swift"
   "Sources/Tokedex/Core/UpdateChecker.swift"
+  # The update from published releases: what it reads of GitHub's answer and how it checks and swaps the app. The web
+  # feed (ReleaseFeed.swift) is network, like PokeAPIClient.
+  "Sources/Tokedex/Core/Release.swift"
+  "Sources/Tokedex/Core/Installer.swift"
 )
 
 echo "▶ swift test (--enable-code-coverage)"

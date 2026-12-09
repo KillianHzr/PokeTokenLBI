@@ -1,18 +1,93 @@
 ---
-summary: "릴리스 실행 절차 — 문서·에셋 갱신 의무, 스크린샷 재생성 방법, release.sh 게이트의 함정."
+summary: "How a version is published (release.yml on every push to main) and installed (the in-app update from releases), what goes with it, and the traps of the release gates."
 read_when:
+  - a merge into main is coming (each one is published as a version for every player)
+  - the release workflow failed, or a published version must be checked or rehearsed
+  - the in-app update, scripts/build-app.sh, fetch-release.sh, next-version.sh or publish-release.sh change
   - 버전을 배포할 때 (자연어 트리거 포함: "배포해줘", "릴리스 올려줘", "패치 배포")
-  - release.sh 가 문서·에셋 경고나 하드 게이트로 중단됐을 때
   - UI 를 바꿔 스크린샷·랜딩을 갱신해야 할 때
 ---
 
-# 릴리스 실행 절차
+# Publishing a version
 
-버전 결정 규칙과 트리거는 `CLAUDE.md` §릴리스에 있다. 이 문서는 그 다음의 *실행 세부*를 담는다.
-체크리스트 원본은 `RELEASE.md`.
+The branch rules (everything to `release`, `main` only on the owner's word) are in `CLAUDE.md`. This document is what
+happens from the merge into `main` to the player's app, and what goes with each version.
 
-## 1. 문서·이미지 갱신 (매 릴리스 필수 — "할까요?" 묻지 말고 무조건 한다)
+## 1. Every push to main is a version
 
+`.github/workflows/release.yml` runs on every push to `main` (and by hand, `workflow_dispatch`), on macos-15, in
+`KillianHzr/Tokedex` only:
+
+1. `swift build` and `./scripts/test-gate.sh`, as `ci.yml` does.
+2. The "Tokedex Releases" certificate, from the secrets `SIGNING_CERTIFICATE` (base64 .p12) and `SIGNING_PASSWORD`,
+   into a temporary keychain that goes away with the runner.
+3. `scripts/publish-release.sh`:
+   - Nothing to do when the commit already carries a `vX.Y.Z` tag (a run again, by hand).
+   - The version: `scripts/next-version.sh`, the latest plain `vX.Y.Z` tag plus one in the last place, never at or
+     below the version local builds have (`VERSION="${PTB_VERSION:-2.5.6}"` in `scripts/build-app.sh`). The first
+     release is therefore 2.5.7, or the next patch after the highest `v*` tag the repository holds (it may still hold
+     the tags of the project Tokedex came from). Nobody bumps a number by hand. Only patches are automatic: for a
+     minor or major step, raise that default in `build-app.sh` (to 2.6.0, say) in the merge, and the release is the
+     patch after it (2.6.1), local builds saying 2.6.0.
+   - The app: `PTB_VERSION=<version> PTB_REQUIRE_STABLE_SIGN=1 PTB_NO_INSTALL=1 ./scripts/build-app.sh`, universal
+     (arm64 + x86_64), signed with `CODESIGN_IDENTITY="Tokedex Releases"`, not installed. It is refused unless its
+     signature names a `certificate leaf` (never ad hoc), verifies with `--deep --strict`, carries that version and
+     both architectures.
+   - `build/Tokedex.zip` (`ditto -c -k --keepParent`).
+   - The notes: the What's New entries (`Changelog.swift`) the previous release did not have, read by id from the
+     previous release's `Changelog.swift` (the latest `v*` tag that has one, else where `main` was before the push),
+     printed by the app itself (`Tokedex --release-notes <ids>`): English first, then the seven other languages.
+   - `gh release create vX.Y.Z Tokedex.zip --target <commit> --latest`. GitHub gives every asset a SHA-256 digest;
+     the app checks the download against it.
+
+The job's check run is also what the builds from before releases wait for (section 3): they offer a commit of `main`
+only once its checks passed, that is once its release is out. A failed job leaves the commit red: nothing is
+published, nothing is offered, and the next push (or a run by hand) publishes the version.
+
+The certificate is made once and kept in the owner's login keychain and in the repository's secrets. Never make
+another one while the app has players: macOS would no longer know the app from one version to the next, and every
+player would have to allow its Keychain reads again.
+
+## 2. The in-app update
+
+`UpdateChecker` asks GitHub's `releases/latest` on the web (no account) at launch and when the popover opens, at most
+every 30 minutes, 10 after a failed check. A release is offered when its version is newer by number
+(`Release.isNewer`) than the app's `CFBundleShortVersionString`; a tag that is not a plain `vX.Y.Z`, an answer without
+`Tokedex.zip` and its digest, or a download outside github.com is a failed check. The banner, "Skip this version"
+(`skippedUpdateVersion`) and Settings work as before; Settings says when a check got no answer.
+
+One press (`applyUpdate`): `Tokedex.zip` is downloaded, then `Installer` checks the SHA-256 against GitHub's digest,
+the bundle identifier, the version, and `codesign --verify --deep --strict`; copies the new app beside the old one
+(`.Tokedex.app.new`), moves the old aside, puts the new in place, and puts the old back if that fails. Only then does
+the app ask a small shell to `open` it again once this process is gone (waited for by pid), and quit. An app whose
+folder cannot be written (opened from Downloads, macOS runs it from a read-only copy) is told to move to Applications,
+and nothing is touched. The update status file (`update-status` in Application Support) says `running`, `success`, or
+the error, which a relaunch within the hour shows again.
+
+Rehearse without GitHub: a folder with `release.json` (GitHub's answer) and `Tokedex.zip`, then
+`open -n --env PTB_UPDATE_FEED=<folder> /Applications/Tokedex.app`.
+
+## 3. The builds from before releases
+
+Every app installed before the first release was built from the sources, says 2.5.6, and runs the commit-based
+updater: it offers the newest green commit of `main` and runs `scripts/build-app.sh` in its own copy of the sources
+(`~/Library/Application Support/Tokedex/src`, or `PokeTokenBar/src` for the app from before the rename). In such a
+copy, and only there, `build-app.sh` installs the latest published release instead of compiling
+(`scripts/fetch-release.sh`, the same checks as `Installer`), in the same swap as a local build, then switches an app
+from before the rename to Tokedex as before. One press moves those players to the signed release; from then on the
+in-app update above takes over.
+
+A player with a local patch (`~/Library/Application Support/Tokedex/local.patch`) keeps the build from the sources, and
+so does a release that cannot be fetched or checked. Such a build says 2.5.6 and runs the new updater, which offers the
+latest release.
+
+Local builds (`./scripts/build-app.sh`) are unchanged: version 2.5.6, signed "Tokedex Local" (or ad hoc), installed in
+`/Applications`. Being 2.5.6 they are offered every release. Do not take that offer on a build of `release` that `main`
+does not hold: it would install an older `main` (defect log, "Different from main, or newer, is not after this build").
+
+## 4. Before the merge into main: docs and images
+
+문서·이미지 갱신은 `main` 머지(= 버전 공개) 전에 한다. "할까요?" 묻지 말고 무조건 한다.
 `./scripts/release.sh --check-only` 로 경고를 확인한 뒤 아래를 모두 반영한다.
 
 - **README.md/ko/ja**: 기능 목록·how-it-works·스크린샷 참조.
@@ -32,37 +107,21 @@ read_when:
 ### 게이트의 함정
 
 - `release.sh` 문서검토는 *커밋된* 상태를 비교 → 스크린샷을 스테이징만 하면 경고 프롬프트가
-  여전히 뜬다. 갱신을 미리 커밋한다. 릴리스 커밋에는 이미 스테이징된 다른 변경도 함께 담기므로 대상도 확인한다.
+  여전히 뜬다. 갱신을 미리 커밋한다.
 - **신규 기능 = 신규 에셋 (하드 게이트, 프롬프트로 못 넘김).** 직전 태그 이후 `Sources/**/UI/` 를 건드린
   `feat:` 커밋이 있는데 `assets/` 에 **새로 추가된** 파일이 없으면 `release.sh` 가 중단한다
   (**예외 없음** — 통과시키려면 에셋을 만들거나 커밋 타입을 바꿔야 한다). 기존 staleness 검사는 "에셋이 하나라도 바뀌었나"만
   보기 때문에 **기존 스크린샷만 다시 그려도 통과**한다 — 2.5.0 에서 플로팅 펫이 이미지 없이 나간 경로가
   정확히 이것이다(`settings.png` 를 갱신해 둔 탓에 조용히 통과). 갱신(stale)과 커버리지(신규)는 다른 질문이다.
 
-## 2. 실행
+`scripts/release.sh` itself is the manual release of the project Tokedex came from (`RELEASE.md`). It only runs
+`--check-only` here: versions are published by `release.yml`.
 
-먼저 `RELEASE.md`의 릴리스 노트·기여자 절차에 따라 준비한다.
+## 5. Checking a published version
 
-- `release-notes-template.md`를 복사하고 v2.5.3처럼 영어 New / Fixed / Other / Contributors 및
-  Install / Upgrade를 작성한다. 필수 섹션을 지우거나 `Release vX.Y.Z` 한 줄로 대체하지 않는다.
-- 직전 공개 릴리스 태그부터 배포 대상까지의 PR·직접 커밋을 확인해 외부 기여자 목록을 만든다.
-  PR 작성자와 실제 공동기여자를 빠짐없이 확인하고 `PTB_CONTRIBUTORS_FILE`과 노트의 Contributors를 맞춘다.
-  기존 릴리스 목록 재사용이나 날짜만으로 범위를 정하는 방식은 쓰지 않는다.
-- 실제 공동작업이 확인된 릴리스 준비 커밋만 `PTB_COAUTHORS_FILE`에 참여자의 이름·이메일을 지정한다.
-  기본은 없음이며 Claude/Codex 등 특정 이름을 자동으로 붙이지 않는다.
-- 노트 원문과 기여자 목록 검사를 마친 뒤 적용 버전과 노트 요약을 사용자에게 보여준다.
-
-그 다음 반드시 `main` 브랜치에서:
-
-```bash
-# 직전 릴리스 이후 변경을 요약해 노트 파일 작성
-PTB_NOTES_FILE=/tmp/ptb-notes.md PTB_CONTRIBUTORS_FILE=/tmp/ptb-contributors.txt ./scripts/release.sh <version>
-```
-
-스크립트가 노트·Contributors 검증 → test-gate → 문서검토 → 범프 → 빌드검증 → 커밋·push →
-GitHub Release → cask → Pages를 순서대로 수행한다. 빌드 단계에서 기존 로컬 앱 종료·교체도 수행한다.
-노트나 기여자가 누락되면 앱 교체·push 전에 중단하며, 게시에는 검증한 노트 파일을 그대로 사용한다.
-
-## 3. 검증
-
-완료 후 `brew upgrade --cask tokedex` 로 실제 업그레이드 동작을 확인한다.
+- `PTB_LIVE_RELEASE=1 swift test --filter testTheLatestReleaseOnGitHubIsInstallable`: reads the latest release on
+  GitHub, downloads it and makes every check the update makes, read only.
+- `PTB_LIVE_UPDATE=<an older Tokedex.app> swift test --filter testAnOlderAppBecomesTheLatest`: updates a copy of that
+  app over the web, the way the button does.
+- `PTB_INSTALLED=<version> swift test --filter ZZUpdateProbe`: what an app of that version is offered.
+- Once the Homebrew cask exists: `brew upgrade --cask tokedex`.

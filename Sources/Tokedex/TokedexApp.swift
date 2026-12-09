@@ -2,7 +2,22 @@ import AppKit
 import QuartzCore
 import SwiftUI
 
+/// The entry point: `--release-notes <ids file>` prints a release's notes for `scripts/publish-release.sh` and leaves
+/// before any of the app is made; anything else opens the app.
 @main
+@MainActor
+enum Launcher {
+    static func main() {
+        let arguments = CommandLine.arguments
+        guard arguments.count > 1, arguments[1] == "--release-notes" else { return TokedexApp.main() }
+        guard arguments.count == 3, let listed = try? String(contentsOfFile: arguments[2], encoding: .utf8) else {
+            FileHandle.standardError.write(Data("usage: Tokedex --release-notes <ids the previous release had>\n".utf8))
+            exit(2)
+        }
+        print(Release.notes(excluding: Release.ids(listed: listed)), terminator: "")
+    }
+}
+
 @MainActor
 struct TokedexApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
@@ -107,6 +122,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         Task { await companion.readEggJournal() }
         Task { _ = await SpriteStore.shared.data(itemName: SpriteStore.oakPortrait) }
         updater = UpdateChecker()
+        // The new version is in place: it opens once this process has left, and this one leaves now.
+        updater.onReady = {
+            do { try Installer.reopen(Bundle.main.bundleURL) } catch { AppLog.write("update: reopening failed: \(error)") }
+            AppLog.writeAndFlush("update: quitting for the new version")
+            NSApp.terminate(nil)
+        }
         store.localizationLanguage = companion.language   // 알림 현지화용 미러 시드
         store.onRefresh = { [weak self] in self?.onStoreRefreshed() }   // 한도 로드 후 companion·사탕 지급
         store.onLimitsRefresh = { [weak self] in   // the limits read while the screens sleep pay their candies too

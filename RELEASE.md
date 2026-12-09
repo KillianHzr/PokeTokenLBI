@@ -1,5 +1,11 @@
 # 릴리스 프로세스
 
+> Tokedex publishes a version on every push to `main`: `.github/workflows/release.yml` runs the tests, then
+> `scripts/publish-release.sh` builds, signs and releases the next patch, which installed apps update to in one press
+> (`docs/reference/release-workflow.md`). The one-line release below is the manual flow of the project Tokedex came
+> from: `scripts/release.sh` only runs `--check-only` here. Its document checklist still applies before a merge into
+> `main`.
+
 버전 배포 시 **코드뿐 아니라 문서(README·웹페이지·cask)까지 일관되게** 갱신하기 위한 런북.
 기계적 단계는 `scripts/release.sh` 가 자동화하고, 내용 판단이 필요한 부분은 아래 체크리스트로 검토한다.
 

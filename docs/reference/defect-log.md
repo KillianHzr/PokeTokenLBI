@@ -2518,6 +2518,12 @@ read_when:
 
 ## 프로세스 제어·업데이트
 
+Since 2026-12-09 the app updates from published releases (`UpdateChecker`, `Installer`, `release.yml`;
+`release-workflow.md`). The entries below about the update script and the commit offered describe the builds from
+before it, which still run that script until it moves them to a release (`build-app.sh` in the updater's copy of the
+sources installs the latest release). Their rules hold for the new path too: what is offered passed the tests, the
+running app is never quit nor deleted before the new one is in place, a wait for exit goes by pid.
+
 - **Offer what passed, build what was offered.** The updater offered `main`'s head whatever its CI, and the script
   built `main` as it was when it ran, so a commit pushed meanwhile could be installed. It offers the newest commit
   whose check runs all passed (`firstGreen`, `testOnlyAGreenCommitIsOffered`), passes that commit to the script, which
@@ -2656,7 +2662,9 @@ read_when:
   another line (#94 merged into `main` alone), its build knew nothing of `release`'s save and wrote over it. **Why
   missed:** the tests had the installed commit on `main`, and the first fix compared times, which cannot see a
   diverged line (found by the second review). Only a commit GitHub's `compare/{installed}...{candidate}` calls
-  "ahead" is offered (`UpdateChecker.offered`, `testOnlyACommitTheInstalledOneLeadsToIsOffered`).
+  "ahead" is offered (`UpdateChecker.offered`, `testOnlyACommitTheInstalledOneLeadsToIsOffered`). Since releases
+  (2026-12-09) the offer is by version number, as the owner asked: a local build says 2.5.6 and is offered every
+  release, so a build of `release` that `main` does not hold must not take it.
 - **A condition the Luck screen replays changes with a dated rule.** The dungeons made every battle form count for the
   Glimmering Charm; merged with the Luck screen, its replay read today's condition at every past moment and found the
   charm never earned (`HatchLuckLoadingTests.testTheCharmsCountedRegisteredPokemonToo` caught it at the merge).

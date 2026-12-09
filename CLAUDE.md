@@ -43,8 +43,9 @@ Claude Code는 `.claude/skills/prepare-pr`의 symlink를 통해
 
 ## Branches: everything to `release`, `main` only on the owner's word
 
-Each merge into `main` is an update offered to every player by the in-app updater, so development is batched on the
-`release` branch (not to be confused with the versioned releases below):
+Each merge into `main` is published as the next version (`.github/workflows/release.yml`, signed, on GitHub releases)
+and offered to every player by the in-app updater, so development is batched on the `release` branch (not to be
+confused with those versioned releases, `docs/reference/release-workflow.md`):
 
 - Every development is merged into `release` as soon as it is done and the full local suite passes, **always, without
   asking**: committed on `release`, or a branch from an up-to-date `release` whose PR (`--base release`, no CI) is merged
@@ -57,7 +58,8 @@ Each merge into `main` is an update offered to every player by the in-app update
   update.
 - Never open a PR against `main` for a feature, not even to get CI: CI runs on that single `release → main` PR.
 - Before that merge, date the What's New entries with the merge day. After it, fast-forward `release` to `main` if it
-  fell behind, and rebuild the installed app from `main`. (The repo is standalone since 2026-12-08, no upstream to sync.)
+  fell behind, and once `release.yml` has published the version, update the installed app to it (one press in the app,
+  or rebuild from `main`). (The repo is standalone since 2026-12-08, no upstream to sync.)
 
 ## What's New (앱 내 변경 내역): 매번 갱신
 
