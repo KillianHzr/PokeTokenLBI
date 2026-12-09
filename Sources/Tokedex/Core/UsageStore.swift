@@ -218,6 +218,19 @@ final class UsageStore {
         let all = changelogSeen.union(Changelog.ids)
         if all != changelogSeen { changelogSeen = all }
     }
+    /// The big updates' showcases this Mac's player has seen (`UpdateShowcase`).
+    private(set) var showcasesSeen: Set<String> = [] {
+        didSet { defaults.set(showcasesSeen.sorted(), forKey: Self.showcasesSeenKey) }
+    }
+    static let showcasesSeenKey = "updateShowcasesSeen"
+    func showcasePending(hasPlayed: Bool) -> Bool { UpdateShowcase.isPending(seen: showcasesSeen, hasPlayed: hasPlayed) }
+    func markShowcaseSeen() { showcasesSeen.insert(UpdateShowcase.current) }
+    /// At launch: a player who never played has nothing to be shown, now or later (their first graduation must not
+    /// bring Tokedex 3's showcase). Returns whether it waits, for the popover to open by itself.
+    func settleShowcase(hasPlayed: Bool) -> Bool {
+        if !hasPlayed, !showcasesSeen.contains(UpdateShowcase.current) { markShowcaseSeen() }
+        return showcasePending(hasPlayed: hasPlayed)
+    }
     // 알림(독립 토글)
     var limitNotifications: Bool {
         didSet { defaults.set(limitNotifications, forKey: "limitNotifications") }
@@ -1038,6 +1051,7 @@ final class UsageStore {
         menuSpriteShownMode = shown.flatMap { $0 == .hidden ? nil : $0 } ?? (spriteMode == .hidden ? .animated : spriteMode)
         // A player who never opened the changelog sees the latest day as new, not the whole history; one who read it
         // when only the day was kept has seen that day as it was then.
+        showcasesSeen = Set(d.stringArray(forKey: Self.showcasesSeenKey) ?? [])
         if let ids = d.stringArray(forKey: Self.changelogSeenKey) {
             changelogSeen = Set(ids)
         } else if let day = d.string(forKey: Self.changelogSeenDayKey) {

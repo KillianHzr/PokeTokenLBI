@@ -164,6 +164,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         observePowerState()
         observeUpdater()
         applyState()
+        // Tokedex 3's showcase waits for a player who played before: the popover opens by itself on its banner, the
+        // menu bar item placed first (Killian, 2026-12-09).
+        if store.settleShowcase(hasPlayed: companion.hasPlayedBefore) {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in self?.openPopover() }
+        }
     }
 
     /// Observation 기반 상태 반영 — store 의 menuTitle(=menuLines) 변경 시 재호출.
