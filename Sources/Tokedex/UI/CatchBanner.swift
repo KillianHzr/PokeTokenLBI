@@ -50,7 +50,9 @@ struct CatchBanner: View {
 
     @MainActor
     static func info(_ store: CompanionStore) -> Info? {
-        guard store.hasActive, let id = store.currentSpeciesID, let active = store.state.active else { return nil }
+        // A fusion's banner is for a later lot: it has no Pokédex number of its own.
+        guard store.hasActive, !store.isRaisingFusion, let id = store.currentSpeciesID,
+              let active = store.state.active else { return nil }
         let ivTotal = active.profile.map { p in CompanionStore.ivKeyPaths.reduce(0) { $0 + p.ivs[keyPath: $1] } }
         let progress = store.graduatedCollectionProgress
         return Info(name: store.displayName, number: id, isShiny: store.currentIsShiny, rarity: store.rarity,

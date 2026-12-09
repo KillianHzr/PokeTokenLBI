@@ -136,6 +136,7 @@ final class PopoverNavigation {
     var showingCostumes = false
     /// The battle forms (`BattleFormsScreen`), and its filter of the won ones, kept across openings.
     var showingBattleForms = false
+    var showingFusions = false
     var battleFormsWonOnly = false
     /// Every expedition that ended (#133), and one of them opened on its journal (`endedAt` names it).
     var showingRunHistory = false
@@ -234,6 +235,7 @@ final class PopoverNavigation {
         showingCollectionStats = false
         showingCostumes = false
         showingBattleForms = false
+        showingFusions = false
         showingRunHistory = false
         pastRun = nil
         replayBattle = nil
@@ -369,6 +371,8 @@ struct PopoverView: View {
             } else if nav.showingBattleForms {
                 BattleFormsScreen(store: companion, wonOnly: $nav.battleFormsWonOnly) { nav.showingBattleForms = false }
                     onOpen: { form, collectionID in nav.openBattleForm(form, collectionID: collectionID) }
+            } else if nav.showingFusions {
+                FusionDexScreen(store: companion) { nav.showingFusions = false }
             } else if nav.showingLuck {
                 LuckScreen(store: companion, nav: nav) { nav.showingLuck = false }
             } else {
