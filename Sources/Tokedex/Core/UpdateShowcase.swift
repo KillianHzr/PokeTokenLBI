@@ -1,17 +1,34 @@
 import Foundation
 
-/// A big update's showcase: a banner that cannot be closed, then pages over the whole popover, once, for a player who
-/// played before the update (Killian, 2026-12-09). Tokedex 3's is the fusions. The ids seen are kept on this Mac, as
-/// the changelog's (`UsageStore.showcasesSeen`).
+/// A big update's showcase: a banner that cannot be closed, then a sequence over the whole popover (Killian,
+/// 2026-12-09). Tokedex 3's is the fusions. It plays for a player who updated, never for one who installs, on Tokedex
+/// 3.0 and its fixes (3.0.x) only, and once: the save keeps it seen (`CompanionState.showcasesSeen`), so it travels
+/// with the save and never comes back.
 enum UpdateShowcase {
     static let current = "2026-12-09-tokedex-3-fusions"
 
-    /// Whether the showcase waits for this player: not seen yet, and they played before the update. A new player
-    /// meets fusions as the game goes, and never gets it (`UsageStore.settleShowcase`).
-    static func isPending(seen: Set<String>, hasPlayed: Bool) -> Bool { hasPlayed && !seen.contains(current) }
+    /// The app's version, set by tests.
+    @MainActor static var appVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
+
+    /// Tokedex 3.0 and its fixes: from 3.1 it never plays, an urgent 3.0.x still plays it for one who has not seen it.
+    static func playsOn(version: String) -> Bool {
+        let parts = version.split(separator: ".").map { Int($0) }
+        return parts.count >= 2 && parts[0] == 3 && parts[1] == 0
+    }
 }
 
 extension CompanionStore {
-    /// Whether this player played before: a Pokémon or a fusion graduated.
-    var hasPlayedBefore: Bool { !state.dex.isEmpty || !state.graduatedFusions.isEmpty }
+    /// Whether the showcase waits: on 3.0.x, not seen in this save.
+    func showcasePending(version: String? = nil) -> Bool {
+        UpdateShowcase.playsOn(version: version ?? UpdateShowcase.appVersion)
+            && !state.showcasesSeen.contains(UpdateShowcase.current)
+    }
+
+    /// At launch. `hadSave`: a save was there before this launch, so the player updated; an install's first launch
+    /// counts the showcase seen, so it never comes, then or later. Returns whether it waits, for the popover to open
+    /// by itself.
+    func settleShowcase(hadSave: Bool, version: String? = nil) -> Bool {
+        if !hadSave { markShowcaseSeen() }
+        return showcasePending(version: version)
+    }
 }

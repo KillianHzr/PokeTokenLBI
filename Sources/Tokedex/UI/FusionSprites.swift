@@ -46,6 +46,10 @@ actor FusionSpriteStore {
         return png
     }
 
+    /// A head's whole sheet: every fusion with that head, a body per cell (`cell`, `columns`), as Tokedex 3's wall of
+    /// fusions draws them.
+    func sheetImage(head: Int) async -> CGImage? { await sheet(head) }
+
     private func sheet(_ head: Int) async -> CGImage? {
         if let sheet = sheets[head] { return sheet }
         if let running = loading[head] { return await running.value }

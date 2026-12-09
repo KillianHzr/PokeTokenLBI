@@ -110,6 +110,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             LoginItem.refreshIfEnabled()
         }
         store = UsageStore()
+        // Whether a save was there before this launch: an update, not an install (Tokedex 3's showcase).
+        let hadSave = FileManager.default.fileExists(atPath: CompanionStore.defaultURL().path)
         companion = CompanionStore()
         // Live usage updates the companion every few seconds: its save is written at most every 15 s, and at quit.
         companion.usageSaveGap = CompanionStore.appUsageSaveGap
@@ -164,9 +166,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         observePowerState()
         observeUpdater()
         applyState()
-        // Tokedex 3's showcase waits for a player who played before: the popover opens by itself on its banner, the
-        // menu bar item placed first (Killian, 2026-12-09).
-        if store.settleShowcase(hasPlayed: companion.hasPlayedBefore) {
+        // Tokedex 3's showcase waits for a player who updated: the popover opens by itself on its banner, the menu bar
+        // item placed first (Killian, 2026-12-09).
+        if companion.settleShowcase(hadSave: hadSave) {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in self?.openPopover() }
         }
     }

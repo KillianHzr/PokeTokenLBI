@@ -2,48 +2,34 @@ import Foundation
 
 /// Tokedex 3's showcase (`UpdateShowcase`): the banner after the update and the pages over the popover.
 extension L {
-    var showcaseKicker: String {
-        t("업데이트", "Update", "アップデート", "Actualización", "Mise à jour", "Atualização", "Update", "Обновление")
+    var showcaseBannerTitle: String {
+        t("Tokedex 3 출시", "Tokedex 3 is here", "Tokedex 3 登場", "Llega Tokedex 3", "Tokedex 3 est là",
+          "Chegou o Tokedex 3", "Tokedex 3 ist da", "Tokedex 3 уже здесь")
     }
 
-    var showcaseBannerBody: String {
-        t("퓨전이 왔어요! Tokedex의 가장 큰 업데이트를 알아보세요.", "Fusions are here! Discover the biggest Tokedex update yet.",
-          "フュージョン登場！Tokedex最大のアップデートをチェックしよう。",
-          "¡Llegan las fusiones! Descubre la mayor actualización de Tokedex.",
-          "Les fusions arrivent ! Découvre la plus grosse mise à jour du Tokedex.",
-          "As fusões chegaram! Conheça a maior atualização do Tokedex.",
-          "Fusionen sind da! Entdecke das größte Tokedex-Update.",
-          "Слияния уже здесь! Узнай о самом большом обновлении Tokedex.")
+    var showcaseBannerLine: String {
+        t("퓨전이 왔어요: 포켓몬 두 마리가 하나로.", "Fusions are here: two Pokémon in one.", "フュージョン登場：2匹のポケモンが1匹に。",
+          "Llegan las fusiones: dos Pokémon en uno.", "Les fusions arrivent : deux Pokémon en un seul.",
+          "As fusões chegaram: dois Pokémon em um.", "Fusionen sind da: zwei Pokémon in einem.",
+          "Слияния уже здесь: два покемона в одном.")
     }
 
-    var showcaseDiscover: String {
-        t("알아보기", "Discover", "見てみる", "Descubrir", "Découvrir", "Descobrir", "Entdecken", "Узнать")
+    var showcaseSee: String {
+        t("보기", "See", "見る", "Ver", "Voir", "Ver", "Ansehen", "Смотреть")
     }
 
-    var showcaseSubtitle: String {
-        t("퓨전이 왔어요", "Fusions are here", "フュージョン登場", "Llegan las fusiones", "Les fusions arrivent",
-          "As fusões chegaram", "Fusionen sind da", "Слияния уже здесь")
+    /// The word the showcase lands on.
+    var showcaseTitle: String {
+        t("퓨전.", "Fusions.", "フュージョン。", "Fusiones.", "Fusions.", "Fusões.", "Fusionen.", "Слияния.")
+    }
+
+    var showcaseContinue: String {
+        t("계속", "Continue", "続ける", "Continuar", "Continuer", "Continuar", "Weiter", "Далее")
     }
 
     /// Under the count of every fusion there is.
     var showcaseFusionsWord: String {
         t("가지 퓨전", "fusions", "通りのフュージョン", "fusiones", "fusions", "fusões", "Fusionen", "слияний")
-    }
-
-    var showcaseCountBody: String {
-        t("포켓몬 두 마리가 하나로. 스프라이트는 Pokémon Infinite Fusion과 그 아티스트들의 작품이에요.",
-          "Two Pokémon fused into one. Sprites by Pokémon Infinite Fusion and its artists.",
-          "2匹のポケモンが1匹に。スプライトはPokémon Infinite Fusionとそのアーティストによるものです。",
-          "Dos Pokémon fusionados en uno. Sprites de Pokémon Infinite Fusion y sus artistas.",
-          "Deux Pokémon fusionnés en un seul. Sprites de Pokémon Infinite Fusion et de ses artistes.",
-          "Dois Pokémon fundidos em um. Sprites de Pokémon Infinite Fusion e seus artistas.",
-          "Zwei Pokémon zu einem verschmolzen. Sprites von Pokémon Infinite Fusion und seinen Künstlern.",
-          "Два покемона в одном. Спрайты Pokémon Infinite Fusion и его художников.")
-    }
-
-    var showcaseOpenTitle: String {
-        t("언제 열리나요?", "When do they open?", "いつ解放される？", "¿Cuándo se abren?", "Quand ça s'ouvre ?",
-          "Quando abrem?", "Wann geht's los?", "Когда откроются?")
     }
 
     var showcaseOpenNow: String {
@@ -73,11 +59,6 @@ extension L {
           "フュージョンは3倍速く孵化して卒業します。", "Las fusiones nacen y se gradúan 3 veces más rápido.",
           "Les fusions éclosent et se diplôment 3 fois plus vite.", "As fusões chocam e se formam 3 vezes mais rápido.",
           "Fusionen schlüpfen und schließen dreimal so schnell ab.", "Слияния вылупляются и выпускаются в 3 раза быстрее.")
-    }
-
-    var showcaseEverywhereTitle: String {
-        t("게임 곳곳에", "All through the game", "ゲームのあちこちに", "Por todo el juego", "Partout dans le jeu",
-          "Por todo o jogo", "Überall im Spiel", "По всей игре")
     }
 
     var showcaseDex: String {
@@ -121,11 +102,4 @@ extension L {
                  "Шесть достижений слияний и их артефакты, среди них \(dna) и \(gene).")
     }
 
-    var showcaseNext: String {
-        t("다음", "Next", "次へ", "Siguiente", "Suivant", "Próximo", "Weiter", "Далее")
-    }
-
-    var showcaseDone: String {
-        t("시작하자!", "Let's go!", "はじめよう！", "¡Vamos!", "C'est parti !", "Vamos lá!", "Los geht's!", "Поехали!")
-    }
 }

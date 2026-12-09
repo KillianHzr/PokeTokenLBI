@@ -397,7 +397,7 @@ struct PopoverView: View {
         .overlay {
             if nav.showingShowcase {
                 UpdateShowcaseView(store: companion) {
-                    store.markShowcaseSeen()
+                    companion.markShowcaseSeen()
                     withAnimation(.easeInOut(duration: 0.35)) { nav.showingShowcase = false }
                 }
                 .transition(.opacity)
@@ -703,10 +703,10 @@ struct PopoverView: View {
     /// Home, under Tokedex 3's banner while its showcase waits: the banner cannot be closed, and the rest waits
     /// behind it until the showcase is seen (Killian, 2026-12-09).
     private var mainContent: some View {
-        let showcase = store.showcasePending(hasPlayed: companion.hasPlayedBefore)
+        let showcase = companion.showcasePending()
         return VStack(alignment: .leading, spacing: 12) {
             if showcase {
-                UpdateShowcaseBanner(l: l) { withAnimation(.easeInOut(duration: 0.35)) { nav.showingShowcase = true } }
+                UpdateShowcaseBanner(store: companion) { withAnimation(.easeInOut(duration: 0.35)) { nav.showingShowcase = true } }
             }
             mainBody
                 .disabled(showcase)
