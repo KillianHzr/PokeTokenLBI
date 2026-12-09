@@ -1,167 +1,99 @@
-<div align="center">
+<p align="center">
+  <img src="assets/readme/banner-ko.webp" width="100%" alt="Tokedex. AI 코딩 토큰이 포켓몬으로 부화합니다. 그 아래엔 정확한 토큰 트래커. 터미널이 테스트를 고치는 동안 토큰 카운터가 올라가고, 토큰이 빨간 픽셀 알로 날아가 고리를 채우고, 알이 금 가며 물음표가 있는 검은 실루엣으로 부화합니다.">
+</p>
 
-<img src="assets/icon.png" width="128" alt="Tokedex 아이콘">
+<p align="center">
+  macOS 14 이상의 메뉴바 앱입니다. 코딩 도구가 이미 남기는 로그를 읽어<br>
+  토큰을 하나하나 세고 비용을 매기며, 그 토큰으로 일하는 동안 포켓몬을 키웁니다.
+</p>
 
-# Tokedex
+<p align="center">
+  <a href="https://www.apple.com/macos/"><img src="https://img.shields.io/badge/macOS-14%2B-0969da" alt="macOS 14+"></a>
+  <a href="https://swift.org"><img src="https://img.shields.io/badge/Swift-6-f05138" alt="Swift 6"></a>
+  <a href="#homebrew"><img src="https://img.shields.io/badge/Homebrew-cask-8957e5" alt="Homebrew cask"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-3fb950" alt="MIT license"></a>
+</p>
 
-**당신의 AI 코딩 토큰을 포켓몬으로 — 메뉴바에서.**
+<p align="center"><a href="README.md">English</a> · <b>한국어</b> · <a href="README.ja.md">日本語</a></p>
 
-[![Release](https://img.shields.io/github/v/release/killianhzr/Tokedex?color=444d56&label=release)](https://github.com/killianhzr/Tokedex/releases)
-[![macOS](https://img.shields.io/badge/macOS-14%2B-0969da)](https://www.apple.com/macos/)
-[![Swift](https://img.shields.io/badge/Swift-6-f05138)](https://swift.org)
-[![Homebrew](https://img.shields.io/badge/Homebrew-cask-8957e5)](#homebrew)
-[![License](https://img.shields.io/badge/license-MIT-3fb950)](LICENSE)
-[![Sponsor](https://img.shields.io/badge/Sponsor-%E2%99%A5-ea4aaa?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/killianhzr)
+<h2><img src="assets/readme/h-how-ko.png" height="44" alt="어떻게 돌아가나요"></h2>
 
-<a href="https://trendshift.io/repositories/84522?utm_source=repository-badge&amp;utm_medium=badge&amp;utm_campaign=badge-repository-84522" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/repositories/84522" alt="killianhzr%2FTokedex | Trendshift" width="250" height="55"/></a>
-<a href="https://trendshift.io/repositories/84522?utm_source=trendshift-badge&amp;utm_medium=badge&amp;utm_campaign=badge-trendshift-84522" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/trendshift/repositories/84522/daily?language=Swift" alt="killianhzr%2FTokedex | Trendshift" width="250" height="55"/></a>
+<p><img src="assets/readme/how-ko.webp" width="100%" alt="1, 평소처럼 코딩: 터미널이 로그인 테스트를 고칩니다. 2, Tokedex가 세고: 홈 화면에서 오늘 토큰이 올라가는 동안 키우던 신뇽이 망나뇽으로 진화합니다. 3, 포켓몬이 자랍니다: 알이 토큰으로 차서 부화합니다."></p>
 
+따로 설정할 것은 없습니다. Tokedex는 Claude Code, Codex, Gemini CLI, Antigravity, OpenCode, Hermes Agent, Cursor, Grok CLI,
+Copilot CLI, Kiro CLI, Pi Agent, omp, omo, Aside, Kimi Code, Devin CLI의 로컬 로그를 읽고, 나머지는 토큰이 합니다.
 
-[English](README.md) · **한국어** · [日本語](README.ja.md)
+<details>
+<summary><b>포켓몬의 한살이</b>, 숫자로</summary>
+<br>
 
-</div>
+1. **부화.** [PokéAPI](https://pokeapi.co/)의 1~9세대 진화 계보(시작점 541종) 가운데 하나가 capture rate 가중으로
+   태어납니다. 흔한 포켓몬은 자주, 전설은 약 220번에 1번. 부화마다 25가지 성격 중 하나와 폼이 정해지고, 아주 드물게
+   **이로치**가 나옵니다.
+2. **진화.** 분기를 포함한 실제 진화 트리를 따라 자랍니다. 홈은 지금 페이스로 다음 단계까지 남은 시간을 보여 줍니다.
+3. **졸업.** 최종 진화가 도감에 영구히 남고(하루 2억 5천만 토큰 기준 common 약 7시간, legendary 약 2.4일), 새 알이 옵니다.
 
-Tokedex는 당신이 이미 태우고 있는 AI 코딩 토큰(Claude Code · Codex · Gemini CLI · Antigravity · OpenCode · Hermes Agent · Cursor · Grok CLI · Copilot CLI · Kiro CLI · Pi Agent · omp · omo · Aside · Kimi Code · Devin CLI)을 macOS 메뉴바 속 자라나는 **포켓몬 companion**으로 바꿔줍니다. 토큰을 쓰면 알이 부화하고, 실제 진화 라인을 따라 진화하며, 최종 진화 후 도감에 졸업하고, 다시 새 알이 시작됩니다. companion 아래에는 정확한 사용량 트래커가 있습니다 — 오늘의 사용량·비용, 공식 5시간/주간 한도를 로컬 로그에서 직접 읽습니다.
+</details>
 
-> 토큰 사용량은 로컬 Claude Code·Codex·Gemini CLI·Antigravity·OpenCode·Hermes Agent·Cursor·Grok CLI·Copilot CLI·Kiro CLI·Pi Agent·omp·omo·Aside·Kimi Code·Devin CLI 데이터에서 직접 읽습니다(`totalTokens` = input + output + cache, 로컬 날짜) — 외부 CLI 불필요. 비공식·비상업 포켓몬 팬 프로젝트 — [라이선스 & 면책](#라이선스--면책) 참고.
+<h2><img src="assets/readme/h-tracker-ko.png" height="44" alt="모든 토큰을 셉니다"></h2>
 
-## 왜
+<p align="center"><img src="assets/readme/tracker-ko.webp" width="60%" alt="공식 한도까지 내린 홈: 기본 Claude 계정의 5시간 세션이 차오르고, 두 번째 계정 탭이 열려 그쪽도 찹니다. 옆에는 한 달을 토큰 종류와 도구별로 나눈 통계 화면."></p>
 
-- **열어보는 게 즐거운 사용량 트래커.** 사용량이 포켓몬을 키웁니다 — 부화하고, 진화하고, 졸업해 도감을 채우죠. 이로치 한 마리가 다시 열어볼 이유가 됩니다.
-- 오늘의 토큰 사용량과 비용을 한눈에 — 대시보드도, 브라우저 탭도 필요 없이.
-- 공식 **5시간 / 주간** 한도를 리셋 카운트다운과 함께 추적하고, 현재 burn rate로 언제 도달할지 예측합니다.
+- **오늘, 이번 주, 이번 달**의 토큰과 비용을 여는 순간 보여 줍니다. 도구마다 탭, 토큰 종류별과 모델별 구성.
+- **공식 한도**: Claude Code, Codex, Antigravity, Cursor, OpenCode Go, Grok. 창마다 사용량, 리셋, 페이스 눈금. 여러 Claude
+  계정은 저마다 탭을 갖고, 계정별 claude.ai 세션 키로 Keychain 없이 계속 갱신됩니다.
+- **통계**: 한 주, 한 달, 한 해를 돌아보는 요약, 토큰이 쓰인 곳, 캐시로 아낀 양, 내 기록.
 
-<div align="center">
-<img src="assets/screenshot-home.png" width="420" alt="팝오버 홈 — 포켓몬, 오늘 토큰, 일별 차트">
-</div>
+<details>
+<summary><b>지원 도구</b>: 도구마다 보이는 것</summary>
+<br>
 
-## 어떻게 자라나요
+| 도구 | 추적 | 공식 한도 |
+|---|---|---|
+| **Claude Code** | 오늘 · 5시간 블록 · 주 · 월 | ✅ 5시간 / 주간, 계정별 |
+| **Codex** | 오늘 · 주 · 월 | ✅ 5시간 / 주간 |
+| **Gemini CLI** | 오늘 · 주 · 월 | 없음 |
+| **Antigravity** | 오늘 · 5시간 블록 · 주 · 월 | ✅ 5시간 / 주간, 모델군별 |
+| **OpenCode** | 오늘 · 5시간 블록 · 주 · 월 | ✅ 5시간 / 주간 / 월간 (OpenCode Go) |
+| **Hermes Agent** | 오늘 · 5시간 블록 · 주 · 월 | 없음 |
+| **Cursor** | 오늘 · 5시간 블록 · 주 · 월 | ✅ 월간 포함 사용량 |
+| **Grok Build CLI** | 오늘 · 5시간 블록 · 주 · 월 | ✅ 크레딧 한도 (주간) |
+| **Copilot CLI** | 오늘 · 5시간 블록 · 주 · 월 | 없음 |
+| **Kiro CLI** | 오늘 · 5시간 블록 · 주 · 월 | 없음 (토큰은 추정치) |
+| **Pi Agent** | 오늘 · 5시간 블록 · 주 · 월 | 없음 |
+| **omp** (oh-my-pi) | 오늘 · 5시간 블록 · 주 · 월 | 없음 |
+| **omo** (senpi) | 오늘 · 5시간 블록 · 주 · 월 | 없음 |
+| **Aside** | 오늘 · 5시간 블록 · 주 · 월 | 없음 |
+| **Kimi Code** | 오늘 · 5시간 블록 · 주 · 월 | 없음 |
+| **Devin CLI** | 오늘 · 5시간 블록 · 주 · 월 | 없음 |
 
-1. 🥚 **평소처럼 코딩하세요.** Claude Code·Codex·Gemini CLI·Antigravity·OpenCode·Hermes Agent·Cursor·Grok CLI·Copilot CLI·Kiro CLI·Pi Agent·omp·omo·Aside·Kimi Code·Devin CLI에서 태우는 토큰이 알을 품습니다 — 따로 돌릴 건 없어요.
-2. 🐣 **부화.** [PokéAPI](https://pokeapi.co/)의 **1~9세대 모든 진화 계보(시작점 541종)**에서 공식 capture rate 가중으로 태어납니다 — 흔한 포켓몬은 자주, 전설은 부화 약 220번에 1번. 부화한 포켓몬은 키우는 동안에도 **도감**에 바로 나타납니다. 부화마다 25종 성격 중 하나가 정해지고 — **아주 특별한 우연으론 ✨ 이로치가 태어납니다**.
-3. ⚡ **진화.** 계속 코딩하면 실제 진화 트리(1/2/3단, 분기)를 따라 자라고, 단계마다 작은 연출이 반겨줍니다.
-4. 🎓 **졸업 & 수집.** 최종 진화 + 임계 도달 시 **도감**에 영구 보존됩니다. 희귀할수록 오래 걸리고(하루 약 2억 5천만 토큰 기준 common ≈7시간, legendary ≈2.4일), 새 알이 도착합니다. 홈에서 지금 속도로 다음 단계까지 남은 시간을 보여 주고, 도감은 포켓몬마다 육성 기록(부화, 졸업, 도구별 토큰, 주 모델, 사탕, 비용)을 남깁니다.
-5. 🍬 **쓰는 만큼 사탕 받기.** 5시간·주간 사용량 한도가 차는 만큼 **이상한 사탕**을 받아요. 어떤 요금제든 같은 속도이고, 한도마다 이번 창에서 받은 사탕을 보여 줘요. 한도가 없는 도구(Cursor, Gemini CLI 등)는 6,500만 토큰마다 하나를 줘요. **가방** 탭에서 써서 현재 포켓몬을 키우세요.
-6. 🛒 **상점에서 쓰기.** 그동안 사용한 토큰이 곧 재화입니다. **상점** 탭에서 **이상한 사탕**, 이로치 확률을 영구히 올리는 **이로치 부적**, 또는 **가방**에 두었다가 원할 때 지금 포켓몬과 바꾸는 알을 살 수 있어요. 알은 세 종류이고 알마다 확률을 보여 줘요: 일반 **포켓몬 알**, 고급 이상이 확정으로 나오는 **고급 알**, 희귀 이상이 확정으로 나오는 **희귀 알**. 필요한 포켓몬을 도감에 등록하면 **진화의 돌**, **전설의 유물**, **체육관 배지**를 **트레이너** 탭의 **업적**에서 무료로 받을 수 있어요.
+Grok은 Grok Build CLI의 로컬 세션 로그를 읽습니다. Grok Bot 클라우드 사용량과 구독 한도는 연동하지 않습니다. 기본 경로
+밖에 있는 로그는 **설정 → 고급 → 추가 스캔 폴더**에서 도구별로 더할 수 있습니다. 도구를 하나 추가하는 일은 프로바이더 하나를
+구현하고 등록하는 일입니다([CONTRIBUTING.ko.md](CONTRIBUTING.ko.md) 참고).
 
-## 둘러보기
+</details>
 
-<table>
-<tr>
-<td width="45%" align="center"><img src="assets/floating-pet.gif" width="340" alt="바탕화면 플로팅 펫 — 호버 콜아웃과 우클릭 메뉴"></td>
-<td width="55%" valign="middle">
-<h3>🐾 바탕화면에 두기</h3>
-파트너를 메뉴바 밖 바탕화면으로 꺼내 48~384px 원하는 크기로 둘 수 있어요. 호버하면 오늘 사용량, 클릭하면 팝오버, 우클릭하면 메뉴, 드래그로 위치 이동 — 한도 알림은 펫 위 말풍선으로도 떠요.
-</td>
-</tr>
-<tr>
-<td width="55%" valign="middle">
-<h3>메뉴바 속 파트너</h3>
-움직이는 스프라이트가 오늘 토큰 합계(compact, 예: <code>200.7M</code>) 옆에 삽니다. 오늘 비용(<code>$</code>)이나 공식 한도 <code>%</code> 를 더하거나 — 전부 꺼서 캐릭터만 남길 수도 있어요.
-</td>
-<td width="45%" align="center"><img src="assets/menubar.gif" width="240" alt="메뉴바"></td>
-</tr>
-<tr>
-<td width="45%" align="center"><img src="assets/shiny-banner.gif" width="340" alt="일반 vs 이로치"></td>
-<td width="55%" valign="middle">
-<h3>✨ 아주 드문 우연, 이로치</h3>
-이로치는 메뉴바·홈 카드·진화 라인에서 전용 색으로 표시되고 진화를 거쳐도 유지됩니다. 도감 격자에서도 이로치로 보유한 종을 이로치 색과 ✨로 표시하며, 상세에서 보유한 일반·이로치 모습을 전환합니다. 안농의 격자 아이콘은 A를 유지하고 상세에서 문자와 색을 고릅니다. 전용 알림으로 부화 순간을 알려 줍니다.
-</td>
-</tr>
-<tr>
-<td width="55%" valign="middle">
-<h3>채우고 싶어지는 도감</h3>
-<b>도감</b>은 보유한 종을 한 칸으로 접어 4×4 배치로 한 페이지 16칸씩 보여 줍니다. 이름·번호 검색, 희귀도·이로치 필터와 정렬을 지원합니다. 마우스 휠·트랙패드 또는 클릭 영역을 넓힌 화살표로 페이지를 넘기세요. 홈·진화 라인·<b>포획 로그</b>의 수집한 포켓몬을 누르면 상세로 이동하고, 뒤로가기는 보던 도감 페이지나 열었던 로그 행으로 돌아옵니다. 로그에는 개체별 전체 진화 라인·희귀도·성격·획득일이 남습니다.
-</td>
-<td width="45%" align="center"><img src="assets/screenshot-collection-pokedex-ko.png" width="300" alt="도감 — 종 하나가 한 칸"><br><br><img src="assets/screenshot-collection-catchlog-ko.png" width="300" alt="포획 로그 — 키운 개체 하나가 한 행"></td>
-</tr>
-<tr>
-<td width="45%" align="center"><img src="assets/screenshot-pokemon-forms-ko.png" width="300" alt="로토무 폼 선택기와 폼별 개체"><br><small>샘플 포켓몬으로 실제 UI를 로컬 렌더링한 이미지입니다.</small></td>
-<td width="55%" valign="middle">
-<h3>같은 종의 다른 모습까지 수집</h3>
-로토무 가전, 쉐이미 랜드·스카이폼, 사철록 계절 모습, 안농 문자, 알로라·가라르·히스이·팔데아 리전폼, 비비용 날개 무늬 등 지원하는 모든 폼을 수집합니다. 알은 그 계열에 아직 없는 폼을 먼저 주고, 모두 모으면 다시 아무 폼이나 줘요. 도감에서 수집한 폼 수와 폼별 개체를 보고, 보유한 폼을 메뉴바·플로팅 펫의 대표로 고르세요. 동쪽 깝질무는 동쪽 트리토돈으로 진화하며, 모습은 저장·내보내기에도 유지됩니다. 타입·능력치·특성·기술은 기본형 데이터를 표시합니다.
-</td>
-</tr>
-<tr>
-<td width="45%" align="center"><img src="assets/settings-ko.png" width="300" alt="설정"></td>
-<td width="55%" valign="middle">
-<h3>설정에서 취향대로</h3>
-메뉴바 표시 항목, 새로고침 간격(1–15분/수동), 로그인 시 자동 시작, 한도 섹션만 숨기는 Keychain 끄기, 경고/임박 임계값 한도 알림과 포켓몬 이벤트 알림을 설정합니다. <b>한국어/영어/일본어/스페인어/프랑스어/포르투갈어/독일어/러시아어</b> UI를 지원하며 포켓몬·타입·특성·기술 이름은 선택 언어의 번역이 없으면 영어를 사용합니다.
-</td>
-</tr>
-<tr>
-<td width="55%" valign="middle">
-<h3>🍬 쓰는 만큼 이상한 사탕</h3>
-사용량 한도는 다 채우지 않아도 차는 만큼 <b>이상한 사탕</b>을 줍니다. Pro 요금제의 5시간 세션 하나가 1개, 한 주가 5개이고, 더 큰 요금제는 Pro 몇 개 분인지만큼 줍니다(Max 20x 세션은 5%마다, 한 주는 1%마다 1개). 같은 사용량이면 어떤 요금제든 같은 속도로 받고, 요금제는 로그인에서(claude.ai 세션 키 포함) 읽어요. 처음 보는 계정이나 한도는 그때부터 줍니다. 사탕 하나는 100M 경험치로, 일반 계열 하나를 통째로 키우고도 남아요. <b>가방</b> 탭에서 현재 포켓몬에게 써서 키우세요.
-</td>
-<td width="45%" align="center"><img src="assets/screenshot-bag-ko.png" width="300" alt="가방 속 이상한 사탕과 민트"></td>
-</tr>
-<tr>
-<td width="45%" align="center"><img src="assets/screenshot-shop-ko.png" width="300" alt="토큰 상점 — 민트·이상한 사탕·포켓몬 알·고급 알·이로치 부적·희귀 알"></td>
-<td width="55%" valign="middle">
-<h3>🛒 사용량으로 돌아가는 상점</h3>
-그동안 쓴 토큰이 곧 재화입니다. 수량과 총가격을 보고 소모품 여러 개를 한 번에 구매하세요. <b>이상한 사탕</b>은 현재 포켓몬을 키우고, <b>민트</b>는 졸업한 포켓몬의 성격을 무작위로 다시 굴립니다. <b>이로치 부적</b>은 이로치 확률을 영구히 올립니다. 알을 사면 현재 포켓몬을 놓아주고 다시 시작합니다 — 일반 <b>포켓몬 알</b>, 고급 이상 확정 <b>고급 알</b>, 희귀 이상 확정 <b>희귀 알</b>을 고를 수 있고 등급 알에도 전설은 섞여 있습니다. 빈 가방에서는 버튼으로 바로 상점에 갈 수 있습니다. 매일 <b>떠돌이 상인</b>이 찾아와(전날과 같은 상인은 오지 않아요) 자정까지 한 종류의 아이템을 상점 가격의 3분의 1에 사 갑니다(상점에 없는 아이템은 정해진 가격, 화석 알은 사지 않아요). 하나 또는 전부 팔면 토큰이 잔액에 들어옵니다. 화살표로 상인과 오박사를 오갈 수 있습니다.
-</td>
-</tr>
-<tr>
-<td width="55%" valign="middle">
-<h3>📊 공식 한도, 이제 Antigravity 도</h3>
-Antigravity 2.0 과 IDE 가 추정치가 아닌 실제 할당량을 보고합니다. Gemini 모델군과 Claude &amp; GPT 모델군이 각각 <b>5시간</b>·<b>주간</b> 버킷과 리셋 카운트다운을 갖고, Claude Code·Codex 와 나란히 표시됩니다. 백그라운드에서는 토큰 파일을 읽고 OAuth 자격증명을 자동 갱신할 수 있습니다. 수동 갱신은 Keychain에 접근할 수 있습니다.
-</td>
-<td width="45%" align="center"><img src="assets/screenshot-antigravity-limits-ko.png" width="300" alt="Antigravity 공식 한도 — 모델군별 5시간·주간 버킷"></td>
-</tr>
-<tr>
-<td width="45%" align="center"><img src="assets/screenshot-scan-folders-ko.png" width="300" alt="설정 → 고급의 추가 스캔 폴더"></td>
-<td width="55%" valign="middle">
-<h3>📁 로그가 엉뚱한 데 있다면 직접 지정</h3>
-어떤 도구가 세션을 기본 경로 밖에 둔다면 <b>설정 → 고급</b>에서 직접 루트를 추가하세요 — 콤마·줄바꿈 구분, <code>*</code> 와일드카드, 지금 몇 개 폴더가 걸리는지 실시간 표시. 프로바이더마다 목록이 따로라 한 도구의 폴더가 다른 도구의 파서로 넘어가지 않고, 추가한 경로는 기본 경로를 대체하는 게 아니라 더해집니다.
-</td>
-</tr>
-<tr>
-<td width="55%" valign="middle">
-<h3>🔑 Keychain 없이 공식 한도</h3>
-캐시된 한도 토큰이 만료되면 공식 Claude 한도가 갱신을 누를 때까지 멈추고, 그 갱신이 Keychain 암호 팝업을 띄울 수 있었습니다. 대신 <b>설정 → 고급</b>에 <b>claude.ai 세션 키</b>를 붙여넣으세요 — 한도를 claude.ai 에서 바로 읽어 Keychain 을 아예 건드리지 않고, 자동 폴링이 최신 상태를 유지하며, 저장하는 순간 키를 검증합니다.
-</td>
-<td width="45%" align="center"><img src="assets/screenshot-session-key-ko.png" width="300" alt="설정 → 고급의 claude.ai 세션 키"></td>
-</tr>
-<tr>
-<td width="45%" align="center"><img src="assets/screenshot-model-breakdown-ko.png" width="300" alt="Pi 의 모델별 토큰 내역"></td>
-<td width="55%" valign="middle">
-<h3>🧮 세션 로그 하나, 모델 여럿</h3>
-Pi는 모델 여러 개를 세션 로그 하나로 흘려보낼 수 있습니다. 이제 사용량이 일률적인 "pi" 가 아니라 <b>실제 모델 id</b> 로 귀속되고, 하루에 여러 모델을 썼다면 팝오버가 오늘 토큰을 모델별로 큰 순서대로 풀어 보여줍니다.
-</td>
-</tr>
-<tr>
-<td width="45%" align="center"><img src="assets/screenshot-pokemon-profile-ko.png" width="300" alt="포켓몬마다 고유한 프로필"></td>
-<td width="55%" valign="middle">
-<h3>포켓몬마다 고유한 프로필</h3>
-<b>도감</b>에서 종을 열면 개체별 레벨·성별·성격·특성·개체값·계산된 능력치·배운 기술을 확인할 수 있습니다. 종 설명과 특성·기술은 선택 언어로 표시하고, PokéAPI에 번역이 없으면 영어를 사용합니다.
-</td>
-</tr>
-<tr>
-<td width="45%" align="center"><img src="assets/screenshot-difficulty-ko.png" width="300" alt="내 페이스에 맞춰 키우기"></td>
-<td width="55%" valign="middle">
-<h3>모두 같은 성장 속도</h3>
-성장 임계값과 상점 가격은 모든 플레이어가 기본표의 10분의 1입니다. 모두 가장 낮게 두고 있던 슬라이더는 없어졌고, 다른 값으로 만든 저장은 넘어올 때 현재 단계의 진행률을 그대로 유지합니다. 이미 졸업시킨 진화 계보에서 다시 부화하면 <b>2배 빠르게</b> 자랍니다. 아이템·배지의 성장 보너스는 더해지고(+25%와 +25%는 +50%), 중복 보너스가 그 합계에 곱해집니다. 홈의 <b>보너스</b> 화면에서 하나씩 볼 수 있습니다. 홈의 부화·성장 막대에 마우스를 올리면 사용량·목표와 진행률을 볼 수 있습니다.
-</td>
-</tr>
-<tr>
-<td width="45%" align="center"><img src="assets/screenshot-daily-trend-ko.png" width="300" alt="이번 달 사용량을 하루씩"></td>
-<td width="55%" valign="middle">
-<h3>이번 달 사용량을 하루씩</h3>
-이번 달의 모든 날짜를 고정된 위치에 놓고 미래 날짜는 빈칸으로 둡니다. 이번 달 두 개 이상 도구를 썼다면 일별 막대를 도구별 색으로 쌓고 범례를 표시합니다. 마우스를 올려 해당 날의 합계와 도구별 토큰·비용(비용 표시를 켠 경우)을 확인하세요. 오늘 사용량이 0이어도 주·월 사용 이력과 합계, 돌아보기 버튼은 계속 보입니다.
-</td>
-</tr>
-<tr>
-<td width="45%" align="center"><img src="assets/screenshot-quota-alignment-ko.png" width="300" alt="한눈에 읽는 한도"></td>
-<td width="55%" valign="middle">
-<h3>한눈에 읽는 한도</h3>
-리셋 카운트다운에 실제 시각을 함께 표시하고, 모든 한도 행의 강조색 퍼센트를 오른쪽 끝에 정렬합니다. 설정에서 사용량·남은량을 고르면 숫자와 그래프가 모두 같은 기준으로 바뀝니다.
-</td>
-</tr>
-</table>
+<h2><img src="assets/readme/h-pokedex-ko.png" height="44" alt="채워 가는 도감"></h2>
 
-## 수집 아이템
+<p align="center"><img src="assets/readme/pokedex-ko.webp" width="69%" alt="지방별 도감: 라인이 졸업할 때마다 관동의 첫 줄들이 검은 실루엣에서 색으로 바뀝니다. 옆에는 신뇽이 망나뇽으로 진화하는 키우는 포켓몬의 카드."></p>
+
+1,025종 전체를 지방별로. 없는 포켓몬은 내 포켓몬이 졸업할 때까지 검은 실루엣으로 남습니다. 포켓몬마다 페이지(성격, 개체값,
+능력치, 기술, 도구별과 모델별 토큰이 담긴 육성 기록)가 있고, 모을 모습도 하나가 아닙니다: 리전폼, 피카츄의 코스튬 15종,
+Pokémon GO의 코스튬 포켓몬 217종(달마다 한 묶음, 3억 토큰마다 코스튬 알), 던전에서 얻는 메가, 원시, 거다이맥스 형태.
+
+<h2><img src="assets/readme/h-shop-ko.png" height="44" alt="쓴 토큰이 곧 재화"></h2>
+
+<p align="center"><img src="assets/readme/shop-ko.webp" width="87%" alt="쓸 수 있는 토큰 25.5억과 오박사의 조언이 있는 상점, 이상한 사탕과 알이 든 가방, 진화의 돌 업적."></p>
+
+5시간·주간 한도가 차는 만큼 요금제가 **이상한 사탕**을 줍니다. 어떤 요금제든 같은 속도이고, 한도가 없는 도구는 6,500만
+토큰마다 1개를 줍니다. 그동안 쓴 토큰으로 알(확률 표시), 사탕, 민트, 이로치 부적, 던전용 볼을 삽니다. 떠돌이 상인이 매일
+한 종류의 아이템을 되사 가고, 오박사가 다음에 할 일을 알려 줍니다. **업적**이 도감을 보상으로 바꿉니다: 진화의 돌 10종,
+세대마다 지방이 있는 체육관 배지 18종, 전설의 유물 40종 가까이, 폼 세트, 발굴로 캐는 화석 알 15개, 지방을 다 채울 때마다
+전설의 알, 그리고 메달.
+
+<details>
+<summary><b>수집 아이템 전체</b>: 진화의 돌, 유물, 폼, 배지</summary>
+<br>
 
 각 수집 아이템은 필요한 포켓몬을 도감에 등록하기 전까지 **잠겨** 있어요. 졸업시킨 포켓몬과 놓아준 포켓몬, 그리고 지금 키우는 포켓몬이 이미 도달한 단계가 모두 등록으로 인정돼요. 해금된 아이템은 모두 **트레이너** 탭의 **업적**에서 무료로 받으며, 트레이너 탭에 받을 수 있는 보상 수가 표시돼요. 업적 탭의 잠긴 카드에는 필요한 포켓몬이 표시되고, 아직 등록하지 않은 포켓몬은 회색으로 보여요. 받은 뒤에도 카드에 조건이 작게 남아요.
 
@@ -295,76 +227,99 @@ Pi는 모델 여러 개를 세션 로그 하나로 흘려보낼 수 있습니다
 | **악배지** | <img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/badges/59.png" width="28" height="28" alt="악배지"> | 악 | 성도 6 · 호연 10 · 신오 7 · 하나 16 · 칼로스 5 · 알로라 2 · 가라르 10 · 팔데아 13 | 에스퍼, 고스트 |
 | **페어리배지** | <img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/badges/48.png" width="28" height="28" alt="페어리배지"> | 페어리 | 관동 5 · 성도 8 · 호연 5 · 신오 2 · 하나 2 · 칼로스 13 · 알로라 12 · 가라르 8 · 팔데아 9 | 격투, 드래곤, 악 |
 
-## 던전
+</details>
+
+<h2><img src="assets/readme/h-dungeons-ko.png" height="44" alt="던전"></h2>
+
+<p align="center"><img src="assets/readme/dungeons-ko.webp" width="62%" alt="아레나에서 일대일로 다시 보는 배틀과 기술 기록. 옆에는 층과 팀이 보이는 달맞이산 탐험 중의 홈."></p>
+
+졸업한 포켓몬으로 팀을 꾸립니다. 저마다 규칙이 있는 다섯 단계, 열세 개의 던전 중 하나에 보내면, 쓰는 토큰이 팀을 한 층씩
+내려 보냅니다. 배틀은 게임과 같은 타입과 데미지 규칙으로 저절로 진행되고, 모두 다시 볼 수 있습니다. 오늘의 던전과 이번 주
+던전에서는 메가, 원시, 거다이맥스 형태를 얻고, 던전마다 숨은 전설이 있으며, 맨 끝에는 아르세우스가 기다립니다.
+
+<details>
+<summary><b>던전 규칙</b> 전체</summary>
+<br>
 
 졸업한 포켓몬이 다시 길을 나설 수 있어요. 5개 등급, 13개의 던전마다 저마다의 규칙(한 지방만, 전설 금지, 스타팅만 등)으로 팀을 받고, 다음 등급은 이전 등급의 던전을 모두 이기면 열려요. 도감 페이지에서 포켓몬마다 기술 4개를 고르고(또는 던전의 타입과 보스를 노리는 추천 기술을 그대로 두고. 오늘과 이번 주 던전은 알려진 보스를 노려요; 팀 자동 구성도 보스를 따져요) 팀을 보내면, 쓰는 토큰이 팀을 한 층씩 내려보내고 그동안 키우는 포켓몬의 성장은 멈춰요. 팀이 긴급 회복의 답을 기다리는 동안만은 다시 자라요(팀이 돌아올 때까지 알, 진화의 돌, 이상한 사탕도 쓸 수 없어요). 전투는 1대1로(쓰러지면 바로 다음 포켓몬이 나오고, 새 상대가 나오면 그 상대에게 더 강한 포켓몬과 교대해요) 게임의 타입, 능력치, 대미지 규칙대로 저절로 진행되고, 일지나 최근 30개를 통째로 간직하는 탐험 기록에서 무대처럼 다시 볼 수 있어요. 무대에서 내 포켓몬은 게임처럼 뒷모습으로 보여요(뒷모습 렌더가 없는 몇몇 폼은 앞모습). 3층마다 주사위가 길을 정해요: 위험한 길은 다음 주사위까지 전투와 함정이 늘어요. T2부터는 층에 다음 층을 건너뛰는 비밀 통로나 상자가 있는 숨겨진 방이 있을 수 있어요. 유물도 효과가 있어요: 모두에게 주는 성장 보너스, 던전 타입에 맞는 보너스, 그 타입이 약한 배지가 층을 싸게 해 줘요(성장처럼 더해져요). 맨 아래에는 보스가 기다려요: 이기면 앱이 가진 가장 좋은 볼을 알아서 던져, 잡으면 그 알을 받아요(마스터볼은 전설의 보스에게만, 팀 화면에서 체크해 두었을 때만). 이미 가진 보스는 대신 던전 등급의 알을 줘요. 전설의 보스는 알을 한 번만 주고(이미 가졌다면 이로치로, 이로치까지 가졌다면 전설의 알로) 그 뒤로는 전리품만 줘요. 그 포켓몬은 200M 토큰이면 졸업하고(보통 전설은 600M), 졸업할 때까지 다른 것으로 바꿀 수 없어요. T2부터는 상자에서도 알이 나와요. 져도 중간에 나와도 지나온 층의 전리품은 지켜요. 아르세우스는 마지막 던전인 시작의 방 끝에서 기다려요. 시작의 방은 T4처럼 전설의 열쇠 1개로 들어가고, 팀에는 메가나 원시 형태 하나, 거다이맥스 하나, 이로치 넷이 있어야 해요(형태는 이로치가 아니어도 돼요). 아르세우스는 다른 전설 보스보다 조금 덜 강하며, 던질 때마다 3번에 1번 잡혀요(마스터볼로는 반드시 잡혀요). 한 번 잡기 전에는 어떤 알에서도 태어나지 않아요. 잡은 뒤에는 다른 전설처럼 알에서도 나와 이로치도 노릴 수 있어요. 전리품(나무열매, 기력의조각, 볼, 개체값을 31로 올리는 캡슐, T2부터 민트, 이상한 사탕, 알)은 가방으로 들어가고, 유물 속 던전 메달은 던전을 처음 이길 때마다 보상을 줘요. 탐험은 한 번에 하나이고, 메뉴 막대에 층과, 손이 필요할 때 "!"가 떠요. **내 팀**에 포켓몬 6마리와 기술을 정해 두면 모든 팀 화면이 거기서 시작하고, 던전마다 페이지에서 야생 포켓몬, 전리품과 그 확률, 지난 탐험을 볼 수 있으며, 타입 상성표도 있어요.
 
 T3 던전을 하나 이기면 **오늘의 던전**(8층, 토큰 200M, 하루 한 번)이, T4를 이기면 **이번 주 던전**(12층, 하루 한 번, 보스는 한 주 동안 같고, 이기면 월요일까지 기다려요)이 열려요. 보스는 졸업시켰지만 아직 없는 포켓몬의 전투 형태예요: 오늘은 메가진화, 이번 주는 거다이맥스나 원시회귀, 전설의 메가진화. 쓰러뜨리면 그 형태는 영원히 내 것: 도감과 모든 형태 집계에 오르고, 포획 로그에 한 줄로 남고, 그 종의 졸업한 포켓몬이 팀 화면에서 골라 그 형태로 싸울 수 있어요. 전투 형태 메달은 5, 15, 30, 60, 100개와 전부에서 보상을 줘요.
 
-## 이 밖에도
+던전마다 숨은 보스도 있습니다. 그곳에 사는 전설이나 환상의 포켓몬이 백 번에 한 번 보스 대신 나오고, 잡으면 그 비밀의 알을 줍니다. 소원의덩어리는 그날 도전 전에 오늘의 던전이나 이번 주 던전의 보스를 바꿉니다. 거다이맥스 형태는 거다이맥스 가능한 포켓몬만 입을 수 있고, 입을 포켓몬 없이 얻은 전투 형태는 폼 알을 가져옵니다. 보물지도로 여는 알프의 유적은 아직 없는 전설이나 환상의 포켓몬을 뽑습니다.
 
-- **메뉴바 바로가기** — 우클릭·Control 클릭으로 오늘 요약, 새로고침, 도감, 설정, 플로팅 펫 표시·숨김, 종료 메뉴를 엽니다.
-- **저전력 모드** — 메뉴바 애니메이션을 배터리 절약 품질로 계속 표시합니다.
-- **재연결 시 새로고침** — 네트워크가 복구되면 사용량과 한도를 새로고침합니다.
-- **대표 포켓몬** — 도감에서 보유한 종을 골라 현재 키우는 포켓몬과 별개로 메뉴바와 선택적 플로팅 펫에 고정. 고정 중에는 메뉴바가 알·부화·진화를 따라가지 않지만, 육성 과정은 Home에서 계속 확인할 수 있습니다.
-- **애니메이션 품질** — 메뉴바 스프라이트와 플로팅 펫이 얼마나 부드럽게 움직일지 고릅니다(배터리 절약 / 기본 / 부드럽게). 상시 표시되는 두 표면이 같은 설정을 씁니다. 기본값 "배터리 절약"은 이 설정이 생기기 전과 같은 프레임 레이트이고, "기본"·"부드럽게"는 배터리를 더 씁니다(실측 유휴 CPU 약 1.8% / 약 5.1%).
-- **인터랙티브 플로팅 펫** — 호버로 오늘 사용량, 클릭으로 메인 창, 우클릭 메뉴, 한도 알림은 말풍선으로 표시.
-- **서비스별 탭** — Claude Code·Codex·Gemini CLI·Antigravity·OpenCode·Hermes Agent·Cursor·Grok CLI·Copilot CLI·Kiro CLI·Pi Agent·omp·omo·Aside·Kimi Code·Devin CLI 중 2개 이상 감지되면 작은 탭으로 상세를 서비스별 전환(오늘 합계는 통합 유지).
-- **공식 한도** — Claude·Codex·Antigravity 5시간/주간 사용률 + 리셋 카운트다운을 오늘 숫자 바로 아래에.
-- **추가 스캔 폴더** — 기본 경로 밖에 있는 로그를 위해 프로바이더별로 스캔 루트를 더 지정 (설정 → 고급).
-- **여러 Claude 계정** — 설정 폴더(`CLAUDE_CONFIG_DIR`)마다 따로 로그인한 Claude Code 계정은 공식 한도 아래에 각자의 탭이 생기고, 게이지·이상한 사탕·알림·오늘/이번 달 토큰을 따로 보여 줍니다. `~/.claude-*` 폴더와 export 된 `CLAUDE_CONFIG_DIR` 은 자동으로 찾고, 다른 위치는 설정 → 고급에서 추가합니다. 메뉴바 한도 %·컴패니언 기분·예측은 마지막으로 사용한 계정을 따릅니다(설정 → 일반 → 추적할 Claude 계정). 계정마다 claude.ai 세션 키를 따로 넣을 수 있어(설정 → 고급), Keychain 없이도 그 계정의 한도가 계속 갱신됩니다.
-- **소진 예측** — 현재 5시간 창이 100%에 도달할 시각 예측.
-- **인앱 업데이트** — 원클릭 업데이트 확인, 설정에 현재 버전 표시.
-- **통계 페이지**: 홈의 차트 버튼으로 주·월·연을 하나씩 봐요. 합계와 비용, 이전 기간과의 비교, 이 속도의 예상치, 막대마다 그날의 토큰·비용·도구·졸업을 보여 주는 그래프 하나, 토큰이 쓰인 곳(캐시 읽기·쓰기, 입력, 출력, 도구별), 졸업한 포켓몬. 그 아래 설치 이후의 모든 것: 토큰, 포켓몬, 포켓몬당 토큰, 기록(최고의 날·주·달, 연속 사용), 평소의 한 주. 기록과 비용은 올해와 작년분을 로컬에 보관합니다.
+악당 조직(스컬단, 마그마단, 아쿠아단, 갤럭시단, 로켓단)은 훔친 것을 갖고 있는 동안 저마다 아지트를 엽니다. 같은 단계 던전의 절반 길이이고, 끝에는 보스와 포켓몬 셋, 그 뒤에 보스의 상자가 있습니다(비주기의 상자에는 아주 드물게 아머드 뮤츠가 들어 있습니다. 내 뮤츠가 던전에서 입을 수 있는 형태입니다).
 
-- **로컬 저장 백업** — 자동 스냅샷과 손상 복구를 지원하며 설정에서 이전 저장 상태를 복원할 수 있습니다. 백업 기록은 접힌 상태로 시작하며 펼쳐서 확인합니다. **스냅샷 만들기**는 목록 밖에서 바로 사용할 수 있습니다.
-- **포켓몬 폼 수집** — 리전폼을 포함해 모든 세대의 다른 폼을 수집하고 폼별 개체를 확인하며, 보유한 폼을 메뉴바·플로팅 펫의 대표로 고릅니다. 모습은 진화와 저장·내보내기에도 이어지고 기존 안농 문자 저장도 읽습니다. [폼 목록](docs/reference/pokemon-forms.md)을 참고하세요.
-- **전체 도감**: TokenDex처럼 모든 종을 지방별로 보여 줘요. 완성률과 이로치, 지방마다 진행률과 희귀도, 잡은 종은 희귀도 색으로, 본 종은 흐리게, 없는 종은 번호와 검은 실루엣으로, 모든 스프라이트는 같은 비율로. 전체·보유(페이지별 격자)·미보유로 바꿔 봐요. 전체는 이로치와 진화 라인(아직 없는 종 포함)으로, 미보유는 진화 라인으로 거를 수 있어요.
-- **이상한 사탕 일괄 사용** — 여러 사탕을 한 번에 사용하고, 사용 전 성장 결과를 미리 볼 수 있습니다.
-- **메뉴바 포켓몬**: 메뉴바 포켓몬을 움직이게, 정지(한 프레임, 다시 그리지 않음), 또는 숨겨서 사용량 글자만 보이게 고릅니다(설정 → 일반). 글자 줄을 모두 끄면 숨긴 포켓몬이 정지 상태로 돌아와 늘 누를 곳이 남습니다.
-- **새 폼 배지**: 그 라인에 없던 폼으로 태어난 포켓몬은 자라는 동안 홈에, 졸업 뒤에는 포획 기록에 표시됩니다.
-- **피카츄의 옷**: 피카츄가 올 때마다 아직 없는 옷이나 모자를 하나 가져와 자라는 동안 입어요. 도감의 피카츄 페이지에서 다른 피카츄가 입을 옷을 고릅니다. 15개를 모두 모으면 전기구슬을 받아요.
-- **생일 선물**: 설정에 생일을 넣으면 그날부터 3개월 안에 앱을 열면 배너가 선물 알을 건네요. 1년에 한 번. 무엇이 태어날지는 비밀이에요.
-- **이벤트 알**: 크리스마스, 새해, 밸런타인데이, 포켓몬 데이, 부활절, 핼러윈, 각 계절, 그리고 첫 포획 기념일마다 그날을 위해 그린 알이 와요. 이벤트 동안과 그 뒤 2주 동안 배너가 알을 건네요. 1년에 한 번. 계절 알은 그 계절 중 언제든 받을 수 있고, 계절마다 한 번이에요. 그 이벤트의 포켓몬이 태어나고, 이로치일 때가 많아요.
-- **코스튬 포켓몬**: 포켓몬 GO의 코스튬 포켓몬 217마리가 달마다 묶음으로(새해, 핼러윈, 겨울 축제...) 해마다 돌아와요. 토큰 3억마다 이번 달 코스튬 알 1개, 아직 없는 코스튬부터 나와요. 코스튬의 첫 단계로 태어나 같은 코스튬을 입은 단계로만 진화해요. 코스튬만 새로우면 홈에 "새 코스튬"이라고 나와요. 컬렉션의 가면 버튼에서 달마다 모은 것과 실루엣, 다음 알까지 남은 토큰을 볼 수 있어요.
-- **새 소식**: 신문 버튼에서 모든 변경을 업데이트별로 새 기능, 개선, 수정으로 나눠 볼 수 있고, 업데이트 뒤에는 지난번 이후 바뀐 점을 배너가 알려 줘요.
-- **아이디어**: 전구 버튼으로 아이디어나 버그를 이 저장소의 이슈로 보내요. GitHub CLI(`gh`)로 로그인돼 있으면 앱이 직접 올리고, 아니면 브라우저에 미리 채워 열어요. 앱은 토큰을 갖고 있지 않아요.
-- **한도 사용 페이스** — 게이지의 경과 시간 표식과 6단계 색상으로 사용 속도를 확인합니다. 메뉴바 한도 비율도 같은 색상을 사용합니다.
+</details>
 
-<img src="assets/screenshot-usage-recap-ko.png" width="360" alt="선택한 기간의 사용량 돌아보기">
+<h2><img src="assets/readme/h-world-ko.png" height="44" alt="악당, 이벤트, 운"></h2>
 
-<small>위 홈·설정·폼·상점·가방·난이도·일별 차트·회고 이미지는 샘플 데이터로 실제 UI를 로컬 렌더링한 이미지입니다.</small>
+<p align="center"><img src="assets/readme/world-ko.webp" width="87%" alt="홈에서 이상한 사탕을 훔치는 마그마단, 오늘의 상자가 기다리는 어드벤트 캘린더, 91점의 운 화면."></p>
 
-## 지원 도구
+- **악당 조직**이 하루 한 번, 8:00에서 17:30 사이에 가방에서 아이템 하나를 훔쳐 갑니다. 팀으로 쫓아가거나 나중에
+  아지트에서 되찾으세요. 로켓단은 절대 잡히지 않습니다.
+- **이벤트**: 12월의 어드벤트 캘린더, 크리스마스, 새해, 밸런타인데이, 포켓몬 데이, 부활절, 핼러윈, 계절마다, 첫 포획
+  기념일마다 오는 알, 생일 선물 알, 그리고 이 모두를 담은 달력.
+- **운**: 부화, 이로치, 개체값, 던전 수확을 똑같은 뽑기를 한 트레이너 10,000명과 비교합니다.
 
-| 도구 | 집계 범위 | 공식 한도 |
-|---|---|---|
-| **Claude Code** | 오늘 · 5시간 블록 · 주 · 월 | ✅ 5시간 / 주간 |
-| **Codex** | 오늘 · 주 · 월 | ✅ 5시간 / 주간 |
-| **Gemini CLI** | 오늘 · 주 · 월 | — |
-| **Antigravity** | 오늘 · 5시간 블록 · 주 · 월 | ✅ 5시간 / 주간 |
-| **OpenCode** | 오늘 · 5시간 블록 · 주 · 월 | ✅ 5시간 / 주간 / 월간 (OpenCode Go) |
-| **Hermes Agent** | 오늘 · 5시간 블록 · 주 · 월 | — |
-| **Cursor** | 오늘 · 5시간 블록 · 주 · 월 | — |
-| **Grok Build CLI** | 오늘 · 5시간 블록 · 주 · 월 | ✅ 크레딧 한도 (주간) |
-| **Copilot CLI** | 오늘 · 5시간 블록 · 주 · 월 | — |
-| **Kiro CLI** | 오늘 · 5시간 블록 · 주 · 월 | — (추정치) |
-| **Pi Agent** | 오늘 · 5시간 블록 · 주 · 월 | — |
-| **omp** (oh-my-pi) | 오늘 · 5시간 블록 · 주 · 월 | — |
-| **omo** (senpi) | 오늘 · 5시간 블록 · 주 · 월 | — |
-| **Aside** | 오늘 · 5시간 블록 · 주 · 월 | — |
-| **Kimi Code** | 오늘 · 5시간 블록 · 주 · 월 | — |
-| **Devin CLI** | 오늘 · 5시간 블록 · 주 · 월 | — |
+<h2><img src="assets/readme/h-mac-ko.png" height="44" alt="Mac 위에서"></h2>
 
-Grok 지원은 Grok Build CLI의 로컬 세션 로그를 읽습니다. Grok Bot의 클라우드 사용량과 구독 한도는 연동되어 있지 않습니다.
+<p align="center"><img src="assets/readme/desk.webp" width="60%" alt="메뉴바 아이템의 네 가지 모습(다음 단계까지의 토큰과 상점 토큰, 오늘 토큰과 Claude 한도, 오늘 토큰과 비용, 포켓몬만)과 그 아래에서 움직이는 플로팅 신뇽."></p>
 
-모두 로컬에서 읽습니다 — 외부 사용량 CLI 불필요. 도구는 프로바이더 구현과 등록으로 추가합니다([CONTRIBUTING.ko.md](CONTRIBUTING.ko.md) 참고).
+- **메뉴바**에는 움직이거나 멈춘(또는 숨긴) 포켓몬 옆에 고른 숫자가 보입니다: 다음 단계까지의 토큰과 상점 토큰, 또는 오늘
+  토큰, 비용, 게이지 색의 한도.
+- **플로팅 펫**은 포켓몬을 바탕화면에 48~384 px로 띄웁니다. 마우스를 올리면 오늘 사용량, 클릭하면 Tokedex가 열리고, 한도
+  알림은 그 위에 말풍선으로 뜹니다.
+- **설정**은 8개 언어(영어, 한국어, 일본어, 스페인어, 프랑스어, 포르투갈어, 독일어, 러시아어)를 지원하고, 백업, 저장 파일
+  내보내기와 가져오기, Keychain 관련 스위치를 모두 담고 있습니다.
 
-## 설치
+<p align="center"><img src="assets/readme/mac-ko.webp" width="59%" alt="설정: 언어, 대표 포켓몬, 생일, 오박사의 조언, 갱신 주기, 애니메이션. 고급: claude.ai 세션 키, Keychain 스위치, 추가 Claude 계정."></p>
 
-### 요구사항
+<details>
+<summary><b>그 밖의 모든 것</b></summary>
+<br>
 
-macOS 14+ (Apple Silicon 또는 Intel). 끝입니다 — 토큰 사용량은 로컬 Claude Code·Codex·Gemini CLI·Antigravity·OpenCode·Hermes Agent·Cursor·Grok CLI·Copilot CLI·Kiro CLI·Pi Agent·omp·omo·Aside·Kimi Code·Devin CLI 데이터에서 직접 읽으며 외부 사용량 CLI가 필요 없습니다.
+**추적**
+
+- **도구별 탭**: 도구가 둘 이상이면 작은 탭으로 상세와 한도를 넘나듭니다. 오늘 합계는 합친 그대로입니다.
+- **모델별 구성**: 세션 로그 하나에 여러 모델이 지나가는 경우(Pi) 실제 모델 id로 나눠, 큰 것부터 보여 줍니다.
+- **한눈에 읽는 한도**: 리셋 카운트다운에 시각이 함께 나오고, 퍼센트는 오른쪽 끝에 맞춰 정렬되며, 여섯 가지 색 단계가 페이스를 보여 줍니다. 메뉴바에서도 같습니다.
+- **소진 예측**: 지금 페이스로 현재 5시간 창이 언제 100%에 닿는지.
+- **여러 Claude 계정**: 자기 설정 폴더(`CLAUDE_CONFIG_DIR`)를 쓰는 Claude Code 로그인마다 공식 한도 아래 탭이 생기고, 게이지, 이상한 사탕, 알림, 오늘/이번 달 토큰을 따로 가집니다. `~/.claude-*` 폴더와 export 된 `CLAUDE_CONFIG_DIR`는 자동으로 찾고, 다른 폴더는 설정 → 고급에서 추가합니다. 메뉴바 퍼센트, 포켓몬 기분, 예측은 마지막으로 쓴 계정을 따릅니다(설정 → 일반 → 추적할 Claude 계정).
+- **claude.ai 세션 키**: 설정 → 고급에 계정마다 붙여 넣으면 저장하는 즉시 검증합니다. 그 뒤 한도는 Keychain 없이 claude.ai에서 바로 오고, 자동 폴링이 계속 갱신합니다.
+- **추가 스캔 폴더**: 도구별, 쉼표나 줄바꿈 구분, `*` 와일드카드, 지금 일치하는 폴더 수를 바로 보여 줍니다. 기본 경로에 더해질 뿐 대신하지 않습니다.
+- **장애 배너**: Claude와 OpenAI의 상태 페이지 장애를 팝오버에 보여 줍니다(끌 수 있습니다).
+- **재연결 시 갱신**: 네트워크가 돌아오면 사용량과 한도를 다시 읽습니다.
+
+**육성**
+
+- **모두 같은 성장 속도**: 성장 임계와 상점 가격은 기본 표의 10분의 1입니다. 이미 졸업시킨 라인에서 태어난 포켓몬은 2배 빨리 자라고, 아이템과 배지의 성장 보너스는 더해지며(+25%와 +25%는 +50%), 반복 보너스가 그 합에 곱해집니다. 홈의 보너스 페이지가 하나하나 보여 주고, 성장 막대에 마우스를 올리면 정확한 토큰이 나옵니다.
+- **이상한 사탕, 민트, 왕관**: 사탕 여러 개를 성장 미리보기와 함께 한 번에 쓰고, 민트로 졸업한 포켓몬의 성격을 다시 뽑고, 던전에서 얻는 은색왕관과 금색왕관으로 개체값을 31로 올립니다.
+- **이로치**: 이로치는 진화해도 색을 유지하고, 메뉴바, 홈, 도감 어디서나 그 색으로 보이며, 전용 알림이 옵니다.
+- **새 폼, 중복 배지**: 그 라인에 없던 폼으로 태어난 포켓몬은 그렇다고 알려 주고, 100% 중복이면 새로 가져올 것이 없으니 보내도 잃는 것이 없습니다.
+- **폼**: 개체의 폼은 진화를 따라가고, 저장과 내보내기에 남으며, 메뉴바에 고정할 수 있습니다. [폼 카탈로그](docs/reference/pokemon-forms.md)를 보세요.
+- **즐겨찾기**: 도감 페이지의 하트, 그리고 도감, 포획 로그, 팀 화면의 ♥ 필터.
+- **대표 포켓몬**: 가진 종이나 폼을 키우는 포켓몬과 별개로 메뉴바와 플로팅 펫에 고정합니다.
+- **이미지로 복사**: 키우는 포켓몬의 카드, 운 화면, 던전 카드를 그림으로 복사해 대화에 붙여 넣을 수 있습니다.
+- **오박사의 조언**(상점): 다음에 살 것, 남길 것, 보낼 것, 그리고 토큰을 들일 만한 던전. 설정에서 끌 수 있습니다.
+
+**앱**
+
+- **메뉴바 바로가기**: 우클릭이나 Control 클릭으로 오늘 요약, 새로고침, 도감, 설정, 플로팅 펫 표시, 종료. 팝오버 아래의 눈 버튼은 회의 때를 위해 메뉴바의 포켓몬을 숨깁니다.
+- **애니메이션 품질**: 절전(기본), 균형, 부드럽게. 메뉴바 스프라이트와 플로팅 펫이 함께 씁니다(뒤의 둘은 유휴 CPU 실측 약 1.8%, 5.1%). 저전력 모드에서는 절전을 유지합니다.
+- **로컬 저장 백업**: 자동 스냅샷, 손상 복구, 설정의 복원 화면. 저장 파일을 내보내 다른 Mac에서 가져올 수 있습니다.
+- **새 소식**: 신문 버튼이 모든 변경을 업데이트별로, 새 기능, 개선, 수정으로 묶어 보여 줍니다. 업데이트 뒤에는 지난번 이후 바뀐 것을 배너로 알려 줍니다.
+- **아이디어**: 전구 버튼으로 아이디어나 버그를 이 저장소의 이슈로 보냅니다. GitHub CLI(`gh`)에 로그인돼 있으면 앱이 바로 올리고, 아니면 브라우저에 채워진 채로 엽니다. 앱은 토큰을 갖고 있지 않습니다.
+- **앱 내 업데이트**: 클릭 한 번. 현재 버전은 설정에 보입니다.
+- **메뉴바의 탐험**: 팀이 탐험하는 동안 메뉴바에 층("3/8")이 보이고, 팀이 부르면 "!"가 뜹니다.
+
+</details>
+
+<sub>이 페이지의 모든 화면은 샘플 저장 데이터와 샘플 사용량으로 그린 앱 자체의 화면이고, 영상은 한 장씩 그렸습니다
+(<code>Tests/TokedexTests/ReadmeShotsTests.swift</code>). 둘레의 픽셀 아트는 <code>scripts/readme/</code>가 그립니다.</sub>
+
+<h2><img src="assets/readme/h-install-ko.png" height="44" alt="설치"></h2>
+
+macOS 14 이상, Apple Silicon 또는 Intel.
 
 ### Homebrew
 
@@ -372,28 +327,32 @@ macOS 14+ (Apple Silicon 또는 Intel). 끝입니다 — 토큰 사용량은 로
 brew install --cask killianhzr/tap/tokedex
 ```
 
-ad-hoc/자체 서명 앱이라 Cask 설치 시 격리 속성을 자동 제거합니다.
+### 직접 내려받기
 
-### 직접 설치 (Homebrew 없이)
-
-Homebrew를 쓰지 않는다면 [최신 릴리스](https://github.com/killianhzr/Tokedex/releases/latest)에서 `Tokedex.zip`을 내려받아 압축을 풀고 `Tokedex.app`을 `/Applications`로 드래그합니다.
-
-이 앱은 ad-hoc/자체 서명(Apple 개발자 계정 공증 없음)이라 첫 실행 시 Gatekeeper가 "확인되지 않은 개발자" 경고를 띄웁니다. 아래 둘 중 하나로 한 번만 해제하면 됩니다.
-
-- **Finder:** `Tokedex.app`을 우클릭(또는 Control+클릭) → **열기** → 대화상자에서 **열기**를 다시 클릭.
-- **터미널:** `xattr -dr com.apple.quarantine /Applications/Tokedex.app`
-
-(Homebrew Cask는 격리 속성을 자동 제거하므로 이 과정이 필요 없습니다.)
+[최신 릴리스](https://github.com/killianhzr/Tokedex/releases/latest)에서 `Tokedex.zip`을 내려받아 압축을 풀고
+`Tokedex.app`을 응용 프로그램 폴더로 옮깁니다. 처음 열 때 macOS가 막으면(macOS 15 이상) **시스템 설정 → 개인정보 보호 및
+보안**을 열고 Tokedex 옆의 **그래도 열기**를 누르세요.
 
 ### 소스 빌드
 
+Xcode 16 이상.
+
 ```bash
-swift build                  # 디버그
-swift test                   # 단위 테스트
-./scripts/build-app.sh       # release → Tokedex.app → /Applications
+git clone https://github.com/killianhzr/Tokedex.git && cd Tokedex
+./scripts/build-app.sh       # Tokedex.app을 빌드해 /Applications에 넣습니다
+swift test                   # 테스트
 ```
 
-## 데이터 소스
+업데이트는 앱 안에서 클릭 한 번으로 받습니다.
+
+<h2><img src="assets/readme/h-privacy-ko.png" height="44" alt="프라이버시"></h2>
+
+사용량 로그, 프롬프트, 프로젝트 경로는 Mac 밖으로 나가지 않습니다. 다만 포켓몬 데이터와 스프라이트, 로그인한 도구의 공식
+한도, 프로바이더 상태 페이지, 업데이트 확인을 위해 인터넷에 접속합니다.
+
+<details>
+<summary><b>데이터 소스</b>: 앱이 읽는 모든 파일과 호스트</summary>
+<br>
 
 | 소스 | 용도 | 비고 |
 |---|---|---|
@@ -419,37 +378,42 @@ swift test                   # 단위 테스트
 | `~/.aside/u/*/state.db` | Aside daily/blocks/weekly/monthly | SQLite 턴 합계 읽기 전용; 삭제된 턴은 스캔 캐시 초기화까지 집계 유지; 기록된 비용만 사용 |
 | `~/.kimi-code/sessions/**/agents/*/wire.jsonl` | Kimi Code daily/blocks/weekly/monthly | 모든 `usage.record`(요청 단위, `turn`·`session` 스코프)를 메인·서브에이전트 wire 파일 전체에서 합산; `$KIMI_CODE_HOME` 과 Kimi 데스크톱 런타임 루트 지원; `/fork` 사본은 레코드 내용으로 중복 제거; Kimi 는 비용을 기록하지 않아 비용은 '없음'으로 표시 |
 | `~/.local/share/devin/cli/sessions.db` | Devin CLI daily/blocks/weekly/monthly | SQLite 읽기 전용; `message_nodes`의 metrics와 세션 모델을 연결; input과 캐시 토큰은 별도 집계; 같은 세션의 분기 사본은 message ID로 중복 제거; `$XDG_DATA_HOME`과 추가 스캔 폴더 지원; 비용은 추정하지 않음 |
-| Keychain(`Claude Code-credentials`, 다른 설정 폴더마다 `Claude Code-credentials-<hash>`) / `<설정 폴더>/.credentials.json` → `api.anthropic.com` | 계정별 Claude 공식 5h/주간 % | 비공식 endpoint; Keychain 은 **갱신 버튼을 누를 때만** 읽음 — 자동 폴링은 읽지 않음 |
+| Keychain(`Claude Code-credentials`, 다른 설정 폴더마다 `Claude Code-credentials-<hash>`) / `<설정 폴더>/.credentials.json` → `api.anthropic.com` | 계정별 Claude 공식 5h/주간 % | 비공식 endpoint; Keychain 은 **갱신 버튼을 누를 때만** 읽음: 자동 폴링은 읽지 않음 |
 | `codex app-server` | Codex 공식 5h/주간 % | 로컬 자식 프로세스; 계정 snapshot만, 모델 turn 없음 |
-| [PokéAPI](https://pokeapi.co/) — `pokeapi.co`, `graphql.pokeapi.co` | 포켓몬 종·능력치·특성·기술·진화 | 런타임 fetch; 로컬 캐시, 번들 안 함 |
+| [PokéAPI](https://pokeapi.co/): `pokeapi.co`, `graphql.pokeapi.co` | 포켓몬 종·능력치·특성·기술·진화 | 런타임 fetch; 로컬 캐시, 번들 안 함 |
 | `raw.githubusercontent.com/PokeAPI/sprites` | 포켓몬·아이템 스프라이트 | 런타임 fetch; Application Support 에 캐시, 번들 안 함 |
-| `status.claude.com`, `status.openai.com` | 프로바이더 장애 배너 | statuspage 요약; 표시 전용 — 설정에서 끌 수 있음 |
+| `status.claude.com`, `status.openai.com` | 프로바이더 장애 배너 | statuspage 요약; 표시 전용: 설정에서 끌 수 있음 |
 | `api.github.com` | 업데이트 확인 | 최신 릴리스 태그; 기동 시와 팝오버를 열 때 |
+| `github.com` (릴리스 다운로드) | 업데이트 | 서명된 `Tokedex.zip`, 업데이트를 누를 때만 |
 
-로그가 **위 기본 경로 밖**에 있으면 **설정 → 고급 → 추가 스캔 폴더**에 그 폴더를 넣습니다. 프로바이더를 먼저 고르세요 — 폴더는 그 프로바이더만 파싱하므로, Gemini 칸에 Claude 로그를 넣으면 토큰이 잘못 귀속됩니다. 추가 폴더는 기본 위치에 *더해질* 뿐 대체하지 않습니다.
+로그가 **위 기본 경로 밖**에 있으면 **설정 → 고급 → 추가 스캔 폴더**에 그 폴더를 넣습니다. 프로바이더를 먼저 고르세요: 폴더는 그 프로바이더만 파싱하므로, Gemini 칸에 Claude 로그를 넣으면 토큰이 잘못 귀속됩니다. 추가 폴더는 기본 위치에 *더해질* 뿐 대체하지 않습니다.
 
-## 프라이버시 & 권한
+</details>
+
+<details>
+<summary><b>프라이버시 & 권한</b> 전체</summary>
+<br>
 
 - **온디바이스 우선.** 토큰 사용량은 로컬 Claude Code·Codex·Gemini CLI·Antigravity·OpenCode·Hermes Agent·Cursor·Grok CLI·Copilot CLI·Kiro CLI·Pi Agent·omp·omo·Aside·Kimi Code·Devin CLI 데이터에서 직접 읽습니다. 사용량을 업로드하거나 모델 turn을 실행하지 않습니다. Claude 사용량을 계정별로 나누려고 설정 폴더마다 `history.jsonl` 에서 세션 id 와 프롬프트 시각만 읽습니다. 프롬프트 내용은 읽지 않고 Mac 밖으로 보내지도 않습니다.
-- **외부 요청.** 앱은 완전 오프라인이 아닙니다. 15개 호스트에 접속합니다 — `pokeapi.co`·`graphql.pokeapi.co`(종·진화), `raw.githubusercontent.com`(스프라이트), `api.anthropic.com`(Claude 공식 한도), `claude.ai`(설정에서 claude.ai 세션 키를 저장한 경우의 Claude 공식 한도 — 그 키만, 프롬프트·프로젝트 경로 없음), `cursor.com`(로컬에서 Cursor 에 로그인한 경우 Cursor 사용량 요약 — 세션 자격증명만, 프롬프트·프로젝트 경로 없음), `api2.cursor.sh`(Cursor 공식 월간 included usage — Bearer JWT만, IDE 로그인과 동일한 자격증명), `opencode.ai`(로컬에 OpenCode Go 키가 연결된 경우의 OpenCode Go 공식 한도 — API 키만), `cli-chat-proxy.grok.com`(Grok CLI 에 로그인한 경우의 Grok 공식 크레딧 한도 — 액세스 토큰만), `cloudcode-pa.googleapis.com`·`daily-cloudcode-pa.googleapis.com`(Antigravity 공식 한도)와 `oauth2.googleapis.com`(토큰 갱신), `status.claude.com`·`status.openai.com`(장애 배너 — 설정에서 끌 수 있음), `api.github.com`(업데이트 확인). **어느 요청에도 사용량 로그·프롬프트·프로젝트 경로는 담기지 않습니다** — 요청 자체만 나갑니다(Cursor 는 웹 대시보드와 동일하게 본인 사용량 행을 가져오기 위해 세션 쿠키를 보냅니다).
+- **외부 요청.** 앱은 완전 오프라인이 아닙니다. 16개 호스트에 접속합니다: `pokeapi.co`·`graphql.pokeapi.co`(종·진화), `raw.githubusercontent.com`(스프라이트), `api.anthropic.com`(Claude 공식 한도), `claude.ai`(설정에서 claude.ai 세션 키를 저장한 경우의 Claude 공식 한도: 그 키만, 프롬프트·프로젝트 경로 없음), `cursor.com`(로컬에서 Cursor 에 로그인한 경우 Cursor 사용량 요약: 세션 자격증명만, 프롬프트·프로젝트 경로 없음), `api2.cursor.sh`(Cursor 공식 월간 included usage: Bearer JWT만, IDE 로그인과 동일한 자격증명), `opencode.ai`(로컬에 OpenCode Go 키가 연결된 경우의 OpenCode Go 공식 한도: API 키만), `cli-chat-proxy.grok.com`(Grok CLI 에 로그인한 경우의 Grok 공식 크레딧 한도: 액세스 토큰만), `cloudcode-pa.googleapis.com`·`daily-cloudcode-pa.googleapis.com`(Antigravity 공식 한도)와 `oauth2.googleapis.com`(토큰 갱신), `status.claude.com`·`status.openai.com`(장애 배너: 설정에서 끌 수 있음), `api.github.com`(업데이트 확인), `github.com`(업데이트를 누를 때 받는 업데이트 자체). **어느 요청에도 사용량 로그·프롬프트·프로젝트 경로는 담기지 않습니다**: 요청 자체만 나갑니다(Cursor 는 웹 대시보드와 동일하게 본인 사용량 행을 가져오기 위해 세션 쿠키를 보냅니다).
 - **Keychain(선택).** Claude OAuth 자격증명은 **갱신 버튼을 누를 때만** 읽습니다(설정, 또는 팝오버의 한도 행). 자동 폴링은 Keychain 을 건드리지 않으므로 비밀번호 프롬프트가 뜨지 않고, `~/.claude/.credentials.json` 이 있으면 매 폴마다 다시 읽어 `/login` 으로 계정을 바꿔도 갱신 버튼 없이 따라갑니다. 토큰은 메모리에만 두며 **앱 자체 Keychain 항목은 만들지 않습니다.** 자격증명 파일이 없으면 캐시 토큰이 만료될 때까지(또는 갱신 버튼을 누를 때까지) 한도는 이전 값으로 남습니다. 설정에서 끄면 한도 섹션만 숨겨집니다. Claude 계정이 여러 개면 갱신할 때 다른 설정 폴더의 항목도 폴더마다 한 번씩 읽고, 프롬프트를 거절하면 나머지는 묻지 않습니다.
 - **포켓몬 데이터와 에셋**은 런타임에 PokéAPI에서 받아오며 `~/Library/Application Support/Tokedex/`에만 캐시됩니다. 생성된 개체값(IV·성별·특성·배운 기술 등)은 값이 변하지 않도록 로컬 파트너 세이브에 저장됩니다. 앱 바이너리와 릴리스 아티팩트에는 포켓몬 에셋이 포함되지 않습니다.
 
-## 기여자
+</details>
 
-크기에 상관없이 모든 기여를 환영합니다 — 빌드·테스트·풀 리퀘스트 방법은 [CONTRIBUTING.ko.md](CONTRIBUTING.ko.md)를 참고하세요.
+<h2><img src="assets/readme/h-license-ko.png" height="44" alt="라이선스 & 면책"></h2>
 
-[![Contributors](https://contrib.rocks/image?repo=killianhzr/Tokedex)](https://github.com/killianhzr/Tokedex/graphs/contributors)
-
-## 라이선스 & 면책
-
-**MIT** — [LICENSE](LICENSE) 참고. MIT는 본 프로젝트의 **원본 소스 코드에만** 적용되며, 앱을 통해 접근하는 제3자의 상표·아트워크·데이터에 대한 권리는 부여하지 않습니다.
+**MIT**: [LICENSE](LICENSE) 참고. MIT는 본 프로젝트의 **원본 소스 코드에만** 적용되며, 앱을 통해 접근하는 제3자의 상표·아트워크·데이터에 대한 권리는 부여하지 않습니다.
 
 Tokedex는 **비공식·비상업 팬 프로젝트**입니다. **Nintendo, Game Freak, Creatures Inc., The Pokémon Company와 제휴·보증·후원·승인 관계가 없습니다.** "포켓몬(Pokémon)"과 관련 명칭·캐릭터·이미지는 각 권리자의 상표 및 저작물이며, 본 프로젝트는 어떤 포켓몬 지식재산에 대해서도 소유권이나 권리를 주장하지 않습니다.
 
 - **앱 바이너리와 릴리스 아티팩트에는 포켓몬 에셋이 포함되지 않습니다.** 포켓몬 종 데이터와 스프라이트는 공개 [PokéAPI](https://pokeapi.co)에서 **런타임에** 받아 사용자 기기에 로컬 캐시되며, PokéAPI를 통해 제공되는 스프라이트 이미지의 권리는 각 권리자에게 있습니다.
-- 저장소 문서(스크린샷/GIF)에 보이는 포켓몬 이미지는 앱 기능 설명 목적으로만 표시됩니다.
+- 저장소 문서(스크린샷과 애니메이션)에 보이는 포켓몬 이미지는 앱 기능 설명 목적으로만 표시됩니다.
 - 본 앱은 **개인적·비상업적 용도로만** 무료 제공됩니다.
 - 권리자께서 본 프로젝트에 대해 우려가 있으시면 이슈를 열거나 메인테이너에게 연락 주시면 신속히 대응하겠습니다.
 
 *본 프로젝트는 어떠한 보증도 없이 "있는 그대로" 제공됩니다. 본 고지는 법률 자문이 아닙니다.*
+
+<h2><img src="assets/readme/h-thanks-ko.png" height="44" alt="감사의 말"></h2>
+
+Tokedex는 [chattymin](https://github.com/chattymin)님의 [PokeTokenBar](https://github.com/chattymin/PokeTokenBar)에서 출발했습니다. 그 뒤로 앱은 완전히 새로 만들어졌지만, 시작은 거기였습니다. 고맙습니다.

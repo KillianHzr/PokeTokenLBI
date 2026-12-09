@@ -1,166 +1,105 @@
-<div align="center">
+<p align="center">
+  <img src="assets/readme/banner.webp" width="100%" alt="Tokedex. Your AI coding tokens, hatched into Pokémon. A precise token tracker underneath. A terminal fixes a test while its token counter climbs; the tokens fly into a red pixel egg, which fills its ring, cracks and hatches into a black silhouette with a question mark.">
+</p>
 
-<img src="assets/icon.png" width="128" alt="Tokedex icon">
+<p align="center">
+  A menu bar app for macOS 14 and later. It reads the logs your coding tools already write,<br>
+  counts and prices every token, and spends them on a Pokémon that grows while you work.
+</p>
 
-# Tokedex
+<p align="center">
+  <a href="https://www.apple.com/macos/"><img src="https://img.shields.io/badge/macOS-14%2B-0969da" alt="macOS 14+"></a>
+  <a href="https://swift.org"><img src="https://img.shields.io/badge/Swift-6-f05138" alt="Swift 6"></a>
+  <a href="#homebrew"><img src="https://img.shields.io/badge/Homebrew-cask-8957e5" alt="Homebrew cask"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-3fb950" alt="MIT license"></a>
+</p>
 
-**Your AI coding tokens, hatched into Pokémon — right in your menu bar.**
+<p align="center"><b>English</b> · <a href="README.ko.md">한국어</a> · <a href="README.ja.md">日本語</a></p>
 
-[![Release](https://img.shields.io/github/v/release/killianhzr/Tokedex?color=444d56&label=release)](https://github.com/killianhzr/Tokedex/releases)
-[![macOS](https://img.shields.io/badge/macOS-14%2B-0969da)](https://www.apple.com/macos/)
-[![Swift](https://img.shields.io/badge/Swift-6-f05138)](https://swift.org)
-[![Homebrew](https://img.shields.io/badge/Homebrew-cask-8957e5)](#homebrew)
-[![License](https://img.shields.io/badge/license-MIT-3fb950)](LICENSE)
-[![Sponsor](https://img.shields.io/badge/Sponsor-%E2%99%A5-ea4aaa?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/killianhzr)
+<h2><img src="assets/readme/h-how.png" height="40" alt="How it works"></h2>
 
-<a href="https://trendshift.io/repositories/84522?utm_source=repository-badge&amp;utm_medium=badge&amp;utm_campaign=badge-repository-84522" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/repositories/84522" alt="killianhzr%2FTokedex | Trendshift" width="250" height="55"/></a>
-<a href="https://trendshift.io/repositories/84522?utm_source=trendshift-badge&amp;utm_medium=badge&amp;utm_campaign=badge-trendshift-84522" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/trendshift/repositories/84522/daily?language=Swift" alt="killianhzr%2FTokedex | Trendshift" width="250" height="55"/></a>
+<p><img src="assets/readme/how.webp" width="100%" alt="1, you code: a terminal fixes a login test. 2, Tokedex counts: its Home page, today's tokens climbing while the Dragonair raised evolves into Dragonite. 3, your Pokémon grows: an egg fills with tokens and hatches."></p>
 
-**English** · [한국어](README.ko.md) · [日本語](README.ja.md)
+There is nothing to set up. Tokedex reads the local logs of Claude Code, Codex, Gemini CLI, Antigravity, OpenCode,
+Hermes Agent, Cursor, Grok CLI, Copilot CLI, Kiro CLI, Pi Agent, omp, omo, Aside, Kimi Code and Devin CLI, and your
+tokens do the rest.
 
-</div>
+<details>
+<summary><b>A Pokémon's life</b>, in numbers</summary>
+<br>
 
-Tokedex turns the AI coding tokens you're already burning — Claude Code, Codex, Gemini CLI, Antigravity, OpenCode, Hermes Agent, Cursor, Grok CLI, Copilot CLI, Kiro CLI, Pi Agent, omp, omo, Aside, Kimi Code & Devin CLI — into a growing **Pokémon companion** in your macOS menu bar. Spend tokens, hatch an egg, evolve it through its real evolution line, graduate it into your Pokédex, and start again. Underneath the companion it's a precise usage tracker — today's spend, cost, and official 5-hour / weekly limits, read straight from your local logs.
+1. **Hatch.** Any Gen 1 to 9 line from [PokéAPI](https://pokeapi.co/) (541 possible starts), weighted by its capture
+   rate: commons hatch often, a legendary is about a 1-in-220 event. Each hatch rolls one of 25 natures and its form,
+   and once in a rare while comes out **shiny**.
+2. **Evolve.** It grows through its real evolution tree, branches included. Home shows the time to the next stage at
+   your pace.
+3. **Graduate.** Its final form goes to your Pokédex for good (about 7 hours for a common at 250M tokens a day, 2.4 days
+   for a legendary), and a new egg arrives.
 
-> Token usage is read directly from local Claude Code, Codex, Gemini CLI, Antigravity, OpenCode, Hermes Agent, Cursor, Grok CLI, Copilot CLI, Kiro CLI, Pi Agent, omp, omo, Aside, Kimi Code, and Devin CLI data (`totalTokens` = input + output + cache, local date) — no external CLI needed. Unofficial, non-commercial Pokémon fan project — see [License & disclaimer](#license--disclaimer).
+</details>
 
-## Why
+<h2><img src="assets/readme/h-tracker.png" height="40" alt="Every token, counted"></h2>
 
-- **The usage tracker you actually enjoy opening.** Your spend raises a Pokémon that hatches, evolves, graduates, and fills a Pokédex — and every shiny is a reason to check back.
-- See today's token spend & cost at a glance — no dashboard, no browser tab.
-- Track official **5-hour / weekly** limits with reset countdowns and a burn-rate forecast for when you'll hit them.
+<p align="center"><img src="assets/readme/tracker.webp" width="60%" alt="Home scrolled to the official limits: the 5-hour session of the main Claude account fills, then the second account's tab opens and fills too. Beside it, the Stats page breaking the month down by kind of token and by tool."></p>
 
-<div align="center">
-<img src="assets/screenshot-home.png" width="420" alt="Popover home — companion, today's tokens, daily chart">
-</div>
+- **Today, this week, this month**, priced, the moment you open it. A tab per tool, tokens by kind and by model.
+- **Official limits** of Claude Code, Codex, Antigravity, Cursor, OpenCode Go and Grok: each window, its reset, a pace
+  marker. Several Claude accounts each get their tab, and a claude.ai session key each keeps them fresh without the
+  Keychain.
+- **Stats**: the recap of a week, a month or a year, where the tokens went, what the cache saved, your records.
 
-## How it works
+<details>
+<summary><b>Supported tools</b>: what each one gives</summary>
+<br>
 
-1. 🥚 **Code as usual.** The tokens you burn in Claude Code, Codex, Gemini CLI, Antigravity, OpenCode, Hermes Agent, Cursor, Grok CLI, Copilot CLI, Kiro CLI, Pi Agent, omp, omo, Aside, Kimi Code, or Devin CLI incubate an egg — nothing extra to run.
-2. 🐣 **Hatch.** Eggs hatch into Pokémon with real evolution lines from [PokéAPI](https://pokeapi.co/) — any Gen 1 to 9 line (541 possible starts), weighted by the official capture rate: commons hatch often, a legendary is about a 1-in-220 event. It appears in your **Pokédex** immediately while you raise it. Every hatch rolls one of 25 natures — and once in a rare while, the egg hatches **✨ Shiny**.
-3. ⚡ **Evolve.** Keep coding and it grows through its actual evolution tree (1/2/3 stages, branching), with a little flash celebration at each step.
-4. 🎓 **Graduate & collect.** Final form + threshold permanently archives it in your **Pokédex**: rarer takes longer (≈7 hours common, ≈2.4 days legendary at about 250M tokens a day), and a fresh egg arrives. Home shows the time to the next stage at your pace, and the Pokédex keeps a raising record of each Pokémon (hatch, graduation, tokens by tool, main model, candies, cost).
-5. 🍬 **Use your plan, get candies.** Your 5-hour and weekly usage limits pay **Rare Candy** as they fill, at the same pace on every plan, and each limit shows the candies its window paid. Tools without limit windows (Cursor, Gemini CLI…) pay one every 65M tokens. Spend them from the **Bag** to grow your current Pokémon.
-6. 🛒 **Spend at the Shop.** Every token you've used is spendable currency: buy **Rare Candy**, a **Shiny Charm** that permanently raises your shiny odds, or an egg that waits in the **Bag** until you send your companion off for it. Eggs come in three grades, each with its odds shown: a plain **Pokémon Egg**, an **Uncommon Egg** guaranteed to hatch Uncommon or better, and a **Rare Egg** guaranteed to hatch Rare or better. Once your Pokédex holds the Pokémon they ask for, **evolution stones**, **legendary artifacts** and **gym badges** can be claimed for free from the **Achievements** in the **Trainer** tab.
+| Tool | Tracked | Official limits |
+|---|---|---|
+| **Claude Code** | today · 5h block · week · month | ✅ 5h / weekly, per account |
+| **Codex** | today · week · month | ✅ 5h / weekly |
+| **Gemini CLI** | today · week · month | no |
+| **Antigravity** | today · 5h block · week · month | ✅ 5h / weekly, per model group |
+| **OpenCode** | today · 5h block · week · month | ✅ 5h / weekly / monthly (OpenCode Go) |
+| **Hermes Agent** | today · 5h block · week · month | no |
+| **Cursor** | today · 5h block · week · month | ✅ monthly included usage |
+| **Grok Build CLI** | today · 5h block · week · month | ✅ credit allowance (weekly) |
+| **Copilot CLI** | today · 5h block · week · month | no |
+| **Kiro CLI** | today · 5h block · week · month | no (estimated tokens) |
+| **Pi Agent** | today · 5h block · week · month | no |
+| **omp** (oh-my-pi) | today · 5h block · week · month | no |
+| **omo** (senpi) | today · 5h block · week · month | no |
+| **Aside** | today · 5h block · week · month | no |
+| **Kimi Code** | today · 5h block · week · month | no |
+| **Devin CLI** | today · 5h block · week · month | no |
 
-## Tour
+Grok support reads Grok Build CLI's local session logs; Grok Bot cloud usage and subscription limits are not
+integrated. Logs kept outside the built-in paths can be added per tool in **Settings → Advanced → Additional scan
+folders**. Adding a tool is one provider to implement and register (see [CONTRIBUTING.md](CONTRIBUTING.md)).
 
-<table>
-<tr>
-<td width="45%" align="center"><img src="assets/floating-pet.gif" width="340" alt="Floating desktop pet with a hover callout and right-click menu"></td>
-<td width="55%" valign="middle">
-<h3>🐾 Let it live on your desktop</h3>
-Move your companion out of the menu bar and onto the desktop, at any size from 48 to 384px. Hover it for today's usage, click to open the popover, right-click for a menu, drag it wherever you like — and limit alerts can appear as a speech bubble above it.
-</td>
-</tr>
-<tr>
-<td width="55%" valign="middle">
-<h3>In your menu bar</h3>
-An animated sprite lives next to today's total tokens (compact, e.g. <code>200.7M</code>). Add today's cost (<code>$</code>) or official limit <code>%</code> — or turn everything off for a character-only bar.
-</td>
-<td width="45%" align="center"><img src="assets/menubar.gif" width="240" alt="Menu bar"></td>
-</tr>
-<tr>
-<td width="45%" align="center"><img src="assets/shiny-banner.gif" width="340" alt="Normal vs shiny"></td>
-<td width="55%" valign="middle">
-<h3>✨ Once in a rare while — Shiny</h3>
-Shiny hatches keep their distinct colors through every evolution — menu bar, home card, evolution line. In the Pokédex, species you own shiny show their shiny colors and a ✨ marker; the detail page lets you switch between owned normal and shiny appearances. Unown keeps its A icon in the grid, with letter and color choices in its details. A dedicated notification makes sure you don't miss the moment.
-</td>
-</tr>
-<tr>
-<td width="55%" valign="middle">
-<h3>A Pokédex worth filling</h3>
-The <b>Pokédex</b> folds every species you've owned into one cell — 16 per page in a 4×4 grid. Search by name or number, filter by rarity or shiny appearance, and change the sort order. Turn pages with the scroll wheel or trackpad, or use the larger arrow hit areas. Click a collected Pokémon on Home, its evolution line, or the <b>Catch log</b> to open its details; Back returns to its Pokédex page or the log row you opened. The log keeps each individual's full evolution line, rarity, nature, and capture date.
-</td>
-<td width="45%" align="center"><img src="assets/screenshot-collection-pokedex.png" width="300" alt="Pokédex — one cell per species"><br><br><img src="assets/screenshot-collection-catchlog.png" width="300" alt="Catch log — one row per Pokémon raised"></td>
-</tr>
-<tr>
-<td width="45%" align="center"><img src="assets/screenshot-pokemon-forms.png" width="300" alt="Rotom form picker and form-specific individuals"><br><small>Production UI rendered locally with sample Pokémon.</small></td>
-<td width="55%" valign="middle">
-<h3>Collect more than one look</h3>
-Collect Rotom appliances, Shaymin's Land and Sky Formes, Deerling seasons, Unown letters, Alolan, Galarian, Hisuian and Paldean regional forms, Vivillon patterns, and every other supported form. An egg hatches a form its line is still missing first, then any of them once you have them all. The Pokédex shows your form count and the individuals in each form. Choose an owned form as your menu-bar and floating-pet representative. An East Sea Shellos keeps its appearance when it becomes Gastrodon, and forms stay in saves and exports. Types, stats, abilities, and moves use the default form’s data.
-</td>
-</tr>
-<tr>
-<td width="45%" align="center"><img src="assets/settings.png" width="300" alt="Settings"></td>
-<td width="55%" valign="middle">
-<h3>Tune it your way</h3>
-Menu-bar items, refresh interval (1–15 min or manual), launch at login, a Keychain opt-out that just hides the limits section, limit alerts with warning/critical thresholds, and companion event notifications. Full <b>KO / EN / JA / ES / FR / PT / DE / RU</b> UI; Pokémon, type, ability, and move names use your language when available and otherwise fall back to English.
-</td>
-</tr>
-<tr>
-<td width="55%" valign="middle">
-<h3>🍬 Use your plan, earn Rare Candy</h3>
-Your usage limits pay <b>Rare Candy</b> as they fill, without waiting for the limit: a whole 5-hour session of a Pro plan is one candy, a whole Pro week five, and a bigger plan pays as many Pro plans as it holds (a Max 20x session pays one every 5%, its week one every 1%). Every plan earns them at the same pace for the same use; the plan is read from your login, a claude.ai session key included. A login or limit seen for the first time pays from then on. One candy is 100M EXP, more than a whole common line takes. Spend them from the <b>Bag</b> tab to grow your current Pokémon.
-</td>
-<td width="45%" align="center"><img src="assets/screenshot-bag.png" width="300" alt="Rare Candy and Mint in the Bag"></td>
-</tr>
-<tr>
-<td width="45%" align="center"><img src="assets/screenshot-shop.png" width="300" alt="Token Shop — Mint, Rare Candy, Pokémon Egg, Uncommon Egg, Shiny Charm, Rare Egg"></td>
-<td width="55%" valign="middle">
-<h3>🛒 A shop that runs on your usage</h3>
-The tokens you've already used are your currency. Buy several consumables at once with a quantity selector and total-price preview: <b>Rare Candy</b> grows your Pokémon, and a <b>Mint</b> re-rolls a graduated Pokémon's nature at random. A <b>Shiny Charm</b> permanently raises your shiny hatch odds. Eggs send off your companion and start over: a plain <b>Pokémon Egg</b>, an <b>Uncommon Egg</b> guaranteed to hatch Uncommon or better, or a <b>Rare Egg</b> guaranteed to hatch Rare or better. Legendaries stay in both graded pools. An empty Bag links straight to the Shop. Every day a <b>travelling merchant</b> comes by and buys back one kind of item until midnight, never the one of the day before, at a third of its Shop price (fixed prices for what the Shop does not sell, never a Fossil Egg): sell one or all, the tokens go to your balance. An arrow switches between him and Prof. Oak.
-</td>
-</tr>
-<tr>
-<td width="55%" valign="middle">
-<h3>📊 Official limits, now for Antigravity too</h3>
-Antigravity 2.0 and the IDE report real quota, not an estimate. Gemini models and Claude &amp; GPT models each get their own <b>5-hour</b> and <b>weekly</b> buckets with reset countdowns, alongside Claude Code and Codex. Background reads use the token file and can refresh OAuth credentials automatically; a manual refresh may still access the Keychain.
-</td>
-<td width="45%" align="center"><img src="assets/screenshot-antigravity-limits.png" width="300" alt="Antigravity official limits — 5-hour and weekly buckets per model group"></td>
-</tr>
-<tr>
-<td width="45%" align="center"><img src="assets/screenshot-scan-folders.png" width="300" alt="Additional scan folders in Settings → Advanced"></td>
-<td width="55%" valign="middle">
-<h3>📁 Logs somewhere unusual? Point at them</h3>
-If a tool keeps its sessions outside the built-in paths, add your own roots under <b>Settings → Advanced</b> — comma or newline separated, <code>*</code> wildcards, with a live count of how many extra folders currently match. Every provider keeps its own list, so one tool's folders are never handed to another tool's parser, and your custom roots are added to the built-in ones rather than replacing them.
-</td>
-</tr>
-<tr>
-<td width="55%" valign="middle">
-<h3>🔑 Official limits without the Keychain</h3>
-If the cached limit token expires, official Claude limits used to freeze until a refresh — and that press could raise a Keychain password prompt. Paste a <b>claude.ai session key</b> under <b>Settings → Advanced</b> instead: limits then come straight from claude.ai with no Keychain access at all, auto-polling keeps them fresh, and the key is validated the moment you save it.
-</td>
-<td width="45%" align="center"><img src="assets/screenshot-session-key.png" width="300" alt="claude.ai session key in Settings → Advanced"></td>
-</tr>
-<tr>
-<td width="45%" align="center"><img src="assets/screenshot-model-breakdown.png" width="300" alt="Per-model token breakdown for Pi"></td>
-<td width="55%" valign="middle">
-<h3>🧮 One session log, several models</h3>
-Pi can route more than one model through a single session log. Usage is now attributed to the <b>real model id</b> instead of a flat "pi", and when a day spans several models the popover breaks today's tokens down per model, biggest first.
-</td>
-</tr>
-<tr>
-<td width="45%" align="center"><img src="assets/screenshot-pokemon-profile.png" width="300" alt="Every Pokémon has its own profile"></td>
-<td width="55%" valign="middle">
-<h3>Every Pokémon has its own profile</h3>
-Open a species in the <b>Pokédex</b> to inspect each individual: level, gender, nature, ability, IVs, calculated stats, and learned moves. Species descriptions, abilities, and moves use your selected language, with English as the fallback when PokéAPI has no translation.
-</td>
-</tr>
-<tr>
-<td width="45%" align="center"><img src="assets/screenshot-difficulty.png" width="300" alt="Choose your growth pace"></td>
-<td width="55%" valign="middle">
-<h3>One growth pace for everyone</h3>
-Growth thresholds and shop prices are a tenth of the base tables, for every player: the sliders that set them are gone, since every player had set both to the lowest. A save made at another value keeps its current stage progress when it moves to it. A hatch from an evolution line you have already graduated grows <b>2× faster</b>. Growth bonuses from items and badges add up (+25% and +25% make +50%), and the repeat boost multiplies their total; the <b>Bonuses</b> page on Home shows each one. Hover the hatch or growth bar on Home to see used tokens, the target, and progress as a percentage.
-</td>
-</tr>
-<tr>
-<td width="45%" align="center"><img src="assets/screenshot-daily-trend.png" width="300" alt="Your month, day by day"></td>
-<td width="55%" valign="middle">
-<h3>Your month, day by day</h3>
-The daily chart keeps every date in the calendar month in place, with future dates left blank. When you use two or more tools this month, each day's bar stacks their usage in separate colors with a legend. Hover for that day's total and per-tool tokens and cost when enabled. Weekly and monthly history, plus the recap shortcut, stay visible even when today's usage is zero.
-</td>
-</tr>
-<tr>
-<td width="45%" align="center"><img src="assets/screenshot-quota-alignment.png" width="300" alt="Limits you can scan at a glance"></td>
-<td width="55%" valign="middle">
-<h3>Limits you can scan at a glance</h3>
-Reset countdowns include the clock time, and the colored percentage stays aligned at the right edge across all quota rows. Choose used or remaining in Settings: both the number and the bar follow that choice.
-</td>
-</tr>
-</table>
+</details>
 
-## Collector items
+<h2><img src="assets/readme/h-pokedex.png" height="40" alt="A Pokédex to fill"></h2>
+
+<p align="center"><img src="assets/readme/pokedex.webp" width="69%" alt="The Pokédex region by region: Kanto's first rows go from black silhouettes to color as each line graduates. Beside it, the card of the Pokémon raised as Dragonair evolves into Dragonite."></p>
+
+All 1,025 species, region by region; the ones you lack stay black silhouettes until one of yours graduates. Every
+Pokémon has its page (nature, IVs, stats, moves, a raising record with its tokens by tool and model), and there is more
+than one look to collect: regional forms, Pikachu's fifteen costumes, the 217 costumed Pokémon of Pokémon GO (a lot
+each month, a Costume Egg every 300M tokens), and the Mega, Primal and Gigantamax forms won in the dungeons.
+
+<h2><img src="assets/readme/h-shop.png" height="40" alt="Your tokens are currency"></h2>
+
+<p align="center"><img src="assets/readme/shop.webp" width="87%" alt="The Shop with 2.55B spendable tokens and Prof. Oak's advice, the Bag with Rare Candy and eggs, and the Achievements with the evolution stones."></p>
+
+Your plan pays **Rare Candy** as your 5-hour and weekly limits fill, at the same pace on every plan; tools without
+limits pay one every 65M tokens. Every token you used buys eggs (with their odds shown), candies, Mints, the Shiny Charm
+or balls for the dungeons. A travelling merchant buys back one kind of item each day, and Prof. Oak says what to do
+next. **Achievements** turn the Pokédex into rewards: ten evolution stones, eighteen gym badges with a region per
+generation, nearly forty legendary artifacts, form sets, fifteen Fossil Eggs to dig up, a Legendary Egg for each region
+completed, and medals.
+
+<details>
+<summary><b>Every collector item</b>: stones, artifacts, forms and badges</summary>
+<br>
 
 Each collector item stays **locked** until you register the Pokémon it asks for in your Pokédex: graduated or released Pokémon count, and so do the stages your current Pokémon has reached. Every collector item is then claimed for free from the **Achievements** in the **Trainer** tab, which counts the rewards ready to claim. There, a locked card shows the Pokémon it needs, greyed out until registered; once claimed, the card keeps the goal as a small reminder.
 
@@ -294,76 +233,102 @@ Every badge has a **region per generation**: register every Pokémon of its type
 | **Dark Badge** | <img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/badges/59.png" width="28" height="28" alt="Dark Badge"> | Dark | Johto 6 · Hoenn 10 · Sinnoh 7 · Unova 16 · Kalos 5 · Alola 2 · Galar 10 · Paldea 13 | Psychic, Ghost |
 | **Fairy Badge** | <img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/badges/48.png" width="28" height="28" alt="Fairy Badge"> | Fairy | Kanto 5 · Johto 8 · Hoenn 5 · Sinnoh 2 · Unova 2 · Kalos 13 · Alola 12 · Galar 8 · Paldea 9 | Fighting, Dragon, Dark |
 
-## Dungeons
+</details>
+
+<h2><img src="assets/readme/h-dungeons.png" height="40" alt="Dungeons"></h2>
+
+<p align="center"><img src="assets/readme/dungeons.webp" width="62%" alt="A battle replayed in the arena, one against one, with its journal of moves. Beside it, Home during an expedition into Mt. Moon, its floors and its team."></p>
+
+Your graduates make a team. Send it into one of thirteen dungeons in five tiers, each with its own rules, and the tokens
+you spend walk it down floor by floor. Battles play out on their own with the games' types and damage rules, and every
+one can be watched again. A daily and a weekly dungeon bring Mega, Primal and Gigantamax forms to win, each dungeon hides
+a secret legendary, and Arceus waits at the very end.
+
+<details>
+<summary><b>How dungeons work</b>, in full</summary>
+<br>
 
 Graduated Pokémon can head out again. Thirteen dungeons in five tiers each take a team under their own rules (one region, no legendaries, starters only, and more); a tier opens once every dungeon of the tier before is won. Pick four moves for each Pokémon on its Pokédex page (or keep the ones suggested, aimed at the dungeon's types and at its boss, the known one of a daily or weekly dungeon; "Compose for me" weighs the boss too), then send the team in: the tokens you spend walk it down floor by floor while your companion's growth pauses, except while the team waits for your answer to an emergency heal (no egg, stone or Rare Candy can be used on it until the team is back). Battles play out on their own, one against one (the next Pokémon steps in at once when one falls, and when a new foe comes your Pokémon in front makes way for one that fares better against it), with the games' types, stats and damage rules, and any of them can be watched again as an arena from the journal or from the expedition history, which keeps the last 30 whole; your Pokémon are seen from behind there, as in the games (the few forms with no back render stay front-on). Every three floors a die picks the path: the risky one brings more battles and traps until the next die. From T2, a floor may hide a secret passage that skips the next floor or a hidden room with a chest. Artifacts count too: the growth bonuses for everyone, those of a type the dungeon has and the badges its types are weak to make its floors cheaper, added up as for growth. A boss waits at the bottom: beat it and the app throws your best balls by itself to catch it for its egg (the Master Ball only at a legendary boss, and only if you leave its box checked on the team screen). A boss you already have gives an egg of the dungeon's rarity instead. A legendary boss gives its egg once (shiny if you already have it, a Legendary Egg if you have it shiny), then the loot only; its Pokémon graduates for 200M tokens instead of a legendary's 600M, and nothing replaces it before then. From T2, chests can hold eggs too. A defeat or leaving keeps the loot of the floors crossed. Arceus waits at the end of the last dungeon, the Hall of Origin, which takes one Legendary Key like a T4 and a team with a Mega or Primal form, a Gigantamax form and four shinies (the forms need not be shiny); he fights a little less hard than the other legendary bosses, and each throw catches him one time in three (the Master Ball never misses). He hatches from no egg until you have caught one; then it hatches like every legendary, so its shiny is still within reach. The loot (berries, Revives, balls, Capsules that raise IVs to 31, Mints from T2, Rare Candies, eggs) goes to the Bag, and the Dungeons medals among the Artifacts reward each dungeon won once. One expedition at a time; the menu bar shows its floor, and a "!" when it needs you. **My team** keeps up to six Pokémon and their moves for every team screen, each dungeon's page lists its wild Pokémon, its loot with the odds and your past expeditions, and a type chart sits beside them.
 
 Once a T3 dungeon is won, the **Daily dungeon** opens (8 floors, 200M tokens, one try a day), and after a T4 the **Weekly dungeon** (12 floors, one try a day, its boss the week's; once beaten, it waits for Monday). Their boss is a battle form of a Pokémon you graduated and do not have yet: a Mega Evolution for the day; a Gigantamax form, a Primal Reversion or a legendary Mega for the week. Beat it and the form is yours for good: in your Pokédex and its every-form count, a line of its own in the catch log, and any graduated Pokémon of that species can fight in it, chosen on the team screen. The Battle Forms Medal rewards 5, 15, 30, 60, 100 and every form won.
 
-## Also in the box
+Each dungeon also hides a secret boss, a legendary or mythical Pokémon of the place, met one run in a hundred instead of its boss: caught, it gives its Secret Egg. A Wishing Piece swaps the daily or weekly dungeon's boss before that day's try. Only a Pokémon with the Gigantamax Factor wears a Gigantamax form, and a battle form won with no Pokémon to wear it brings a Wearer Egg. The Ruins of Alph, opened by a Treasure Map, draw a legendary or mythical Pokémon you lack.
 
-- **Menu-bar shortcuts** — right-click or Control-click for today's summary, Refresh, Pokédex, Settings, floating-pet visibility, and Quit.
-- **Low Power Mode** — menu-bar animation continues at Power saver quality.
-- **Reconnect refresh** — usage and limits refresh when the network comes back.
-- **Representative Pokémon** — pin any owned Pokédex species to the menu bar and optional floating pet, independently of the companion you're raising. While pinned, the menu bar stops following egg, hatch, and evolution changes; raising progress remains visible on Home.
-- **Animation quality** — pick how smoothly the menu bar sprite and the floating pet animate (Power saver / Balanced / Smooth). Both always-visible surfaces share the setting. Power saver is the default and keeps the frame rate the app used before this setting existed; Balanced and Smooth trade battery for smoothness (measured idle CPU ~1.8% and ~5.1%).
-- **Interactive floating pet** — hover for today's usage, click to open the main window, right-click for a menu, and show limit alerts as speech bubbles.
-- **Per-service tabs** — when two or more of Claude Code, Codex, Gemini CLI, Antigravity, OpenCode, Hermes Agent, Cursor, Grok CLI, Copilot CLI, Kiro CLI, Pi Agent, omp, omo, Aside, Kimi Code, and Devin CLI are detected, compact tabs switch between them; today's total stays combined.
-- **Official limits** — Claude, Codex & Antigravity 5-hour / weekly utilization with reset countdowns, right under today's numbers.
-- **Additional scan folders** — per-provider extra scan roots for logs kept outside the built-in paths (Settings → Advanced).
-- **Several Claude accounts** — Claude Code logins kept in their own config folder (`CLAUDE_CONFIG_DIR`) each get a tab under the official limits, with their own gauges, Rare Candy, alerts, and today/month tokens. `~/.claude-*` folders and an exported `CLAUDE_CONFIG_DIR` are found automatically; add others in Settings → Advanced. The menu bar percentage, companion mood, and forecast follow the account you used last (Settings → General → Tracked Claude account). Each account can take its own claude.ai session key (Settings → Advanced), so its limits keep refreshing without the Keychain.
-- **Burn-rate forecast** — projects when the current 5h window hits 100%.
-- **In-app updates** — one-click update check; current version shown in Settings.
-- **Stats page**: Home's chart button opens one week, month or year at a time: its total with its cost, the change from the period before and where it is heading at this pace; one chart whose bars give each day's tokens, cost, tools and graduations; where the tokens went (cache read and write, input, output, by tool); and the Pokémon graduated. Below, everything since install: tokens, Pokémon, tokens per Pokémon, records (best day, week, month, streak) and your typical week. History and its cost are kept locally for this year and the last.
+The villain teams (Skull, Magma, Aqua, Galactic and Rocket) each have a hideout, open while they keep what they took: half as long as a dungeon of their tier, their leader and three Pokémon at the end, and the leader's chest behind them (Giovanni's very rarely holds the Armored Mewtwo, a form your own Mewtwo can wear in the dungeons).
 
-- **Local save backups** — automatic snapshots and corruption recovery, with a restore screen in Settings. Backup history starts collapsed; expand it to browse snapshots. **Create snapshot** stays available outside the list.
-- **Pokémon forms** — collect alternate forms from every generation, regional forms included, inspect form-specific individuals, and pin an owned form to the menu bar and floating pet. An individual's form follows evolution and stays in saves and exports; existing Unown letter saves remain readable. See the [form catalog](docs/reference/pokemon-forms.md).
-- **Whole Pokédex**: every species region by region, as TokenDex shows it: the completion and shinies, each region's progress and rarities, caught species tinted by rarity, seen ones faded and missing ones as black silhouettes with their number, every sprite at one scale. Switch between All, Caught (the page-by-page grid) and Missing; All filters shinies and evolution families (missing members included), Missing families.
-- **Bulk Rare Candy** — use several candies at once and preview the growth before spending.
-- **Menu bar Pokémon**: keep the menu bar Pokémon animated, still (one frame, no redraws), or hidden to show the usage text alone (Settings → General). With every text line off, a hidden Pokémon comes back still so there is always something to click.
-- **New form badge**: a Pokémon that hatched in a form its line never had says so on Home while it grows, and in the catch log once it graduates.
-- **Pikachu's costumes**: each Pikachu that arrives brings a costume or cap you don't have yet and wears it while it grows; pick the one every other Pikachu wears on its Pokédex page. All fifteen earn the Light Ball.
-- **Birthday gift**: enter your birthday in Settings and a banner offers you a gift egg from the day on, the first time you open the app within three months, once a year. What hatches from it is a surprise.
-- **Event eggs**: Christmas, New Year, Valentine's Day, Pokémon Day, Easter, Halloween, each season and the anniversary of your first catch each bring an egg drawn for the occasion. A banner offers it during the event and for two weeks after, once a year; a season's egg waits any day of its season, once per season. What hatches belongs to the event, most often shiny.
-- **Costumed Pokémon**: the 217 costumed Pokémon of Pokémon GO, a lot each month (New Year, Halloween, winter holidays...), back every year. Every 300M tokens brings a Costume Egg holding one of the month's, the ones you lack first; it hatches as the costume's first stage and evolves only into stages wearing it. Home says "New costume" when only the costume is new. The masks button of the Collection shows each month's lot, collected or in silhouette, and the tokens to the next egg.
-- **What's new**: the newspaper button lists every change update by update, grouped as new, improved and fixed; after an update, a banner says what changed since your last visit.
-- **Ideas**: the light bulb button sends an idea or a bug as an issue of this repository: posted by the app when the GitHub CLI (`gh`) is signed in, else opened prefilled in the browser. The app holds no token.
-- **Quota pace** — gauge markers show the elapsed share of a limit window; six color tiers indicate usage pace, and menu-bar limit percentages use the same colors.
+</details>
 
-<img src="assets/screenshot-usage-recap.png" width="360" alt="Usage recap for a selected period">
+<h2><img src="assets/readme/h-world.png" height="40" alt="Villains, events and luck"></h2>
 
-<small>The Home, Settings, form, Shop, Bag, difficulty, daily-chart, and recap images above are local renders of the production UI with sample data.</small>
+<p align="center"><img src="assets/readme/world.webp" width="87%" alt="Team Magma stealing Rare Candy on Home, the Advent calendar with today's box waiting, and the Luck screen with a score of 91."></p>
 
-## Works with
+- **Villain teams** come by once a day, between 8:00 and 17:30, and steal an item from your Bag: chase them with your
+  team, or take it back later from their hideout. Team Rocket never lets itself be caught.
+- **Events**: an Advent calendar in December, eggs for Christmas, New Year, Valentine's Day, Pokémon Day, Easter,
+  Halloween, each season and the anniversary of your first catch, a gift egg on your birthday, and a calendar of all of
+  them.
+- **Luck**: your hatches, shinies, IVs and dungeon finds, compared with 10,000 trainers who made exactly your draws.
 
-| Tool | Tracked | Official limits |
-|---|---|---|
-| **Claude Code** | today · 5h block · week · month | ✅ 5h / weekly |
-| **Codex** | today · week · month | ✅ 5h / weekly |
-| **Gemini CLI** | today · week · month | — |
-| **Antigravity** | today · 5h block · week · month | ✅ 5h / weekly |
-| **OpenCode** | today · 5h block · week · month | ✅ 5h / weekly / monthly (OpenCode Go) |
-| **Hermes Agent** | today · 5h block · week · month | — |
-| **Cursor** | today · 5h block · week · month | — |
-| **Grok Build CLI** | today · 5h block · week · month | ✅ credit allowance (weekly) |
-| **Copilot CLI** | today · 5h block · week · month | — |
-| **Kiro CLI** | today · 5h block · week · month | — (estimated) |
-| **Pi Agent** | today · 5h block · week · month | — |
-| **omp** (oh-my-pi) | today · 5h block · week · month | — |
-| **omo** (senpi) | today · 5h block · week · month | — |
-| **Aside** | today · 5h block · week · month | — |
-| **Kimi Code** | today · 5h block · week · month | — |
-| **Devin CLI** | today · 5h block · week · month | — |
+<h2><img src="assets/readme/h-mac.png" height="40" alt="On your Mac"></h2>
 
-Grok support reads Grok Build CLI's local session logs. Grok Bot cloud usage and subscription limits are not integrated.
+<p align="center"><img src="assets/readme/desk.webp" width="60%" alt="The menu bar item four ways (tokens to the next stage and the Shop's tokens; today's tokens and the Claude limit; today's tokens and cost; the Pokémon alone), and below it the floating Dragonair, moving."></p>
 
-All read locally — no external usage CLI required. Adding a tool is a provider implementation and registration (see [CONTRIBUTING.md](CONTRIBUTING.md)).
+- **The menu bar** shows your Pokémon, animated, still or hidden, beside the numbers you pick: tokens to its next stage
+  and your Shop tokens, or today's tokens, cost and limit in the gauges' colors.
+- **The floating pet** puts it on your desktop, from 48 to 384 px: hover it for today's usage, click it to open
+  Tokedex; limit alerts appear as a speech bubble above it.
+- **Settings** in eight languages (English, Korean, Japanese, Spanish, French, Portuguese, German, Russian), with
+  backups, save export and import, and every Keychain switch.
 
-## Install
+<p align="center"><img src="assets/readme/mac.webp" width="59%" alt="Settings: language, representative Pokémon, birthday, Prof. Oak's advice, refresh interval and animation; and the advanced section with the claude.ai session key, the Keychain switch and additional Claude accounts."></p>
 
-### Requirements
+<details>
+<summary><b>Everything else</b></summary>
+<br>
 
-macOS 14+ (Apple Silicon or Intel). That's it — token usage is read directly from local Claude Code, Codex, Gemini CLI, Antigravity, OpenCode, Hermes Agent, Cursor, Grok CLI, Copilot CLI, Kiro CLI, Pi Agent, omp, omo, Aside, Kimi Code, and Devin CLI data, with no external usage CLI required.
+**Tracking**
+
+- **Per-tool tabs**: with two tools or more, compact tabs switch the detail and the limits; today's total stays combined.
+- **Per-model breakdown**: a session log that routes several models (Pi) is split by real model id, biggest first.
+- **Limits at a glance**: reset countdowns include the clock time, the percentages stay aligned at the right edge, and six color tiers show the pace, in the menu bar too.
+- **Burn-rate forecast**: when the current 5-hour window will reach 100% at this pace.
+- **Several Claude accounts**: Claude Code logins kept in their own config folder (`CLAUDE_CONFIG_DIR`) each get a tab under the official limits, with their own gauges, Rare Candy, alerts, and today/month tokens. `~/.claude-*` folders and an exported `CLAUDE_CONFIG_DIR` are found automatically; add others in Settings → Advanced. The menu bar percentage, companion mood, and forecast follow the account you used last (Settings → General → Tracked Claude account).
+- **claude.ai session key**: pasted under Settings → Advanced (one per account), it is checked the moment you save it; limits then come straight from claude.ai with no Keychain access at all, and auto-polling keeps them fresh.
+- **Additional scan folders**: per tool, comma or newline separated, `*` wildcards, with a live count of the folders that match; added to the built-in paths, never replacing them.
+- **Incident banner**: Claude and OpenAI status incidents show in the popover (it can be turned off).
+- **Reconnect refresh**: usage and limits refresh when the network comes back.
+
+**Raising**
+
+- **One growth pace for everyone**: thresholds and Shop prices are a tenth of the base tables. A hatch from a line you already graduated grows twice as fast; growth bonuses from items and badges add up (+25% and +25% make +50%) and the repeat boost multiplies their total. The Bonuses page on Home shows each one, and hovering the growth bar shows the exact tokens.
+- **Rare Candy, Mints and Bottle Caps**: use several candies at once with a preview of the growth; a Mint re-rolls a graduated Pokémon's nature; Silver and Gold Capsules from the dungeons raise IVs to 31.
+- **Shiny**: a shiny keeps its colors through every evolution, in the menu bar, on Home and in the Pokédex, with a notification of its own.
+- **New form and Duplicate badges**: a Pokémon that hatched in a form its line never had says so; a 100% duplicate brings nothing new, so sending it off loses nothing.
+- **Forms**: an individual's form follows its evolution, stays in saves and exports, and can be pinned to the menu bar. See the [form catalog](docs/reference/pokemon-forms.md).
+- **Favorites**: the heart on a Pokédex page, and a ♥ filter in the Pokédex, the catch log and the team screens.
+- **Representative Pokémon**: pin any species or form you own to the menu bar and the floating pet, apart from the one you raise.
+- **Copy as image**: the card of the Pokémon raised, the Luck screen and the dungeon cards copy as a picture, ready to paste in a conversation.
+- **Prof. Oak's advice** in the Shop: what to buy, keep or send off next, and when a dungeon is worth its tokens. It can be turned off in Settings.
+
+**The app**
+
+- **Menu-bar shortcuts**: right-click or Control-click for today's summary, Refresh, Pokédex, Settings, floating-pet visibility, and Quit. The eye button at the bottom of the popover hides the menu bar Pokémon, for a meeting.
+- **Animation quality**: Power saver (the default), Balanced or Smooth, shared by the menu bar sprite and the floating pet (measured idle CPU about 1.8% and 5.1% for the last two). Low Power Mode keeps Power saver.
+- **Local save backups**: automatic snapshots, corruption recovery and a restore screen in Settings; export the save to a file and import it on another Mac.
+- **What's New**: the newspaper button lists every change update by update, grouped as new, improved and fixed; after an update, a banner says what changed since your last visit.
+- **Ideas**: the light bulb button sends an idea or a bug as an issue of this repository, posted by the app when the GitHub CLI (`gh`) is signed in, else opened prefilled in the browser. The app holds no token.
+- **In-app updates**: one click; the current version is shown in Settings.
+- **Expeditions in the menu bar**: while a team explores, the menu bar shows its floor ("3/8"), and a "!" when the team needs you.
+
+</details>
+
+<sub>Every screen on this page is the app's own views, drawn with a sample save and sample usage, picture by picture for
+the films (<code>Tests/TokedexTests/ReadmeShotsTests.swift</code>); the pixel art around them is drawn by
+<code>scripts/readme/</code>.</sub>
+
+<h2><img src="assets/readme/h-install.png" height="40" alt="Install"></h2>
+
+macOS 14 or later, Apple silicon or Intel.
 
 ### Homebrew
 
@@ -371,28 +336,32 @@ macOS 14+ (Apple Silicon or Intel). That's it — token usage is read directly f
 brew install --cask killianhzr/tap/tokedex
 ```
 
-ad-hoc/self-signed; the cask strips the quarantine attribute on install.
+### Download
 
-### Manual install (without Homebrew)
-
-Prefer not to use Homebrew? Download `Tokedex.zip` from the [latest release](https://github.com/killianhzr/Tokedex/releases/latest), unzip it, and drag `Tokedex.app` into `/Applications`.
-
-Because the app is ad-hoc/self-signed (not notarized under an Apple Developer account), Gatekeeper shows an "unidentified developer" warning on first launch. Clear it once, either way:
-
-- **Finder:** right-click (or Control-click) `Tokedex.app` → **Open** → **Open** again in the dialog.
-- **Terminal:** `xattr -dr com.apple.quarantine /Applications/Tokedex.app`
-
-(The Homebrew cask strips quarantine for you, so it needs no extra step.)
+Download `Tokedex.zip` from the [latest release](https://github.com/killianhzr/Tokedex/releases/latest), unzip it and
+move `Tokedex.app` to Applications. If macOS stops it the first time you open it (macOS 15 and later), open **System
+Settings → Privacy & Security** and choose **Open Anyway** next to Tokedex.
 
 ### Build from source
 
+Xcode 16 or later.
+
 ```bash
-swift build                  # debug
-swift test                   # unit tests
-./scripts/build-app.sh       # release → Tokedex.app → /Applications
+git clone https://github.com/killianhzr/Tokedex.git && cd Tokedex
+./scripts/build-app.sh       # builds Tokedex.app and puts it in /Applications
+swift test                   # the test suite
 ```
 
-## Data sources
+Updates come in the app, in one click.
+
+<h2><img src="assets/readme/h-privacy.png" height="40" alt="Privacy"></h2>
+
+Your usage logs, prompts and project paths never leave your Mac. The app does go online for Pokémon data and sprites,
+for the official limits of the tools you are signed in to, for the providers' status pages and for the update check.
+
+<details>
+<summary><b>Data sources</b>: every file and host the app reads</summary>
+<br>
 
 | Source | Used for | Notes |
 |---|---|---|
@@ -418,37 +387,42 @@ swift test                   # unit tests
 | `~/.aside/u/*/state.db` | Aside daily/blocks/weekly/monthly | Read-only SQLite turn totals; deleted turns remain counted until the scan cache resets; only recorded costs are used |
 | `~/.kimi-code/sessions/**/agents/*/wire.jsonl` | Kimi Code daily/blocks/weekly/monthly | Every `usage.record` (per-request, `turn` and `session` scope) is summed across main and subagent wire files; honours `$KIMI_CODE_HOME` and the Kimi desktop runtime root; `/fork` copies are folded by record content; Kimi records no cost, so cost shows as unavailable |
 | `~/.local/share/devin/cli/sessions.db` | Devin CLI daily/blocks/weekly/monthly | Read-only SQLite `message_nodes` metrics joined to the session model; input and cache buckets are distinct; branch copies are deduplicated by message ID within each session; honours `$XDG_DATA_HOME` and additional scan folders; no cost is estimated |
-| Keychain (`Claude Code-credentials`, plus `Claude Code-credentials-<hash>` for each other config folder) / `<config folder>/.credentials.json` → `api.anthropic.com` | Claude official 5h/weekly % per account | unofficial endpoint; the Keychain is read **only when you press refresh** — auto-polling never reads it |
+| Keychain (`Claude Code-credentials`, plus `Claude Code-credentials-<hash>` for each other config folder) / `<config folder>/.credentials.json` → `api.anthropic.com` | Claude official 5h/weekly % per account | unofficial endpoint; the Keychain is read **only when you press refresh**: auto-polling never reads it |
 | `codex app-server` | Codex official 5h/weekly % | local child process; account snapshot only, no model turn |
-| [PokéAPI](https://pokeapi.co/) — `pokeapi.co`, `graphql.pokeapi.co` | Pokémon species, stats, abilities, moves &amp; evolution | runtime fetch; cached locally, never bundled |
+| [PokéAPI](https://pokeapi.co/): `pokeapi.co`, `graphql.pokeapi.co` | Pokémon species, stats, abilities, moves &amp; evolution | runtime fetch; cached locally, never bundled |
 | `raw.githubusercontent.com/PokeAPI/sprites` | Pokémon &amp; item sprites | runtime fetch; cached under Application Support, never bundled |
-| `status.claude.com`, `status.openai.com` | provider incident banner | statuspage summary; display only — turn it off in Settings |
+| `status.claude.com`, `status.openai.com` | provider incident banner | statuspage summary; display only: turn it off in Settings |
 | `api.github.com` | update check | latest release tag; on launch and when the popover opens |
+| `github.com` (release download) | update | the signed `Tokedex.zip`, only when you press Update |
 
-If a provider's logs live **outside** those built-in paths, add the folder in **Settings → Advanced → Additional scan folders**. Pick the provider first — each folder is parsed only by that provider, so pointing a Gemini field at Claude logs would mis-attribute tokens. Extra folders are added to the built-in locations; they never replace them.
+If a provider's logs live **outside** those built-in paths, add the folder in **Settings → Advanced → Additional scan folders**. Pick the provider first: each folder is parsed only by that provider, so pointing a Gemini field at Claude logs would mis-attribute tokens. Extra folders are added to the built-in locations; they never replace them.
 
-## Privacy & permissions
+</details>
+
+<details>
+<summary><b>Privacy and permissions</b>, in full</summary>
+<br>
 
 - **On-device first.** Token usage is read directly from local Claude Code, Codex, Gemini CLI, Antigravity, OpenCode, Hermes Agent, Cursor, Grok CLI, Copilot CLI, Kiro CLI, Pi Agent, omp, omo, Aside, Kimi Code, and Devin CLI data. The app never uploads usage or runs model turns. To split Claude usage between accounts, each config folder's `history.jsonl` is read for session ids and prompt times only; the prompt text is ignored and nothing leaves the Mac.
-- **Outbound requests.** The app is not fully offline. It talks to fifteen hosts: `pokeapi.co` and `graphql.pokeapi.co` (species/evolution), `raw.githubusercontent.com` (sprites), `api.anthropic.com` (Claude official limits), `claude.ai` (Claude official limits when you save an optional claude.ai session key in Settings — the key only, no prompts or project paths), `cursor.com` (Cursor usage summary when you are signed into Cursor locally — session credential only, no prompts or project paths), `api2.cursor.sh` (Cursor official monthly included usage — Bearer JWT only, same credential class as the IDE login), `opencode.ai` (OpenCode Go official limits when an OpenCode Go key is connected locally — the API key only), `cli-chat-proxy.grok.com` (Grok official credit allowance when you are signed into Grok CLI — its access token only), `cloudcode-pa.googleapis.com` and `daily-cloudcode-pa.googleapis.com` (Antigravity official limits) plus `oauth2.googleapis.com` (their token refresh), `status.claude.com` and `status.openai.com` (incident banner — off switch in Settings), and `api.github.com` (update check). **None of them carry your usage logs, prompts, or project paths** — only the request itself (Cursor sends your session cookie to fetch your own usage rows, same as the web dashboard).
-- **Keychain (optional).** The Claude OAuth credential is read **only when you press a refresh button** (Settings, or the limits row in the popover). Automatic polling never touches the Keychain, so it never raises a password prompt; when `~/.claude/.credentials.json` is present, each poll re-reads it, so an in-place `/login` to another account is picked up without pressing refresh. The token is held in memory only — the app creates no Keychain item of its own. If there is no credentials file, limits stay on the cached token until it expires or you refresh. Turn it off in Settings — the limits section simply hides. With several Claude accounts, a refresh also reads each other config folder's own item, once per folder, and a declined prompt stops the remaining ones.
+- **Outbound requests.** The app is not fully offline. It talks to sixteen hosts: `pokeapi.co` and `graphql.pokeapi.co` (species/evolution), `raw.githubusercontent.com` (sprites), `api.anthropic.com` (Claude official limits), `claude.ai` (Claude official limits when you save an optional claude.ai session key in Settings: the key only, no prompts or project paths), `cursor.com` (Cursor usage summary when you are signed into Cursor locally: session credential only, no prompts or project paths), `api2.cursor.sh` (Cursor official monthly included usage: Bearer JWT only, same credential class as the IDE login), `opencode.ai` (OpenCode Go official limits when an OpenCode Go key is connected locally: the API key only), `cli-chat-proxy.grok.com` (Grok official credit allowance when you are signed into Grok CLI: its access token only), `cloudcode-pa.googleapis.com` and `daily-cloudcode-pa.googleapis.com` (Antigravity official limits) plus `oauth2.googleapis.com` (their token refresh), `status.claude.com` and `status.openai.com` (incident banner: off switch in Settings), `api.github.com` (update check) and `github.com` (the update itself, downloaded when you press Update). **None of them carry your usage logs, prompts, or project paths**: only the request itself (Cursor sends your session cookie to fetch your own usage rows, same as the web dashboard).
+- **Keychain (optional).** The Claude OAuth credential is read **only when you press a refresh button** (Settings, or the limits row in the popover). Automatic polling never touches the Keychain, so it never raises a password prompt; when `~/.claude/.credentials.json` is present, each poll re-reads it, so an in-place `/login` to another account is picked up without pressing refresh. The token is held in memory only: the app creates no Keychain item of its own. If there is no credentials file, limits stay on the cached token until it expires or you refresh. Turn it off in Settings: the limits section simply hides. With several Claude accounts, a refresh also reads each other config folder's own item, once per folder, and a declined prompt stops the remaining ones.
 - **Pokémon data and assets** are fetched at runtime from PokéAPI and cached only under `~/Library/Application Support/Tokedex/`. Generated individual values (such as IVs, gender, ability and known moves) are stored in the local companion save so they remain stable. The app binary and its release artifacts contain no Pokémon assets.
 
-## Contributors
+</details>
 
-Contributions of all sizes are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md) for how to build, test, and open a pull request.
+<h2><img src="assets/readme/h-license.png" height="40" alt="License and disclaimer"></h2>
 
-[![Contributors](https://contrib.rocks/image?repo=killianhzr/Tokedex)](https://github.com/killianhzr/Tokedex/graphs/contributors)
-
-## License & disclaimer
-
-**MIT** — see [LICENSE](LICENSE). The MIT license covers this project's original source code only; it grants no rights to any third-party trademarks, artwork, or data accessed through the app.
+**MIT**: see [LICENSE](LICENSE). The MIT license covers this project's original source code only; it grants no rights to any third-party trademarks, artwork, or data accessed through the app.
 
 Tokedex is an **unofficial, non-commercial fan project**. It is **not affiliated with, endorsed, sponsored, or approved by Nintendo, Game Freak, Creatures Inc., or The Pokémon Company.** "Pokémon" and all related names, characters, and imagery are trademarks and copyrights of their respective owners. This project claims no ownership of, and asserts no rights over, any Pokémon intellectual property.
 
 - **The app binary and its release artifacts bundle no Pokémon assets.** Pokémon species data and sprites are fetched **at runtime** from the public [PokéAPI](https://pokeapi.co) and cached locally on the user's own device; sprite images served via PokéAPI remain the property of their respective owners.
-- Any Pokémon imagery in this repository's documentation (screenshots/GIFs) is shown solely to illustrate the app's functionality.
+- Any Pokémon imagery in this repository's documentation (screenshots and animations) is shown solely to illustrate the app's functionality.
 - The app is provided free of charge for **personal, non-commercial use only.**
 - If you are a rights holder with any concern about this project, please open an issue or contact the maintainer, and we will respond promptly.
 
 *Provided "as is", without warranty of any kind. This notice is not legal advice.*
+
+<h2><img src="assets/readme/h-thanks.png" height="40" alt="Thanks"></h2>
+
+Tokedex grew out of [PokeTokenBar](https://github.com/chattymin/PokeTokenBar) by [chattymin](https://github.com/chattymin), which gave it its starting point. The app has been completely reworked since, but that is where it began: thank you.
