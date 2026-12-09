@@ -276,6 +276,7 @@ private struct ItemCard: View {
         switch kind {
         case .rareCandy: return store.canUseRareCandy
         case .dnaReverser: return store.isRaisingFusion
+        case .fusionCandy: return store.canUseFusionCandy
         // 보유형: 사용 개념 없음(상시 효과). Stones have their own controls (`useControls`).
         default:         return false
         }
@@ -289,6 +290,7 @@ private struct ItemCard: View {
         switch kind {
         case .rareCandy: _ = store.useRareCandy(count: selectedCandyCount)
         case .dnaReverser: _ = store.useDnaReverser()
+        case .fusionCandy: _ = store.useFusionCandy()
         default:         break   // 보유형: 사용 동작 없음
         }
     }
@@ -379,7 +381,8 @@ private struct ItemCard: View {
             }
         } else {
             // 알(부화 전)/활성 없음/(사탕만)라인 미로딩 — 비활성 + 사유. A team exploring pauses the candies.
-            Text(kind == .rareCandy && store.expedition != nil ? l.candiesPausedForDungeon
+            Text(kind == .rareCandy && store.isRaisingFusion ? l.rareCandyNotForFusions
+                 : kind == .rareCandy && store.expedition != nil ? l.candiesPausedForDungeon
                  : store.isEgg ? l.useAfterHatch : l.useNeedsPokemon)
                 .font(.caption2).foregroundStyle(.tertiary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -492,7 +495,7 @@ extension CompanionStore {
         case .uncommonFusionEgg: return l.eggGuaranteeHint(.uncommon)
         case .rareFusionEgg: return l.eggGuaranteeHint(.rare)
         case .legendaryFusionEgg: return l.eggGuaranteeHint(.legendary)
-        case .superSplicers, .dnaReverser: return l.itemDescription(kind)
+        case .superSplicers, .dnaReverser, .fusionCandy: return l.itemDescription(kind)
         case .newYearEgg, .valentineEgg, .pokemonDayEgg, .easterEgg, .halloweenEgg, .christmasEgg, .companionEgg, .springEgg, .summerEgg, .autumnEgg, .winterEgg: return l.birthdayEggHint
         case .typeNullEgg: return l.typeNullEggHint
         case .legendaryEgg: return l.legendaryEggHint

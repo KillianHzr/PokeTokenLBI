@@ -185,6 +185,25 @@ final class FusionFlowTests: XCTestCase {
         XCTAssertNil(ItemKind.legendaryFusionEgg.shopPrice, "found in the fusion dungeon only")
     }
 
+    /// Rare Candies do nothing for a fusion; Fusion Candies do (Killian, 2026-12-09).
+    func testAFusionTakesFusionCandiesNotRareCandies() async throws {
+        let s = try store { st in
+            self.charmanderEgg(&st)
+            st.inventory[ItemKind.rareCandy.rawValue] = 3
+            st.inventory[ItemKind.fusionCandy.rawValue] = 1
+        }
+        s.setEggUsageForTesting(s.eggHatchThreshold)
+        await s.hatchIfNeeded()
+        XCTAssertEqual(s.maxRareCandyUseCount, 0)
+        XCTAssertFalse(s.canUseRareCandy)
+        let before = s.state.active?.usedAtStage ?? 0
+        XCTAssertTrue(s.useFusionCandy())
+        XCTAssertTrue((s.state.active?.usedAtStage ?? 0) > before || s.state.active?.stageIndex ?? 0 > 0)
+        XCTAssertEqual(s.itemCount(.fusionCandy), 0)
+        XCTAssertEqual(FusionCandy.xp, 25_000_000)
+        XCTAssertEqual(s.price(of: .fusionCandy), 16_666_667)
+    }
+
     func testASaveWithoutFusionsStillLoads() throws {
         var json = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(CompanionState())) as? [String: Any])
         for key in ["eggIsFusion", "pendingFusionPartner", "hatchMode", "fusionDex"] { json.removeValue(forKey: key) }

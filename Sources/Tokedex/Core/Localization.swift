@@ -2034,6 +2034,8 @@ struct L {
                                       "Super Pointeau", "Superfundidor de DNA", "Super-DNS-Keil", "Супер-ДНК-сплайсеры")
         case .dnaReverser: return t("유전자 반전기", "DNA Reverser", "いでんしリバーサー", "Inversor ADN",
                                     "Inverseur ADN", "Inversor de DNA", "DNS-Umkehrer", "ДНК-инвертор")
+        case .fusionCandy: return t("퓨전 사탕", "Fusion Candy", "フュージョンアメ", "Caramelo Fusión",
+                                    "Bonbon Fusion", "Doce Fusão", "Fusionsbonbon", "Конфета слияния")
         case .newYearEgg, .valentineEgg, .pokemonDayEgg, .easterEgg, .halloweenEgg, .christmasEgg, .companionEgg, .springEgg, .summerEgg, .autumnEgg, .winterEgg:
             return EventEgg(item: kind).map(eventEggName) ?? kind.rawValue
         case .typeNullEgg: return t("타입:널의 알", "Type: Null Egg", "タイプ：ヌルのタマゴ", "Huevo de Código Cero", "Œuf de Type:0", "Ovo de Type: Null", "Typ:Null-Ei", "Яйцо Тип: Ноль")
@@ -2577,6 +2579,15 @@ struct L {
                      "Troca o Pokémon criado por um ovo que choca uma fusão de dois Pokémon.",
                      "Tauscht das aufgezogene Pokémon gegen ein Ei, aus dem eine Fusion zweier Pokémon schlüpft.",
                      "Меняет выращиваемого покемона на яйцо, из которого вылупится слияние двух покемонов.")
+        case .fusionCandy:
+            return t("키우는 퓨전에게 경험치를 줘요. 이상한사탕은 퓨전에게 효과가 없어요.",
+                     "Gives EXP to the fusion raised. Rare Candies do nothing for a fusion.",
+                     "育てているフュージョンに経験値を与えます。ふしぎなアメはフュージョンには効きません。",
+                     "Da experiencia a la fusión que crías. Los Caramelos Raros no le hacen nada a una fusión.",
+                     "Donne de l'expérience à la fusion élevée. Les Bonbons Rares ne font rien à une fusion.",
+                     "Dá experiência à fusão criada. Os Doces Raros não fazem nada numa fusão.",
+                     "Gibt der aufgezogenen Fusion Erfahrung. Sonderbonbons wirken bei einer Fusion nicht.",
+                     "Даёт опыт выращиваемому слиянию. Редкие конфеты на слияние не действуют.")
         case .superSplicers:
             return t("졸업한 종 중에서 머리와 몸을 골라, 그 퓨전이 태어나는 알을 받아요.",
                      "Pick a head and a body among the species graduated, and get an egg of that very fusion.",
@@ -3953,6 +3964,15 @@ struct L {
           "Você completou metade da Pokédex. Escolha Fusões no Início e seus ovos vão chocar fusões de dois Pokémon.",
           "Du hast den halben Pokédex gefüllt. Wähle Fusionen auf der Startseite, dann schlüpfen aus deinen Eiern Fusionen aus zwei Pokémon.",
           "Ты заполнил половину покедекса. Выбери \"Слияния\" на главной, и из яиц будут вылупляться слияния двух покемонов.")
+    }
+    var rareCandyNotForFusions: String {
+        t("이상한사탕은 퓨전에게 효과가 없어요. 퓨전 사탕을 써요.", "Rare Candies do nothing for a fusion: use Fusion Candies.",
+          "ふしぎなアメはフュージョンには効きません。フュージョンアメを使ってください。",
+          "Los Caramelos Raros no le hacen nada a una fusión: usa Caramelos Fusión.",
+          "Les Bonbons Rares ne font rien à une fusion : utilise des Bonbons Fusion.",
+          "Os Doces Raros não fazem nada numa fusão: use Doces Fusão.",
+          "Sonderbonbons wirken bei einer Fusion nicht: Nimm Fusionsbonbons.",
+          "Редкие конфеты не действуют на слияние: используй конфеты слияния.")
     }
     var fusionsNotOpenYet: String {
         t("퓨전은 도감의 절반(513종)을 졸업하면 열려요.", "Fusions open once half the Pokédex (513 species) is graduated.",

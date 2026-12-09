@@ -2492,6 +2492,18 @@ final class CompanionStore {
         return true
     }
 
+    /// Whether a Fusion Candy can be given now: a fusion raised, not exploring.
+    var canUseFusionCandy: Bool { itemCount(.fusionCandy) > 0 && isRaisingFusion && expedition == nil }
+
+    /// A Fusion Candy: its EXP for the fusion raised, as a Rare Candy's for a Pokémon; it may evolve or graduate it.
+    @discardableResult
+    func useFusionCandy() -> Bool {
+        guard canUseFusionCandy else { return false }
+        state.inventory[ItemKind.fusionCandy.rawValue] = itemCount(.fusionCandy) - 1
+        applyUsage(FusionCandy.xp, isTokenUsage: false)
+        return true
+    }
+
     /// The DNA Reverser: the fusion raised swaps its head and body, the mirror fusion, written to the fusion Pokédex.
     @discardableResult
     func useDnaReverser() -> Bool {
@@ -2663,8 +2675,9 @@ final class CompanionStore {
     var growthToGraduation: Int { max(0, rareCandyStageCosts.reduce(0, +) - (state.active?.usedAtStage ?? 0)) }
 
     var maxRareCandyUseCount: Int {
-        // Its growth pauses while a team explores: candies too, until it is back (the owner, 2026-11-05).
-        guard expedition == nil else { return 0 }
+        // Its growth pauses while a team explores: candies too, until it is back (the owner, 2026-11-05). Rare Candies
+        // do nothing for a fusion, which has its own (`FusionCandy`, Killian 2026-12-09).
+        guard expedition == nil, !isRaisingFusion else { return 0 }
         let remaining = growthToGraduation
         let xp = rareCandyXP
         let needed = remaining / xp + (remaining % xp == 0 ? 0 : 1)

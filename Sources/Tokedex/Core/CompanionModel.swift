@@ -246,6 +246,8 @@ enum ItemKind: String, Codable, Sendable, CaseIterable {
     case superSplicers
     /// Infinite Fusion's DNA Reverser: the fusion raised swaps its head and body, the mirror fusion.
     case dnaReverser
+    /// A fusion's treat: Rare Candies do nothing for a fusion (Killian, 2026-12-09), this does (`FusionCandy`).
+    case fusionCandy
     /// The eggs of the year's events (`EventEgg`), claimed from a banner.
     case newYearEgg, valentineEgg, pokemonDayEgg, easterEgg, halloweenEgg, christmasEgg, companionEgg
     case springEgg, summerEgg, autumnEgg, winterEgg
@@ -495,6 +497,7 @@ enum ItemKind: String, Codable, Sendable, CaseIterable {
         case .excavation: return "🦴"
         case .fusionEgg, .uncommonFusionEgg, .rareFusionEgg, .legendaryFusionEgg: return "🥚"
         case .superSplicers, .dnaReverser: return "🧬"
+        case .fusionCandy: return "🍬"
         case .typeNullEgg, .legendaryEgg, .birthdayEgg, .pokemonEgg, .uncommonEgg, .rareEgg, .newYearEgg, .valentineEgg, .pokemonDayEgg, .easterEgg, .halloweenEgg, .christmasEgg, .companionEgg, .springEgg, .summerEgg, .autumnEgg, .winterEgg: return "🥚"
         case .lightBall: return "⚡"
         case .greatBall: return "🔵"
@@ -551,6 +554,7 @@ enum ItemKind: String, Codable, Sendable, CaseIterable {
         case .rareFusionEgg: return FreshEgg.price(guaranteeing: .rare) / PokemonBalance.fusionSpeedup
         case .superSplicers: return 2_500_000_000
         case .dnaReverser: return 1_000_000_000
+        case .fusionCandy: return FusionCandy.price
         default: return nil
         }
     }
@@ -639,7 +643,7 @@ enum ItemKind: String, Codable, Sendable, CaseIterable {
     }
     var isFusionEgg: Bool { self == .fusionEgg || fusionEggTier != nil }
     /// What only fusions use: sold once fusions are open.
-    var isFusionItem: Bool { isFusionEgg || self == .superSplicers || self == .dnaReverser }
+    var isFusionItem: Bool { isFusionEgg || self == .superSplicers || self == .dnaReverser || self == .fusionCandy }
 
     /// One of the Shop's eggs, which wait in the Bag until used.
     var isShopEgg: Bool { self == .pokemonEgg || bagEggTier != nil }
@@ -663,7 +667,7 @@ enum ItemKind: String, Codable, Sendable, CaseIterable {
         if stoneType != nil { return .evolutionStones }
         switch self {
         case .rareCandy, .mint, .shinyCharm, .birthdayEgg, .pokemonEgg, .uncommonEgg, .rareEgg, .fossilEgg: return nil
-        case .fusionEgg, .uncommonFusionEgg, .rareFusionEgg, .legendaryFusionEgg, .superSplicers, .dnaReverser: return nil
+        case .fusionEgg, .uncommonFusionEgg, .rareFusionEgg, .legendaryFusionEgg, .superSplicers, .dnaReverser, .fusionCandy: return nil
         case .newYearEgg, .valentineEgg, .pokemonDayEgg, .easterEgg, .halloweenEgg, .christmasEgg, .companionEgg, .springEgg, .summerEgg, .autumnEgg, .winterEgg: return nil
         case _ where self.isDungeonItem: return nil
         case .rotomCatalog, .cometShard, .redNectar, .smoothRock, .sawsbuckSeasons, .fairyFeather, .furfrouTrims, .vivillonPatterns, .whippedDream, .unownLetters,
@@ -679,7 +683,7 @@ enum ItemKind: String, Codable, Sendable, CaseIterable {
         if let species = moreFormsSpecies { return .forms(FormGoal(species)) }
         switch self {
         case .rareCandy, .mint, .shinyCharm, .birthdayEgg, .pokemonEgg, .uncommonEgg, .rareEgg, .fossilEgg: return nil
-        case .fusionEgg, .uncommonFusionEgg, .rareFusionEgg, .legendaryFusionEgg, .superSplicers, .dnaReverser: return nil
+        case .fusionEgg, .uncommonFusionEgg, .rareFusionEgg, .legendaryFusionEgg, .superSplicers, .dnaReverser, .fusionCandy: return nil
         case .newYearEgg, .valentineEgg, .pokemonDayEgg, .easterEgg, .halloweenEgg, .christmasEgg, .companionEgg, .springEgg, .summerEgg, .autumnEgg, .winterEgg: return nil
         case .discoveryMedal, .adventureMedal, .expertMedal, .legendsMedal, .originMedal, .battleFormsMedal,
              .costumeMedal, .costumeLotsMedal:
@@ -987,6 +991,13 @@ enum LegendCharm {
 }
 
 /// 이상한 사탕 밸런스 상수.
+/// The fusions' treat (Killian, 2026-12-09): a common fusion's whole growth, 25M at 10%, as a Rare Candy is about a
+/// common Pokémon's; a third of the Rare Candy's price.
+enum FusionCandy {
+    static let xp = PokemonBalance.scaled(PokemonBalance.graduationTotal(.common) / PokemonBalance.fusionSpeedup)
+    static let price = RareCandy.price / PokemonBalance.fusionSpeedup
+}
+
 enum RareCandy {
     /// The XP (in tokens) one candy gives the Pokémon being raised: 100M at 10% (2026-11-02, the owner: 75M, a whole
     /// common line, was not enough). A common line takes one candy, an uncommon one 2, a rare one 3, a legendary one 6.
