@@ -263,7 +263,7 @@ struct DungeonTeamScreen: View {
                 }
                 .buttonStyle(.borderless).font(.caption.weight(.semibold))
                 Spacer(minLength: 4)
-                PokemonNameLabel(.pokemonSpecies, String(entry.finalID), language: store.language).font(.caption.weight(.semibold))
+                BattlerName(store: store, speciesID: entry.finalID, fusion: entry.fusion).font(.caption.weight(.semibold))
                 Spacer(minLength: 4)
                 // A visible way out of the team: it was a right click only (a player, 2026-11-05).
                 Button(l.dungeonRemove, systemImage: "minus.circle") {
@@ -275,7 +275,7 @@ struct DungeonTeamScreen: View {
             }
             ScrollView {
                 VStack(alignment: .leading, spacing: 8) {
-                    if !store.wonBattleForms(for: entry).isEmpty {
+                    if entry.fusion == nil, !store.wonBattleForms(for: entry).isEmpty {
                         BattleFormChooser(store: store, entry: entry)
                     }
                     LoopEditor(store: store, entry: entry, dungeon: dungeon, editingSlot: $editingSlot)
@@ -436,9 +436,9 @@ struct TeamMemberRow: View {
             editingSlot = nil
         } label: {
             VStack(spacing: 2) {
-                SpriteView(speciesID: entry.finalID, size: 32, shiny: entry.isShiny, form: entry.spriteForm(), sameScale: true)
+                BattlerSprite(speciesID: entry.finalID, form: entry.spriteForm(), fusion: entry.fusion, size: 32, shiny: entry.isShiny)
                 HStack(spacing: 2) {
-                    PokemonNameLabel(.pokemonSpecies, String(entry.finalID), language: store.language)
+                    BattlerName(store: store, speciesID: entry.finalID, fusion: entry.fusion)
                         .font(.system(size: 9, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.7)
                     if entry.hasGigantamaxFactor { GigantamaxFactorBadge(l: l, size: 8) }
                 }
@@ -585,7 +585,7 @@ private struct CandidateRow: View {
     var body: some View {
         let l = store.l
         let chosen = team.contains(entry.id)
-        let blocked = !chosen && (refusal != nil || team.count >= size || taken.contains(entry.finalID))
+        let blocked = !chosen && (refusal != nil || team.count >= size || taken.contains(entry.teamKey))
         let types = info?.types ?? PokemonTypeData.types(forSpeciesID: entry.finalID, form: entry.form)
         // A tile of the team grid (#183): what the row said, its moves under the pointer rather than on a line.
         VStack(spacing: 3) {
@@ -599,9 +599,9 @@ private struct CandidateRow: View {
                 }
             } label: {
                 VStack(spacing: 3) {
-                    SpriteView(speciesID: entry.finalID, size: 44, shiny: entry.isShiny, form: entry.spriteForm(), sameScale: true)
+                    BattlerSprite(speciesID: entry.finalID, form: entry.spriteForm(), fusion: entry.fusion, size: 44, shiny: entry.isShiny)
                     HStack(spacing: 3) {
-                        PokemonNameLabel(.pokemonSpecies, String(entry.finalID), language: store.language)
+                        BattlerName(store: store, speciesID: entry.finalID, fusion: entry.fusion)
                             .font(.caption.weight(.semibold)).lineLimit(1)
                         if count > 1 {
                             Text(l.catchCount(count)).font(.caption2.weight(.semibold)).monospacedDigit().foregroundStyle(.secondary)
@@ -749,8 +749,10 @@ struct LoopEditor: View {
     }
 
     private func movePicker(slot: Int, loop: [String], spec: BattlerSpec?) -> some View {
-        let data = SpeciesBattleTable.data(speciesID: entry.finalID, form: entry.form)
-        let learnable = store.pokemonDetails(speciesID: entry.finalID, form: entry.form)?.moves.map(\.name) ?? []
+        // A fusion learns from both halves (`FusionMoves.battleData`).
+        let data = entry.fusion.flatMap(FusionMoves.battleData) ?? SpeciesBattleTable.data(speciesID: entry.finalID, form: entry.form)
+        let learnable = entry.fusion == nil
+            ? store.pokemonDetails(speciesID: entry.finalID, form: entry.form)?.moves.map(\.name) ?? [] : []
         let options = Array(Set((data?.pool ?? []) + learnable + loop)).compactMap(MoveTable.move)
             .filter { !loop.contains($0.slug) && !$0.isZOrMax }
             .sorted { ($0.isDamaging ? $0.power : -1, $1.slug) > ($1.isDamaging ? $1.power : -1, $0.slug) }

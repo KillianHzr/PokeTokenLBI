@@ -718,7 +718,11 @@ final class SaveTransferTests: XCTestCase {
                                      // belong to follow the save.
                                      "wearerEggs", "eggFromWearer",
                                      // The Pokémon liked: the Pokédex records they point at follow the save.
-                                     "favoriteSpecies"]
+                                     "favoriteSpecies",
+                                     // Fusions: the egg incubating and its drawn partner, Home's choice, the fusion
+                                     // Pokédex, the graduated fusions and the opening told: progress, as the Pokédex is.
+                                     "eggIsFusion", "pendingFusionPartner", "hatchMode", "fusionDex", "graduatedFusions",
+                                     "fusionsAnnounced"]
         let deviceLedger: Set<String> = ["installBaselineSet", "claimedTodayTokensByProvider", "lastDate"]
         let accountLedger: Set<String> = ["candyGrantTier", "candyWindowEpoch", "candyWindowPlan", "candyFeatureSeeded",
                                           "candyGrantsAsYouGo", "wishingPiecesGiven", "wearerEggsGiven"]

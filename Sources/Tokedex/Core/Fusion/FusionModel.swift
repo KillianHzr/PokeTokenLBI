@@ -37,6 +37,16 @@ struct GraduatedFusion: Codable, Equatable, Sendable, Identifiable {
 
     static let idPrefix = "fusion-"
     static func isFusionID(_ id: String) -> Bool { id.hasPrefix(idPrefix) }
+
+    /// It as a dungeon team candidate: the teams, their rules and battles read Pokédex entries. Its species is its
+    /// body's; `fusion` tells the rest.
+    var teamEntry: DexEntry {
+        var entry = DexEntry(id: id, baseID: SpeciesInfo.baseID(of: key.body), finalID: key.body, chainOrder: [key.body],
+                             rarity: rarity, caughtAt: caughtAt, isShiny: isShiny, nature: nature, profile: profile,
+                             form: key.bodyForm)
+        entry.fusion = key
+        return entry
+    }
 }
 
 /// Whether the eggs make Pokémon or fusions, chosen on Home once fusions are open.
@@ -78,6 +88,11 @@ enum FusionCatalog {
     }
 
     static func contains(_ speciesID: Int) -> Bool { memberIDs.contains(speciesID) }
+
+    /// A fusion's key in a team, below zero so that it never meets a species' number.
+    static func teamKey(_ key: FusionKey) -> Int {
+        -((key.headNumber ?? key.head) * 1_000 + (key.bodyNumber ?? key.body))
+    }
 
     /// The raised half's path, cut at its first evolution Infinite Fusion lacks: a fusion stops evolving there.
     static func fusablePath(_ path: [Int]) -> [Int] {

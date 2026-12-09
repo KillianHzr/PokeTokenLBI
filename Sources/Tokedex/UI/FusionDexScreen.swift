@@ -43,10 +43,11 @@ struct FusionDexScreen: View {
                                 Text(store.fusionName(entry.key, language: store.language) ?? "…")
                                     .font(.system(size: 9)).lineLimit(1).minimumScaleFactor(0.7)
                             }
-                            .help(names(entry.key))
+                            .hoverTip(names(entry.key))
                             .task(id: entry.key) { await store.loadFusionNames(entry.key) }
                         }
                     }
+                    .reservesScrollerLane()
                 }
             }
         }

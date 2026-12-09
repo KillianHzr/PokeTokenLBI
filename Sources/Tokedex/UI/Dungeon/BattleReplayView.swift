@@ -121,8 +121,8 @@ struct BattleArena: View {
         let foes = frame.units.filter { $0.side == 1 && $0.onField }
         let ours = frame.units.filter { $0.side == 0 && $0.onField }
         let last = frame.recentHits.last.flatMap { elapsed - $0.time < Self.hitShown ? $0 : nil }
-        let tint = foes.first.flatMap { PokemonTypeData.types(forSpeciesID: $0.speciesID, form: $0.form).first }?.color ?? .gray
-        let ourTint = ours.first.flatMap { PokemonTypeData.types(forSpeciesID: $0.speciesID, form: $0.form).first }?.color ?? .gray
+        let tint = foes.first.flatMap { ($0.fusion?.types ?? PokemonTypeData.types(forSpeciesID: $0.speciesID, form: $0.form)).first }?.color ?? .gray
+        let ourTint = ours.first.flatMap { ($0.fusion?.types ?? PokemonTypeData.types(forSpeciesID: $0.speciesID, form: $0.form)).first }?.color ?? .gray
         ZStack {
             RoundedRectangle(cornerRadius: 12)
                 .fill(LinearGradient(colors: [tint.opacity(0.28), ourTint.opacity(0.22)], startPoint: .top, endPoint: .bottom))
@@ -167,12 +167,8 @@ struct BattleArena: View {
                         .offset(y: size * 0.82)
                     Group {
                         // The player's side seen from behind, as in the games (the owner, 2026-11-09); the foes face us.
-                        if mirrored {
-                            BackSpriteView(speciesID: unit.speciesID, size: size, shiny: unit.isShiny, form: unit.form)
-                        } else {
-                            SpriteView(speciesID: unit.speciesID, size: size, shiny: unit.isShiny, form: unit.form,
-                                       sameScale: true, bottomAligned: true)
-                        }
+                        BattlerSprite(speciesID: unit.speciesID, form: unit.form, fusion: unit.fusion, size: size,
+                                      shiny: unit.isShiny, back: mirrored, bottomAligned: true)
                     }
                         // The one hit flushes red and is knocked back a little; the one hitting leaps at it (the owner,
                         // 2026-11-10: "juste pour donner de la vie au combat"), both quick.
@@ -200,7 +196,7 @@ struct BattleArena: View {
         let share = Double(unit.hp) / Double(max(1, unit.maxHP))
         return VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: 3) {
-                PokemonNameLabel(.pokemonSpecies, String(unit.speciesID), language: store.language)
+                BattlerName(store: store, speciesID: unit.speciesID, fusion: unit.fusion)
                     .font(.caption2.weight(.bold)).lineLimit(1)
                 GenderGlyph(gender: unit.gender, l: l)
                 if let status = unit.status {
@@ -315,7 +311,7 @@ struct BattleLogRow: View {
     @ViewBuilder
     private func sprite(_ id: String) -> some View {
         if let spec = battler(id) {
-            SpriteView(speciesID: spec.speciesID, size: 18, shiny: spec.isShiny, form: spec.form, sameScale: true)
+            BattlerSprite(speciesID: spec.speciesID, form: spec.form, fusion: spec.fusion, size: 18, shiny: spec.isShiny)
                 .frame(width: 20, height: 20)
         }
     }
@@ -363,7 +359,7 @@ struct BattleLogRow: View {
             Image(systemName: glyph).font(.system(size: 8, weight: .bold)).foregroundStyle(.secondary)
             sprite(id)
             if let spec = battler(id) {
-                PokemonNameLabel(.pokemonSpecies, String(spec.speciesID), language: store.language)
+                BattlerName(store: store, speciesID: spec.speciesID, fusion: spec.fusion)
                     .font(.caption2.weight(.semibold)).lineLimit(1)
             }
             Text(text).font(.caption2).foregroundStyle(.secondary).lineLimit(1)

@@ -1543,6 +1543,11 @@ struct DexEntry: Codable, Sendable, Identifiable, Equatable {
     /// 졸업이 아니라 놓아준 기록인가 — 포획 로그가 뱃지를 가르는 판정.
     var isReleased: Bool { releasedAt != nil }
 
+    /// A graduated fusion seen as a team candidate (`GraduatedFusion.teamEntry`): never in the Pokédex itself.
+    var fusion: FusionKey?
+    /// One per team: a species, or a fusion (its two halves), which shares no key with a species.
+    var teamKey: Int { fusion.map(FusionCatalog.teamKey) ?? finalID }
+
     init(id: String = UUID().uuidString,
          baseID: Int, finalID: Int, chainOrder: [Int], rarity: Rarity,
          caughtAt: Date?, isShiny: Bool = false, nature: PokemonNature? = nil,
@@ -1591,6 +1596,7 @@ struct DexEntry: Codable, Sendable, Identifiable, Equatable {
         form = PokemonForm.resolved(baseID: baseID, form: PokemonForm.decoded(from: decoder, keys: "form", "unownForm"))
         costume = c.lenientOptional(String.self, forKey: .costume)
         rolledGigantamaxFactor = (try? c.decodeIfPresent(Bool.self, forKey: .rolledGigantamaxFactor)) ?? false
+        fusion = c.lenientOptional(FusionKey.self, forKey: .fusion)
     }
 }
 

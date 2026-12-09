@@ -150,3 +150,46 @@ struct FusionSpriteView: View {
         }
     }
 }
+
+/// A battler's or a team member's sprite: its fusion's when it is one, else its species'. A fusion has no back
+/// sprite: seen from behind, it shows its front turned the other way.
+@MainActor
+struct BattlerSprite: View {
+    let speciesID: Int?
+    var form: PokemonForm?
+    var fusion: FusionKey?
+    var size: CGFloat
+    var shiny = false
+    var back = false
+    var sameScale = true
+    var bottomAligned = false
+
+    var body: some View {
+        if let fusion {
+            FusionSpriteView(key: fusion, size: size, shiny: shiny)
+                .scaleEffect(x: back ? -1 : 1, y: 1)
+        } else if back, let speciesID {
+            BackSpriteView(speciesID: speciesID, size: size, shiny: shiny, form: form)
+        } else {
+            SpriteView(speciesID: speciesID, size: size, shiny: shiny, form: form, sameScale: sameScale,
+                       bottomAligned: bottomAligned)
+        }
+    }
+}
+
+/// A battler's or a team member's name: its fusion's when it is one, else its species'.
+@MainActor
+struct BattlerName: View {
+    let store: CompanionStore
+    let speciesID: Int
+    var fusion: FusionKey?
+
+    var body: some View {
+        if let fusion {
+            Text(store.fusionName(fusion, language: store.language) ?? "…")
+                .task(id: fusion) { await store.loadFusionNames(fusion) }
+        } else {
+            PokemonNameLabel(.pokemonSpecies, String(speciesID), language: store.language)
+        }
+    }
+}

@@ -1230,7 +1230,7 @@ struct CompanionHeader: View {
                     Text(store.l.hatchModeFusion).tag(HatchMode.fusion)
                 }
                 .pickerStyle(.segmented).labelsHidden().controlSize(.small)
-                .help(store.l.hatchModeHelp)
+                .hoverTip(store.l.hatchModeHelp)
             }
             if let g = store.justGraduated {
                 Text(store.l.graduated(g))

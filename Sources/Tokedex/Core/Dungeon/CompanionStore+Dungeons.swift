@@ -296,6 +296,7 @@ extension CompanionStore {
     var dungeonCandidates: [DexEntry] {
         // Observed even from the cache: a view reading it redraws when the Pokédex or a battle form changes.
         _ = state.dex.count
+        _ = state.graduatedFusions.count
         _ = state.dungeons.battleFormChoice.count
         if let cached = dungeonCandidatesCache { return cached }
         let candidates = state.dex.filter { !$0.isReleased && SpeciesBattleTable.data(speciesID: $0.finalID, form: $0.form) != nil }
@@ -306,6 +307,8 @@ extension CompanionStore {
                 shown.form = form.form
                 return shown
             }
+            // The graduated fusions fight too (`GraduatedFusion.teamEntry`).
+            + state.graduatedFusions.filter { FusionMoves.battleData($0.key) != nil }.map(\.teamEntry)
         dungeonCandidatesCache = candidates
         dungeonCandidatesBuilds += 1
         return candidates
@@ -324,7 +327,7 @@ extension CompanionStore {
     /// The species a team holds, for the team screens' rows: one look-up per render, not one per row and member.
     func teamSpecies(_ team: [String]) -> Set<Int> {
         let ids = Set(team)
-        return Set(dungeonCandidates.lazy.filter { ids.contains($0.id) }.map(\.finalID))
+        return Set(dungeonCandidates.lazy.filter { ids.contains($0.id) }.map(\.teamKey))
     }
 
     /// What a dungeon's moves are suggested against (the owner, 2026-11-09: "l'équipe doit toujours aussi viser le

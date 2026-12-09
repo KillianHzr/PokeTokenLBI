@@ -93,6 +93,8 @@ struct BattlerSpec: Codable, Sendable, Equatable {
     var gender: PokemonGender?
     /// Hidden Power's type, from its IVs (`hiddenPowerType(ivs:)`); nil in a battle saved before it.
     var hiddenPowerType: PokemonType?
+    /// A fusion's two halves, which its sprite and name read; `speciesID` is then its body's.
+    var fusion: FusionKey?
 
     /// Hidden Power's type as the games read it from the IVs' parity: HP, Attack, Defense, Speed, Special Attack and
     /// Special Defense, the sixteen types from Fighting to Dark. `ivs`: HP, Attack, Defense, Special Attack, Special

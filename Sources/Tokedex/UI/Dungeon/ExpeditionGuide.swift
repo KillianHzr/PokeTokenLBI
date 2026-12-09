@@ -55,6 +55,7 @@ struct ExpeditionGuideHeader: View {
     static func words(_ store: CompanionStore, _ e: Expedition) -> String {
         let l = store.l
         func name(_ m: ExpeditionMember) -> String {
+            if let fusion = m.spec.fusion { return store.fusionName(fusion, language: store.language) ?? "…" }
             if let entry = store.state.dex.first(where: { $0.id == m.entryID }) { return store.dexEntryName(entry) }
             let item = PokemonNameItem(resource: PokemonNameResource(kind: .pokemonSpecies, name: String(m.spec.speciesID)))
             return PokemonNameText(items: [item], language: store.language, names: PokemonNameDisplayStore.shared.names).text

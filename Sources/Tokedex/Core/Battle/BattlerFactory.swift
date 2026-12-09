@@ -18,4 +18,55 @@ extension BattlerSpec {
         spec.hiddenPowerType = BattlerSpec.hiddenPowerType(ivs: ivs)
         return spec
     }
+
+    /// A fusion's battler (Infinite Fusion's rules, `FusionRules`): its stats from both halves' base stats, its own
+    /// types, the head's first ability unless one is given, a loop from both halves' moves unless one is given. Its
+    /// species is its body's, whose shape and weight it has. Nil when either half is missing from the table.
+    static func make(id: String, fusion: FusionKey, level: Int, ivs: [Int] = Array(repeating: 31, count: 6),
+                     nature: PokemonNature? = nil, ability: String? = nil, moves: [String]? = nil,
+                     isShiny: Bool = false) -> BattlerSpec? {
+        guard let head = SpeciesBattleTable.data(speciesID: fusion.head, form: fusion.headForm),
+              let body = SpeciesBattleTable.data(speciesID: fusion.body, form: fusion.bodyForm) else { return nil }
+        let base = FusionRules.baseStats(head: head.baseStats, body: body.baseStats)
+        let stats = BattleStats.computed(base: base, ivs: ivs, evs: [], level: level, nature: nature, speciesID: fusion.body)
+        let loop = (moves ?? FusionMoves.loop(head: head, body: body)).filter { MoveTable.move($0) != nil }
+        var spec = BattlerSpec(id: id, speciesID: fusion.body, form: fusion.bodyForm, level: level, types: fusion.types,
+                               stats: stats, hp: stats.hp, ability: ability ?? head.abilities.first?.slug,
+                               moves: loop.isEmpty ? ["struggle"] : Array(loop.prefix(4)), isShiny: isShiny)
+        spec.hiddenPowerType = BattlerSpec.hiddenPowerType(ivs: ivs)
+        spec.fusion = fusion
+        return spec
+    }
+}
+
+/// A fusion's moves: both halves' (Infinite Fusion's `calculate_moveset`, the body's first).
+enum FusionMoves {
+    /// A fusion as the battle table would list it: fused base stats, its types, both halves' abilities (the head's
+    /// first), moves and loop, the body's weight.
+    static func battleData(_ key: FusionKey) -> SpeciesBattleData? {
+        guard let head = SpeciesBattleTable.data(speciesID: key.head, form: key.headForm),
+              let body = SpeciesBattleTable.data(speciesID: key.body, form: key.bodyForm) else { return nil }
+        return SpeciesBattleData(pokemonID: body.pokemonID, speciesID: key.body,
+                                 baseStats: FusionRules.baseStats(head: head.baseStats, body: body.baseStats),
+                                 types: key.types, abilities: head.abilities + body.abilities,
+                                 loop: loop(head: head, body: body), pool: pool(head: head, body: body), weight: body.weight)
+    }
+
+    /// The pool a fusion's moves are chosen from.
+    static func pool(head: SpeciesBattleData, body: SpeciesBattleData) -> [String] {
+        var seen = Set<String>()
+        return (body.pool + head.pool).filter { seen.insert($0).inserted }
+    }
+
+    /// Its default loop: the halves' loops taken in turn, the body's first.
+    static func loop(head: SpeciesBattleData, body: SpeciesBattleData) -> [String] {
+        var seen = Set<String>(), out: [String] = []
+        for i in 0..<max(head.loop.count, body.loop.count) {
+            let pair = [i < body.loop.count ? body.loop[i] : nil, i < head.loop.count ? head.loop[i] : nil]
+            for move in pair.compactMap({ $0 }) where seen.insert(move).inserted {
+                out.append(move)
+            }
+        }
+        return out
+    }
 }
