@@ -1738,6 +1738,8 @@ struct CompanionState: Codable, Sendable, Equatable {
     var fusionsAnnounced = false
     /// Every fusion had, in the order first had (`FusionDexEntry`).
     var fusionDex: [FusionDexEntry] = []
+    /// The fusions graduated, the individuals that can join a dungeon team (`GraduatedFusion`).
+    var graduatedFusions: [GraduatedFusion] = []
     var wearerEggsGiven = false
     var factorCostumeEggsGiven = false
     /// Fossil Eggs hatched so far.
@@ -1922,6 +1924,8 @@ struct CompanionState: Codable, Sendable, Equatable {
         hatchMode = c.lenient(HatchMode.self, forKey: .hatchMode, default: .pokemon)
         fusionsAnnounced = c.lenient(Bool.self, forKey: .fusionsAnnounced, default: false)
         fusionDex = c.lenient([Lossy<FusionDexEntry>].self, forKey: .fusionDex, default: []).compactMap(\.value)
+        graduatedFusions = c.lenient([Lossy<GraduatedFusion>].self, forKey: .graduatedFusions, default: [])
+            .compactMap(\.value)
         wearerEggsGiven = c.lenient(Bool.self, forKey: .wearerEggsGiven, default: false)
         factorCostumeEggsGiven = c.lenient(Bool.self, forKey: .factorCostumeEggsGiven, default: false)
         fossilEggsHatched = c.lenient(Int.self, forKey: .fossilEggsHatched, default: 0)

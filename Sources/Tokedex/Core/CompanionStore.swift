@@ -2451,6 +2451,13 @@ final class CompanionStore {
     /// A fusion graduates out of the fusion Pokédex alone: every stage it reached is already there, and the Pokémon
     /// Pokédex, its counters and its rewards stay the Pokémon's.
     private func graduateFusion(_ a: MonState) {
+        var profile = a.profile
+        profile?.advanceGrowth(to: PokemonBalance.graduationTotal(a.rarity), rarity: a.rarity)
+        if let key = a.fusionKey {
+            state.graduatedFusions.append(GraduatedFusion(
+                id: GraduatedFusion.idPrefix + (profile?.instanceID ?? UUID().uuidString), key: key, isShiny: a.isShiny,
+                rarity: a.rarity, nature: a.nature, profile: profile, caughtAt: clock()))
+        }
         let name = activeFusionName ?? ""
         justGraduated = name
         notifyCompanionEvent(l.notifGraduateTitle, l.notifGraduateBody(name))

@@ -23,6 +23,22 @@ struct FusionDexEntry: Codable, Hashable, Sendable {
     var firstAt: Date
 }
 
+/// A graduated fusion: the individual a fusion's raise leaves, which can join a dungeon team like a graduated Pokémon.
+/// Kept apart from the Pokémon Pokédex (`CompanionState.dex`), whose counters never count a fusion.
+struct GraduatedFusion: Codable, Equatable, Sendable, Identifiable {
+    /// Its profile's `instanceID`, prefixed so a team never mistakes it for a Pokémon's entry.
+    var id: String
+    var key: FusionKey
+    var isShiny: Bool
+    var rarity: Rarity
+    var nature: PokemonNature?
+    var profile: PokemonProfile?
+    var caughtAt: Date
+
+    static let idPrefix = "fusion-"
+    static func isFusionID(_ id: String) -> Bool { id.hasPrefix(idPrefix) }
+}
+
 /// Whether the eggs make Pokémon or fusions, chosen on Home once fusions are open.
 enum HatchMode: String, Codable, Sendable {
     case pokemon, fusion

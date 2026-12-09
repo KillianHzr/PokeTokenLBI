@@ -81,6 +81,11 @@ final class FusionFlowTests: XCTestCase {
                        [FusionKey(head: 4, body: 2), FusionKey(head: 5, body: 2), FusionKey(head: 6, body: 2)],
                        "each stage reached is a fusion; the partner stays Ivysaur")
         XCTAssertEqual(s.state.dex, dexBefore, "the Pokémon Pokédex is untouched")
+        let graduated = try XCTUnwrap(s.state.graduatedFusions.first)
+        XCTAssertEqual(s.state.graduatedFusions.count, 1)
+        XCTAssertEqual(graduated.key, FusionKey(head: 6, body: 2), "the individual is the final fusion")
+        XCTAssertTrue(GraduatedFusion.isFusionID(graduated.id))
+        XCTAssertEqual(graduated.profile?.level, 100, "graduated at its full level")
         XCTAssertFalse(s.state.collectedFinals.contains("4:6"))
         XCTAssertTrue(s.state.eggIsFusion, "Home chose fusions: the next egg is one")
     }
