@@ -3847,6 +3847,26 @@ struct L {
     // 알 (리롤) — tier = 보증 등급 하한(nil = 보증 없는 기본 알).
     // 이름은 `rarityLabel(r) + " 알"` 식 조합으로 만들지 않는다: 한국어·영어는 맞아떨어져도 일본어에서
     // 조사가 어긋난다(レアのタマゴ vs 자연스러운 レアなタマゴ). 세 언어를 명시 트리플로 적는다.
+    var difficultySectionTitle: String { t("난이도", "Difficulty", "難易度", "Dificultad", "Difficulté", "Dificuldade", "Schwierigkeit", "Сложность") }
+    var difficultyLowLabel: String { t("쉬움", "Easier", "やさしい", "Más fácil", "Plus facile", "Mais fácil", "Leichter", "Легче") }
+    var difficultyHighLabel: String { t("어려움", "Harder", "難しい", "Más difícil", "Plus dur", "Mais difícil", "Schwerer", "Сложнее") }
+    var difficultyScaleHint: String {
+        t("낮추면 쉬워지고, 높이면 어려워져요.", "Lower is easier, higher is harder.", "下げるとやさしく、上げると難しくなります。",
+          "Más bajo es más fácil, más alto más difícil.", "Plus bas, c'est plus facile ; plus haut, plus dur.",
+          "Mais baixo é mais fácil, mais alto é mais difícil.", "Niedriger ist leichter, höher schwerer.", "Ниже легче, выше сложнее.")
+    }
+    /// The slider's value, 5% to 10%.
+    func difficultyValue(_ value: Double) -> String { String(format: "%.0f%%", (value * 100).rounded()) }
+    var difficultyFootnote: String {
+        t("10%가 기본 난이도예요. 5%에서는 부화, 진화, 졸업에 필요한 토큰이 절반이에요. 상점과 던전은 그대로예요. 키우는 중인 알이나 단계의 진행률은 유지돼요.",
+          "10% is the standard difficulty. At 5%, hatching, evolving and graduating take half the tokens; the Shop and the dungeons stay the same. The egg or stage in progress keeps its progress.",
+          "10%が標準の難易度です。5%では、ふか、進化、卒業に必要なトークンが半分になります。ショップとダンジョンは変わりません。育てているタマゴや段階の進み具合はそのままです。",
+          "10% es la dificultad estándar. Al 5%, nacer, evolucionar y graduarse piden la mitad de tokens; la tienda y las mazmorras no cambian. El huevo o la etapa en curso conserva su progreso.",
+          "10 % est la difficulté standard. À 5 %, éclore, évoluer et se diplômer demandent deux fois moins de jetons ; la Boutique et les donjons ne changent pas. L'œuf ou le stade en cours garde sa progression.",
+          "10% é a dificuldade padrão. Em 5%, chocar, evoluir e se formar pedem metade dos tokens; a loja e as masmorras não mudam. O ovo ou a etapa em andamento mantém o progresso.",
+          "10 % ist die Standardschwierigkeit. Bei 5 % brauchen Schlüpfen, Entwickeln und Abschließen nur halb so viele Tokens; Shop und Dungeons bleiben gleich. Das laufende Ei oder die laufende Stufe behält ihren Fortschritt.",
+          "10% это стандартная сложность. При 5% вылупление, эволюция и выпуск требуют вдвое меньше токенов, а магазин и подземелья не меняются. Текущее яйцо или стадия сохраняют прогресс.")
+    }
     func eggName(_ tier: Rarity?) -> String {
         switch tier {
         case nil, .common?: return t("포켓몬 알", "Pokémon Egg", "ポケモンのタマゴ", "Huevo Pokémon", "Œuf Pokémon", "Ovo Pokémon", "Pokémon-Ei", "Яйцо покемона")
