@@ -67,6 +67,26 @@ enum Changelog {
 
     static let days: [ChangelogDay] = [
         ChangelogDay(date: "2026-12-09", entries: [
+            .improved("2026-12-09-shiny-charm-artifacts") { l in
+                let charm = l.itemName(.shinyCharm), tab = l.collectorGroupTitle(.legendaryArtifacts)
+                return l.t("가방의 \(KoreanParticle.subject.attach(to: charm)) 이제 다른 부적들과 함께 \(tab) 탭에 있어요.",
+                           "In the Bag, the \(charm) now sits in the \(tab) tab, with the other charms.",
+                           "バッグの\(charm)は、ほかのおまもりと一緒に\(tab)タブに移りました。",
+                           "En la bolsa, el \(charm) ahora está en la pestaña \(tab), con los demás amuletos.",
+                           "Dans le Sac, le \(charm) rejoint l'onglet \(tab), avec les autres charmes.",
+                           "Na bolsa, o \(charm) agora fica na aba \(tab), com os outros amuletos.",
+                           "Im Beutel liegt der \(charm) jetzt im Reiter \(tab), bei den anderen Pins.",
+                           "\"\(charm)\" теперь в сумке во вкладке \"\(tab)\", вместе с другими талисманами.")
+            },
+            .fixed("2026-12-09-popover-full-screen", { $0.t(
+                "전체 화면 앱 위에서 창을 연 뒤 메뉴 막대가 사라지거나 버튼을 누르면 창이 화면 왼쪽으로 밀려나던 문제를 고쳤어요. 이제 창은 연 자리에 그대로 있어요.",
+                "Fixed the window sliding to the left of the screen over a full-screen app, once the menu bar hid or a button was pressed. It now stays where it opened.",
+                "フルスクリーンのアプリの上で開いたあと、メニューバーが隠れたりボタンを押したりすると、ウインドウが画面の左へずれていた問題を修正しました。今は開いた場所にとどまります。",
+                "Corregida la ventana que se desplazaba a la izquierda de la pantalla sobre una app a pantalla completa, al ocultarse la barra de menús o al pulsar un botón. Ahora se queda donde se abrió.",
+                "Correction de la fenêtre qui partait à gauche de l'écran au-dessus d'une app en plein écran, quand la barre des menus se cachait ou qu'on appuyait sur un bouton. Elle reste maintenant là où elle s'est ouverte.",
+                "Corrigida a janela que deslizava para a esquerda da tela sobre um app em tela cheia, quando a barra de menus se escondia ou um botão era pressionado. Agora ela fica onde abriu.",
+                "Das Fenster rutschte über einer Vollbild-App an den linken Bildschirmrand, sobald sich die Menüleiste ausblendete oder ein Knopf gedrückt wurde. Jetzt bleibt es dort, wo es geöffnet wurde.",
+                "Исправлено: поверх полноэкранного приложения окно уезжало к левому краю экрана, когда пряталась строка меню или нажималась кнопка. Теперь оно остаётся там, где открылось.") }),
             .new("2026-12-09-signed-releases", { $0.t(
                 "이제 Tokédex 는 GitHub 에 올라오는 서명된 버전으로 받아요. 업데이트는 버튼 한 번이면 끝나요: 새 버전을 내려받아 확인한 뒤 앱이 저절로 다시 열려요. Xcode 도, 다시 빌드할 것도 필요 없어요.",
                 "Tokédex now comes as signed versions published on GitHub. Updating takes one press: the new version is downloaded, checked, and the app reopens by itself, with no Xcode and nothing to rebuild.",

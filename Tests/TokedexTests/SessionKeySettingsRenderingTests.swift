@@ -46,7 +46,7 @@ final class SessionKeySettingsRenderingTests: XCTestCase {
             XCTAssertNotNil(secure.currentEditor(), "session key entry must receive keyboard focus")
             XCTAssertTrue(secure.currentEditor() === window.firstResponder)
         }
-        // The floating pet's size and opacity; the difficulty sliders are gone (`PokemonBalance.difficulty`).
+        // The floating pet's size and opacity; the difficulty slider works but is not shown (2026-12-09).
         XCTAssertEqual(views.compactMap { $0 as? NSSlider }.count, 2)
         XCTAssertTrue(navigation.showSettings)
         navigation.reset()
