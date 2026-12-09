@@ -1836,6 +1836,8 @@ struct CompanionState: Codable, Sendable, Equatable {
     var fusionDex: [FusionDexEntry] = []
     /// The Cinnabar Lab's fused bosses caught (Mewtwo's Gene).
     var fusionBossesCaught = 0
+    /// The fusions liked, by `FusionCatalog.code`: the ♥ filters of the fusion Pokédex and of the dungeon teams.
+    var favoriteFusions: Set<Int> = []
     /// The fusions graduated, the individuals that can join a dungeon team (`GraduatedFusion`).
     var graduatedFusions: [GraduatedFusion] = []
     var wearerEggsGiven = false
@@ -2025,6 +2027,7 @@ struct CompanionState: Codable, Sendable, Equatable {
         graduatedFusions = c.lenient([Lossy<GraduatedFusion>].self, forKey: .graduatedFusions, default: [])
             .compactMap(\.value)
         fusionBossesCaught = c.lenient(Int.self, forKey: .fusionBossesCaught, default: 0)
+        favoriteFusions = c.lenient(Set<Int>.self, forKey: .favoriteFusions, default: [])
         wearerEggsGiven = c.lenient(Bool.self, forKey: .wearerEggsGiven, default: false)
         factorCostumeEggsGiven = c.lenient(Bool.self, forKey: .factorCostumeEggsGiven, default: false)
         fossilEggsHatched = c.lenient(Int.self, forKey: .fossilEggsHatched, default: 0)

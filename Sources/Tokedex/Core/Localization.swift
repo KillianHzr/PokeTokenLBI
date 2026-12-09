@@ -4006,6 +4006,20 @@ struct L {
           "Noch keine Fusion. Wähle Fusionen auf der Startseite, dann schlüpft aus deinem nächsten Ei eine.",
           "Слияний пока нет. Выбери \"Слияния\" на главной, и из следующего яйца вылупится одно.")
     }
+    var fusionDexNoMatch: String {
+        t("조건에 맞는 퓨전이 없어요.", "No fusion matches.", "条件に合うフュージョンはありません。", "Ninguna fusión coincide.",
+          "Aucune fusion ne correspond.", "Nenhuma fusão corresponde.", "Keine Fusion passt.", "Подходящих слияний нет.")
+    }
+    var fusionMadeOf: String {
+        t("섞인 포켓몬", "Fused from", "フュージョンのもと", "Fusión de", "Fusion de", "Fusão de", "Fusion aus", "Слияние из")
+    }
+    var fusionFirstHad: String {
+        t("처음 얻은 날", "First had", "はじめて手に入れた日", "Obtenida por primera vez", "Première obtention",
+          "Obtida pela primeira vez", "Zuerst erhalten", "Впервые получено")
+    }
+    var fusionGraduated: String {
+        t("졸업", "Graduated", "卒業", "Graduadas", "Diplômées", "Formadas", "Abgeschlossen", "Выпущено")
+    }
     var fusionsOpenTitle: String {
         t("퓨전이 열렸어요", "Fusions are open", "フュージョンが解放されました", "Las fusiones están abiertas",
           "Les fusions sont ouvertes", "As fusões foram liberadas", "Fusionen sind freigeschaltet", "Слияния открыты")
