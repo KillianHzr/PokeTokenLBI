@@ -1085,6 +1085,8 @@ extension CompanionStore {
         }
         _ = grantRareCandies(loot.candies)
         for (key, count) in loot.items { if let kind = ItemKind(rawValue: key) { changeBag(kind, by: count) } }
+        // A Legendary Fusion Egg is the Cinnabar Lab's fused boss caught (Mewtwo's Gene).
+        noteFusionBossesCaught(loot.items[ItemKind.legendaryFusionEgg.rawValue] ?? 0)
         // An expedition set off before berries and Revives were read live took its stock out of the Bag: what it did
         // not use goes back. One read live never took any out, so nothing is returned (it ends after a step that
         // already settled the Bag; one abandoned before any step keeps its Bag untouched).

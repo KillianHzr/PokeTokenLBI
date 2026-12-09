@@ -455,6 +455,7 @@ final class CompanionStore {
             add(.nSolarizer, CollectorBonus.nSolarizerStarterFusion,
                 if: halves.contains { CollectorBonus.starterLines.contains(SpeciesInfo.baseID(of: $0)) })
             add(.prismScale, CollectorBonus.prismScaleFusion, if: true)
+            add(.mewtwoGene, CollectorBonus.mewtwoGeneFusion, if: true)
             add(.nLunarizer, CollectorBonus.nLunarizerLegendaryFusion,
                 if: halves.contains { SpeciesInfo.lineRarity(of: $0) == .legendary })
         }
@@ -2482,6 +2483,17 @@ final class CompanionStore {
 
     // MARK: Fusions (writes; the rest is in CompanionStore+Fusion.swift)
 
+    /// A hatch's shiny odds, 1 in this many: Mew's DNA brings a fusion's to 24, or keeps better ones.
+    nonisolated static func fusionShinyDenominator(_ usual: UInt64, mewDNA: Bool) -> UInt64 {
+        mewDNA ? min(usual, CollectorBonus.mewDNAShinyDenominator) : usual
+    }
+
+    /// The Cinnabar Lab's fused bosses caught (Mewtwo's Gene), counted as their eggs come home.
+    func noteFusionBossesCaught(_ count: Int) {
+        guard count > 0 else { return }
+        state.fusionBossesCaught += count
+    }
+
     /// Whether a fusion egg of the Bag can be used now: fusions open, and the Pokémon raised may be sent off.
     func canUseFusionEgg(_ kind: ItemKind) -> Bool {
         kind.isFusionEgg && fusionsOpen && itemCount(kind) > 0 && canSendOffActive(onReturn: false)
@@ -3305,7 +3317,7 @@ final class CompanionStore {
             return progress.forms >= progress.formsTotal
         case .allPikachuCostumes: return s.pikachuCostumes.count >= PikachuCostume.allCases.count
         case .fusions(let goal):
-            let progress = goal.progress(s.graduatedFusions)
+            let progress = goal.progress(s)
             return progress.count >= progress.needed
         // The state's own forms index when none is given: read once until it changes.
         case .forms(let goal): return formProgress(goal, of: given).isMet
@@ -3638,7 +3650,7 @@ final class CompanionStore {
         case .allPikachuCostumes?:
             return share(state.pikachuCostumes.count, PikachuCostume.allCases.count)
         case .fusions(let goal)?:
-            let progress = goal.progress(state.graduatedFusions)
+            let progress = goal.progress(state)
             return share(progress.count, progress.needed)
         case .forms(let goal)?:
             return share(formProgress(goal).count, goal.forms.count)
@@ -4830,10 +4842,13 @@ final class CompanionStore {
         state.pendingShiny = false
         // 개체 롤: shiny(1/64, 부적 1/48, Reveal Glass halves it)·성격(25종)은 부화 순간 확정, 진화해도 유지.
         // 알림 문구는 이 판정과 같은 분모를 보여준다.
-        let shinyOdds = draw.shinyDenominator
+        // Mew's DNA: a fusion hatches shiny 1 time in 24, or better with what else is held.
+        let mewDNA = fusionPartner != nil && itemCount(.mewDNA) > 0
+        let shinyOdds = Self.fusionShinyDenominator(draw.shinyDenominator, mewDNA: mewDNA)
         // The Glimmering Charm, reward for every form, makes every hatch shiny; the roll is still drawn so the
         // rolls after it stay the same.
-        let rolledShiny = draw.rollsShiny(roll: rng.next())
+        let shinyRoll = rng.next()
+        let rolledShiny = mewDNA ? shinyRoll % shinyOdds == 0 : draw.rollsShiny(roll: shinyRoll)
         // A Birthday Egg once every legendary and mythical graduated is shiny too.
         let isShiny = rolledShiny || draw.alwaysShiny || forceShiny
         let nature = PokemonNature.allCases[Int(rng.next() % UInt64(PokemonNature.allCases.count))]

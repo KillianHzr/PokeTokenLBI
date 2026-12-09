@@ -1997,6 +1997,9 @@ struct L {
         case .nSolarizer: return t("네크로솔라", "N-Solarizer", "ネクロプラスソル", "Necrosol", "Moussieur Soleil", "Necrossol", "Necrosol", "Некросолнце")
         case .nLunarizer: return t("네크로루나", "N-Lunarizer", "ネクロプラスルナ", "Necroluna", "Moussieur Lune", "Necrolua", "Necroluna", "Некролуна")
         case .prismScale: return t("고운비늘", "Prism Scale", "きれいなウロコ", "Escama Bella", "Bel'Écaille", "Escama Prisma", "Schönschuppe", "Призма-чешуя")
+        case .mewDNA: return t("뮤의 DNA", "Mew's DNA", "ミュウのDNA", "ADN de Mew", "ADN de Mew", "DNA de Mew", "Mews DNS", "ДНК Мью")
+        case .mewtwoGene: return t("뮤츠의 유전자", "Mewtwo's Gene", "ミュウツーのいでんし", "Gen de Mewtwo", "Gène de Mewtwo",
+                                   "Gene de Mewtwo", "Mewtus Gen", "Ген Мьюту")
         case .starPiece: return t("별의조각", "Star Piece", "ほしのかけら", "Trozo Estrella", "Morceau d'Étoile", "Pedaço de Estrela", "Sternenstück", "Звёздный осколок")
         case .oaksLetter: return t("오박사의편지", "Oak's Letter", "オーキドのてがみ", "Carta Prof. Oak", "Lettre Chen", "Carta do Prof. Carvalho", "Eichs Brief", "Письмо Оука")
         case .seaIncense: return t("바닷물향로", "Sea Incense", "うしおのおこう", "Incienso Marino", "Encens Mer", "Incenso Marinho", "Seerauch", "Морской фимиам")
@@ -2468,6 +2471,15 @@ struct L {
                      "伝説のポケモンを含むフュージョンが30%早く育ちます。", "Las fusiones con una mitad legendaria crecen un 30% más rápido.",
                      "Les fusions qui ont un légendaire grandissent 30 % plus vite.", "As fusões com uma metade lendária crescem 30% mais rápido.",
                      "Fusionen mit einer legendären Hälfte wachsen 30 % schneller.", "Слияния с легендарной половиной растут на 30% быстрее.")
+        case .mewDNA:
+            return t("퓨전이 24번에 1번 색이 다르게 태어납니다.", "A fusion hatches shiny 1 time in 24.",
+                     "フュージョンが24回に1回、色違いで生まれます。", "Una fusión nace variocolor 1 vez de cada 24.",
+                     "Une fusion éclot chromatique 1 fois sur 24.", "Uma fusão choca shiny 1 vez em 24.",
+                     "Eine Fusion schlüpft in 1 von 24 Fällen schillernd.", "Слияние вылупляется шайни 1 раз из 24.")
+        case .mewtwoGene:
+            return t("모든 퓨전이 15% 더 빨리 성장합니다.", "Every fusion grows 15% faster.", "すべてのフュージョンが15%早く育ちます。",
+                     "Todas las fusiones crecen un 15% más rápido.", "Toutes les fusions grandissent 15 % plus vite.",
+                     "Todas as fusões crescem 15% mais rápido.", "Jede Fusion wächst 15 % schneller.", "Все слияния растут на 15% быстрее.")
         case .starPiece:
             return t("처음으로 색이 다른 퓨전을 졸업시킨 보상: 퓨전 사탕.", "The reward for a first shiny fusion graduated: Fusion Candies.",
                      "はじめて色違いのフュージョンを卒業させたごほうび：フュージョンアメ。", "La recompensa por graduar una primera fusión variocolor: Caramelos Fusión.",
@@ -3853,6 +3865,16 @@ struct L {
           "Todas las fusiones +25% · activo", "Toutes les fusions +25 % · actif", "Todas as fusões +25% · ativo",
           "Alle Fusionen +25 % · aktiv", "Все слияния +25% · активно")
     }
+    var mewDNAEffectHint: String {
+        t("색이 다른 퓨전 1/24 · 적용 중", "Shiny fusions 1/24 · active", "色違いのフュージョン 1/24 · 適用中",
+          "Fusiones variocolor 1/24 · activo", "Fusions chromatiques 1/24 · actif", "Fusões shiny 1/24 · ativo",
+          "Schillernde Fusionen 1/24 · aktiv", "Шайни-слияния 1/24 · активно")
+    }
+    var mewtwoGeneEffectHint: String {
+        t("모든 퓨전 +15% · 적용 중", "Every fusion +15% · active", "すべてのフュージョン +15% · 適用中",
+          "Todas las fusiones +15% · activo", "Toutes les fusions +15 % · actif", "Todas as fusões +15% · ativo",
+          "Alle Fusionen +15 % · aktiv", "Все слияния +15% · активно")
+    }
     var nLunarizerEffectHint: String {
         t("전설 퓨전 +30% · 적용 중", "Legendary fusions +30% · active", "伝説のフュージョン +30% · 適用中",
           "Fusiones legendarias +30% · activo", "Fusions de légendaire +30 % · actif", "Fusões lendárias +30% · ativo",
@@ -4021,6 +4043,12 @@ struct L {
                            "Typenpaare", "Пары типов")
         case .legendaryGroups: t("전설의 그룹", "Groups of legendaries", "伝説のグループ", "Grupos de legendarios",
                                  "Groupes de légendaires", "Grupos de lendários", "Legendären-Gruppen", "Группы легендарных")
+        case .hundredFusions: t("졸업한 퓨전", "Fusions graduated", "卒業したフュージョン", "Fusiones graduadas",
+                                "Fusions diplômées", "Fusões formadas", "Abgeschlossene Fusionen", "Выпущенные слияния")
+        case .labBoss: t("홍련섬 연구소 보스 포획", "The Cinnabar Lab's boss caught", "グレンじまのけんきゅうじょのボスを捕獲",
+                         "Jefe del Laboratorio de Isla Canela capturado", "Boss du Labo de Cramois'Île capturé",
+                         "Chefe do Laboratório da Ilha Cinnabar capturado", "Boss des Zinnober-Labors gefangen",
+                         "Босс лаборатории Синнабара пойман")
         case .firstShiny: t("색이 다른 퓨전", "A shiny fusion", "色違いのフュージョン", "Una fusión variocolor", "Une fusion chromatique",
                             "Uma fusão shiny", "Eine schillernde Fusion", "Шайни-слияние")
         }

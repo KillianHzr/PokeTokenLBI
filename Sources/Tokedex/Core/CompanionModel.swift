@@ -251,6 +251,9 @@ enum ItemKind: String, Codable, Sendable, CaseIterable {
     /// The fusion achievements (`FusionGoal`): the N-Solarizer every final starter fused with another, the Prism Scale
     /// every pair of types, the N-Lunarizer a fusion of each group of legendaries; the Star Piece a first shiny fusion.
     case nSolarizer, prismScale, nLunarizer, starPiece
+    /// Mew's DNA, a hundred fusions graduated: a fusion hatches shiny 1 time in 24 (Killian, 2026-12-09). Mewtwo's
+    /// Gene, the Cinnabar Lab's boss caught: every fusion grows 15% faster.
+    case mewDNA, mewtwoGene
     /// The eggs of the year's events (`EventEgg`), claimed from a banner.
     case newYearEgg, valentineEgg, pokemonDayEgg, easterEgg, halloweenEgg, christmasEgg, companionEgg
     case springEgg, summerEgg, autumnEgg, winterEgg
@@ -510,6 +513,8 @@ enum ItemKind: String, Codable, Sendable, CaseIterable {
         case .nLunarizer: return "🌙"
         case .prismScale: return "🌈"
         case .starPiece: return "⭐"
+        case .mewDNA: return "🧬"
+        case .mewtwoGene: return "🧪"
         case .typeNullEgg, .legendaryEgg, .birthdayEgg, .pokemonEgg, .uncommonEgg, .rareEgg, .newYearEgg, .valentineEgg, .pokemonDayEgg, .easterEgg, .halloweenEgg, .christmasEgg, .companionEgg, .springEgg, .summerEgg, .autumnEgg, .winterEgg: return "🥚"
         case .lightBall: return "⚡"
         case .greatBall: return "🔵"
@@ -702,6 +707,8 @@ enum ItemKind: String, Codable, Sendable, CaseIterable {
         case .prismScale: return .fusions(.typePairs)
         case .nLunarizer: return .fusions(.legendaryGroups)
         case .starPiece: return .fusions(.firstShiny)
+        case .mewDNA: return .fusions(.hundredFusions)
+        case .mewtwoGene: return .fusions(.labBoss)
         case .rareCandy, .mint, .shinyCharm, .birthdayEgg, .pokemonEgg, .uncommonEgg, .rareEgg, .fossilEgg: return nil
         case .fusionEgg, .uncommonFusionEgg, .rareFusionEgg, .legendaryFusionEgg, .superSplicers, .dnaReverser, .fusionCandy: return nil
         case .newYearEgg, .valentineEgg, .pokemonDayEgg, .easterEgg, .halloweenEgg, .christmasEgg, .companionEgg, .springEgg, .summerEgg, .autumnEgg, .winterEgg: return nil
@@ -885,11 +892,11 @@ enum BonusTheme: CaseIterable, Sendable {
         case .oldSeaMap, .dnaSplicers, .zygardeCube, .clearBell, .griseousOrb, .prisonBottle, .sparklingStone,
              .sunFlute, .gracidea, .relicStatue, .beastBall, .rustedSword, .boosterEnergy, .tealMask,
              .magmaStone, .libertyPass, .lunarWing, .oaksLetter, .zRing, .scrollOfDarkness, .relicVase,
-             .nSolarizer, .prismScale, .nLunarizer,
+             .nSolarizer, .prismScale, .nLunarizer, .mewtwoGene,
              .oldAmber:
             return .growth
         case .silverWing, .teraOrb, .seaIncense, .legendCharm, .ovalCharm, .taurosBreeds, .necrozmaForms: return .eggs
-        case .shinyCharm, .revealGlass, .glimmeringCharm: return .shiny
+        case .shinyCharm, .revealGlass, .glimmeringCharm, .mewDNA: return .shiny
         case .rainbowWing, .jadeOrb: return .shop
         case .soulDew, .reinsOfUnity, .meteorite, .rotomCatalog, .explorerKit, .shockDrive: return .candies
         default: return nil
@@ -969,6 +976,9 @@ enum CollectorBonus {
     static let nSolarizerStarterFusion = 1.25
     static let prismScaleFusion = 1.25
     static let nLunarizerLegendaryFusion = 1.3
+    static let mewtwoGeneFusion = 1.15
+    /// Mew's DNA: a fusion hatches shiny 1 time in this many, whatever else is held (Killian, 2026-12-09).
+    static let mewDNAShinyDenominator: UInt64 = 24
     static let starterLines: Set<Int> = Set([1, 152, 252, 387, 495, 650, 722, 810, 906].flatMap { $0...($0 + 8) })
     /// Shock Drive: one Rare Candy used in this many recharges, Genesect's drive charging it again: it stays in the Bag.
     /// It made fossil Pokémon grow 50% faster, which they long were by the time its three mythicals graduated.
@@ -1812,6 +1822,8 @@ struct CompanionState: Codable, Sendable, Equatable {
     var fusionsAnnounced = false
     /// Every fusion had, in the order first had (`FusionDexEntry`).
     var fusionDex: [FusionDexEntry] = []
+    /// The Cinnabar Lab's fused bosses caught (Mewtwo's Gene).
+    var fusionBossesCaught = 0
     /// The fusions graduated, the individuals that can join a dungeon team (`GraduatedFusion`).
     var graduatedFusions: [GraduatedFusion] = []
     var wearerEggsGiven = false
@@ -2000,6 +2012,7 @@ struct CompanionState: Codable, Sendable, Equatable {
         fusionDex = c.lenient([Lossy<FusionDexEntry>].self, forKey: .fusionDex, default: []).compactMap(\.value)
         graduatedFusions = c.lenient([Lossy<GraduatedFusion>].self, forKey: .graduatedFusions, default: [])
             .compactMap(\.value)
+        fusionBossesCaught = c.lenient(Int.self, forKey: .fusionBossesCaught, default: 0)
         wearerEggsGiven = c.lenient(Bool.self, forKey: .wearerEggsGiven, default: false)
         factorCostumeEggsGiven = c.lenient(Bool.self, forKey: .factorCostumeEggsGiven, default: false)
         fossilEggsHatched = c.lenient(Int.self, forKey: .fossilEggsHatched, default: 0)

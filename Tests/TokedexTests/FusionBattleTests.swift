@@ -75,18 +75,33 @@ final class FusionBattleTests: XCTestCase {
         let fusions = [fusion(FusionKey(head: charizard, body: venusaur), id: "1"),
                        fusion(FusionKey(head: 144, body: 25), id: "2")]
         let s = try store(fusions: fusions)
-        let starters = FusionGoal.starters.progress(s.state.graduatedFusions)
+        let starters = FusionGoal.starters.progress(s.state)
         XCTAssertEqual(starters.count, 2, "Charizard and Venusaur")
         XCTAssertTrue(FusionGoal.starterFinals.contains(blastoise))
         XCTAssertFalse(FusionGoal.starterFinals.contains(5), "Charmeleon is not a final")
-        XCTAssertEqual(FusionGoal.typePairs.progress(s.state.graduatedFusions).needed, 171)
-        XCTAssertEqual(FusionGoal.typePairs.progress(s.state.graduatedFusions).count, 2)
-        XCTAssertEqual(FusionGoal.legendaryGroups.progress(s.state.graduatedFusions).count, 1, "Articuno's birds")
+        XCTAssertEqual(FusionGoal.typePairs.progress(s.state).needed, 171)
+        XCTAssertEqual(FusionGoal.typePairs.progress(s.state).count, 2)
+        XCTAssertEqual(FusionGoal.legendaryGroups.progress(s.state).count, 1, "Articuno's birds")
         XCTAssertFalse(s.isUnlocked(.starPiece))
         var shiny = fusion(FusionKey(head: 1, body: 4), id: "3")
         shiny.isShiny = true
         XCTAssertTrue(try store(fusions: [shiny]).isUnlocked(.starPiece))
         XCTAssertEqual(ItemKind.starPiece.achievementRewards.first?.kind, .fusionCandy)
+    }
+
+    /// Mew's DNA after a hundred graduated fusions, Mewtwo's Gene after the Lab's boss (Killian, 2026-12-09).
+    func testMewsDNAAndMewtwosGene() throws {
+        let ninetyNine = (0..<99).map { fusion(FusionKey(head: 1, body: 4), id: "n\($0)") }
+        XCTAssertFalse(try store(fusions: ninetyNine).isUnlocked(.mewDNA))
+        XCTAssertTrue(try store(fusions: ninetyNine + [fusion(FusionKey(head: 4, body: 1), id: "last")]).isUnlocked(.mewDNA))
+        XCTAssertEqual(CompanionStore.fusionShinyDenominator(64, mewDNA: true), 24)
+        XCTAssertEqual(CompanionStore.fusionShinyDenominator(64, mewDNA: false), 64)
+        XCTAssertEqual(CompanionStore.fusionShinyDenominator(12, mewDNA: true), 12, "better odds are kept")
+        let s = try store(fusions: [])
+        XCTAssertFalse(s.isUnlocked(.mewtwoGene))
+        s.noteFusionBossesCaught(1)
+        XCTAssertTrue(s.isUnlocked(.mewtwoGene))
+        XCTAssertEqual(CollectorBonus.mewtwoGeneFusion, 1.15)
     }
 
     /// The fusion artifacts speed fusions only.

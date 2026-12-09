@@ -177,6 +177,10 @@ enum FusionGoal: String, Equatable, Sendable, CaseIterable {
     case legendaryGroups
     /// A first shiny fusion.
     case firstShiny
+    /// A hundred fusions graduated (Mew's DNA).
+    case hundredFusions
+    /// The Cinnabar Lab's fused boss caught once (Mewtwo's Gene).
+    case labBoss
 
     /// The final starters that fuse: the last stage of each starter line Infinite Fusion lists.
     static let starterFinals: [Int] = {
@@ -198,9 +202,14 @@ enum FusionGoal: String, Equatable, Sendable, CaseIterable {
         return n + n * (n - 1) / 2
     }()
 
-    /// How far the graduated fusions take this goal: what is done, out of what is asked.
-    func progress(_ graduated: [GraduatedFusion]) -> (count: Int, needed: Int) {
+    /// How far the save takes this goal: what is done, out of what is asked.
+    func progress(_ state: CompanionState) -> (count: Int, needed: Int) {
+        let graduated = state.graduatedFusions
         switch self {
+        case .hundredFusions:
+            return (graduated.count, 100)
+        case .labBoss:
+            return (state.fusionBossesCaught, 1)
         case .starters:
             let finals = Set(Self.starterFinals)
             let done = graduated.reduce(into: Set<Int>()) { done, fusion in

@@ -478,6 +478,8 @@ extension CompanionStore {
         case .nSolarizer: return l.nSolarizerEffectHint
         case .prismScale: return l.prismScaleEffectHint
         case .nLunarizer: return l.nLunarizerEffectHint
+        case .mewDNA: return l.mewDNAEffectHint
+        case .mewtwoGene: return l.mewtwoGeneEffectHint
         case .starPiece: return l.rewardsList(kind.achievementRewards)
         case .seaIncense: return l.seaIncenseEffectHint
         case .shockDrive: return l.shockDriveEffectHint
