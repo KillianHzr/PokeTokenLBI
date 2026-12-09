@@ -1756,7 +1756,11 @@ final class CompanionStore {
     func isFavorite(speciesID: Int) -> Bool { state.favoriteSpecies.contains(speciesID) }
 
     /// An individual shows under the ♥ filter when the species it graduated as is liked.
-    func isFavorite(_ entry: DexEntry) -> Bool { !entry.isReleased && state.favoriteSpecies.contains(entry.finalID) }
+    func isFavorite(_ entry: DexEntry) -> Bool {
+        // A graduated fusion's team entry is liked as a fusion, never through its body's species.
+        if let key = entry.fusion { return isFavorite(fusion: key) }
+        return !entry.isReleased && state.favoriteSpecies.contains(entry.finalID)
+    }
 
     /// Likes a species, or unlikes it.
     func toggleFavorite(speciesID: Int) {
@@ -2482,6 +2486,21 @@ final class CompanionStore {
     }
 
     // MARK: Fusions (writes; the rest is in CompanionStore+Fusion.swift)
+
+    /// Whether this fusion is liked (`CompanionState.favoriteFusions`).
+    func isFavorite(fusion key: FusionKey) -> Bool {
+        FusionCatalog.code(key).map(state.favoriteFusions.contains) ?? false
+    }
+
+    /// Likes a fusion had, or unlikes it; one never had is left alone.
+    func toggleFavorite(fusion key: FusionKey) {
+        guard let code = FusionCatalog.code(key) else { return }
+        if state.favoriteFusions.contains(code) {
+            state.favoriteFusions.remove(code)
+        } else if state.fusionDex.contains(where: { $0.key == key }) {
+            state.favoriteFusions.insert(code)
+        }
+    }
 
     /// A hatch's shiny odds, 1 in this many: Mew's DNA brings a fusion's to 24, or keeps better ones.
     nonisolated static func fusionShinyDenominator(_ usual: UInt64, mewDNA: Bool) -> UInt64 {

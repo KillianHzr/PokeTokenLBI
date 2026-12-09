@@ -127,6 +127,11 @@ extension FusionKey {
                           body: PokemonTypeData.types(forSpeciesID: body, form: bodyForm))
     }
     var headNumber: Int? { FusionCatalog.number(speciesID: head, form: headForm) }
+    /// Its rarity: the rarer half's line (`FusionDraw.rarity`), as the fusion Pokédex sorts and filters it.
+    var rarity: Rarity {
+        let (a, b) = (SpeciesInfo.lineRarity(of: head), SpeciesInfo.lineRarity(of: body))
+        return b.sortRank > a.sortRank ? b : a
+    }
     var bodyNumber: Int? { FusionCatalog.number(speciesID: body, form: bodyForm) }
 }
 
