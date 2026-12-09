@@ -843,10 +843,10 @@ final class ZZSecretDump: XCTestCase {
 @MainActor
 final class ZZUpdateProbe: XCTestCase {
     func testLiveCheck() async throws {
-        guard let installed = ProcessInfo.processInfo.environment["PTB_INSTALLED"] else { throw XCTSkip("no commit") }
+        guard let installed = ProcessInfo.processInfo.environment["PTB_INSTALLED"] else { throw XCTSkip("no version") }
         let defaults = UserDefaults(suiteName: "zzupdate-\(UUID())")!
         let status = FileManager.default.temporaryDirectory.appendingPathComponent("zzupdate-status-\(UUID())")
-        let u = UpdateChecker(currentCommit: installed, defaults: defaults, updateStatusURL: status)
+        let u = UpdateChecker(currentVersion: installed, defaults: defaults, updateStatusURL: status, feed: WebFeed())
         await u.check(minInterval: 0)
         print("PROBE available=\(String(describing: u.available)) skipped=\(String(describing: u.skipped))")
     }

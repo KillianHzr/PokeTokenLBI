@@ -421,7 +421,8 @@ struct SettingsView: View {
             if let error = updater.updateError, !updater.isUpdating {
                 groupRow {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(l.updateFailed).font(.caption).foregroundStyle(Color.readableOrange)
+                        Text(updater.updateProblem == .cannotWrite ? l.updateNeedsApplications : l.updateFailed)
+                            .font(.caption).foregroundStyle(Color.readableOrange)
                             .fixedSize(horizontal: false, vertical: true)
                         Text(error).font(.caption2).foregroundStyle(.secondary).textSelection(.enabled)
                     }
@@ -486,9 +487,13 @@ struct SettingsView: View {
                                 Button(l.updateButton) { updater.applyUpdate() }.controlSize(.small)
                             }
                         }
+                    } else if updater.settingsNotice == .checkFailed {
+                        Text(l.updateCheckFailed).font(.caption).foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Spacer()
                     } else {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(l.upToDate(Self.commitSHA ?? Self.appVersion)).font(.caption).foregroundStyle(.secondary)
+                            Text(l.upToDate(updater.currentVersion)).font(.caption).foregroundStyle(.secondary)
                             if let date = Self.commitDate {
                                 Text(date).font(.caption2).foregroundStyle(.tertiary)
                             }

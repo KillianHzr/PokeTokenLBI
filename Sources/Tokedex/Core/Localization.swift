@@ -1768,19 +1768,42 @@ struct L {
           "Вы пропустили \(prefix)\(version)")
     }
     var showSkippedAgain: String { t("다시 알리기", "Show again", "もう一度表示", "Mostrar de nuevo", "Afficher à nouveau", "Mostrar de novo", "Wieder anzeigen", "Показать снова") }
-    /// A failed in-app update, in the banner and Settings: the app was put back as it was (`build-app.sh`).
+    /// A failed in-app update, in the banner and Settings: the app that runs was left as it was (`Installer`).
     var updateFailed: String {
-        t("업데이트에 실패했어요. 지금 앱은 그대로예요. 자세한 내용: ~/Library/Logs/Tokedex-update.log",
-          "The update failed. Your current app is unchanged. Details: ~/Library/Logs/Tokedex-update.log",
-          "アップデートに失敗しました。いまのアプリはそのままです。詳細: ~/Library/Logs/Tokedex-update.log",
-          "La actualización falló. Tu app actual no cambió. Detalles: ~/Library/Logs/Tokedex-update.log",
-          "La mise à jour a échoué. Ton app actuelle est intacte. Détails : ~/Library/Logs/Tokedex-update.log",
-          "A atualização falhou. Seu app atual continua igual. Detalhes: ~/Library/Logs/Tokedex-update.log",
-          "Das Update ist fehlgeschlagen. Deine aktuelle App ist unverändert. Details: ~/Library/Logs/Tokedex-update.log",
-          "Обновление не удалось. Текущее приложение не изменилось. Подробности: ~/Library/Logs/Tokedex-update.log")
+        t("업데이트에 실패했어요. 지금 앱은 그대로예요. 자세한 내용: ~/Library/Logs/Tokedex.log",
+          "The update failed. Your current app is unchanged. Details: ~/Library/Logs/Tokedex.log",
+          "アップデートに失敗しました。いまのアプリはそのままです。詳細: ~/Library/Logs/Tokedex.log",
+          "La actualización falló. Tu app actual no cambió. Detalles: ~/Library/Logs/Tokedex.log",
+          "La mise à jour a échoué. Ton app actuelle est intacte. Détails : ~/Library/Logs/Tokedex.log",
+          "A atualização falhou. Seu app atual continua igual. Detalhes: ~/Library/Logs/Tokedex.log",
+          "Das Update ist fehlgeschlagen. Deine aktuelle App ist unverändert. Details: ~/Library/Logs/Tokedex.log",
+          "Обновление не удалось. Текущее приложение не изменилось. Подробности: ~/Library/Logs/Tokedex.log")
+    }
+    /// The update was refused because the app's folder cannot be written to: an app opened from Downloads runs from a
+    /// read-only copy macOS made of it.
+    var updateNeedsApplications: String {
+        t("지금 위치에서는 앱을 바꿀 수 없어요. 응용 프로그램 폴더로 옮긴 뒤 그곳에서 열고 다시 업데이트해 주세요.",
+          "The app cannot be replaced where it is. Move it to your Applications folder, open it from there, and update again.",
+          "この場所ではアプリを置き換えられません。アプリケーションフォルダに移し、そこから開いてもう一度アップデートしてください。",
+          "La app no se puede reemplazar donde está. Muévela a tu carpeta Aplicaciones, ábrela desde allí y vuelve a actualizar.",
+          "Impossible de remplacer l'app à cet endroit. Déplace-la dans ton dossier Applications, ouvre-la depuis là et relance la mise à jour.",
+          "O app não pode ser substituído onde está. Mova-o para a pasta Aplicativos, abra-o de lá e atualize de novo.",
+          "Die App kann an diesem Ort nicht ersetzt werden. Verschiebe sie in den Ordner Programme, öffne sie dort und aktualisiere erneut.",
+          "Приложение нельзя заменить там, где оно лежит. Перенесите его в папку Программы, откройте оттуда и обновите снова.")
+    }
+    /// A check asked for in Settings got no usable answer: not "up to date".
+    var updateCheckFailed: String {
+        t("새 버전을 확인하지 못했어요. 잠시 뒤에 다시 시도해 주세요.",
+          "Could not check for a new version. Try again later.",
+          "新しいバージョンを確認できませんでした。しばらくしてからもう一度お試しください。",
+          "No se pudo comprobar si hay una versión nueva. Inténtalo más tarde.",
+          "Impossible de vérifier s'il y a une nouvelle version. Réessaie plus tard.",
+          "Não foi possível verificar se há uma versão nova. Tente de novo mais tarde.",
+          "Es konnte nicht geprüft werden, ob es eine neue Version gibt. Versuch es später noch einmal.",
+          "Не удалось проверить, есть ли новая версия. Попробуйте позже.")
     }
     var updating: String { t("업데이트 중…", "Updating…", "更新中…", "Actualizando…", "Mise à jour…", "Atualizando…", "Wird aktualisiert…", "Обновление…") }
-    var updatingToolTip: String { t("업데이트 진행 중… (재빌드)", "Update in progress… (rebuilding)", "アップデート進行中… (再ビルド)", "Actualización en curso… (recompilando)", "Mise à jour en cours… (recompilation)", "Atualização em andamento… (recompilando)", "Aktualisierung läuft… (Neukompilierung)", "Идет обновление… (пересборка)") }
+    var updatingToolTip: String { t("업데이트 진행 중…", "Update in progress…", "アップデート進行中…", "Actualización en curso…", "Mise à jour en cours…", "Atualização em andamento…", "Aktualisierung läuft…", "Идет обновление…") }
     var updateSectionTitle: String { t("업데이트", "Updates", "アップデート", "Actualizaciones", "Mises à jour", "Atualizações", "Aktualisierungen", "Обновления") }
     var updateNotificationsLabel: String { t("업데이트 알림", "Update notifications", "アップデート通知", "Notificaciones de actualización", "Notifications de mise à jour", "Notificações de atualização", "Hinweise auf Aktualisierungen", "Уведомления об обновлениях") }
     var checkForUpdatesLabel: String { t("업데이트 확인", "Check for updates", "アップデートを確認", "Buscar actualizaciones", "Rechercher des mises à jour", "Buscar atualizações", "Nach Aktualisierungen suchen", "Проверять обновления") }

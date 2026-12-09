@@ -404,7 +404,8 @@ struct PopoverView: View {
             .clipShape(RoundedRectangle(cornerRadius: 8))
         } else if let error = updater.updateError {
             VStack(alignment: .leading, spacing: 6) {
-                Text(l.updateFailed).font(.caption).fixedSize(horizontal: false, vertical: true)
+                Text(updater.updateProblem == .cannotWrite ? l.updateNeedsApplications : l.updateFailed)
+                    .font(.caption).fixedSize(horizontal: false, vertical: true)
                 Text(error).font(.caption2).foregroundStyle(.secondary).textSelection(.enabled)
                 HStack(spacing: 8) {
                     Spacer()

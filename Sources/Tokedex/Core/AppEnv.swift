@@ -15,6 +15,13 @@ enum AppEnv {
         ProcessInfo.processInfo.environment["PTB_PARITY"] == "1"
     }
 
+    /// `PTB_UPDATE_FEED=<folder>`: a folder that plays GitHub for the in-app update (`release.json` and
+    /// `Tokedex.zip`), to rehearse an update. The same QA class as `PTB_PARITY`.
+    static var updateFeedFolder: URL? {
+        guard let folder = ProcessInfo.processInfo.environment["PTB_UPDATE_FEED"], !folder.isEmpty else { return nil }
+        return URL(fileURLWithPath: folder, isDirectory: true)
+    }
+
     /// The launchd job that started this process (`XPC_SERVICE_NAME`): an agent's label when one did, and
     /// "application.<bundle id>…" for an app opened through LaunchServices.
     static var launchdJobLabel: String? {
