@@ -172,6 +172,19 @@ final class FusionFlowTests: XCTestCase {
         XCTAssertEqual(s.itemCount(.superSplicers), 0)
     }
 
+    /// The Shop sells the fusion items once fusions are open, at the prices Killian validated (2026-12-09).
+    func testTheShopSellsFusionItemsOnceOpen() throws {
+        let fusion: Set<ItemKind> = [.uncommonFusionEgg, .rareFusionEgg, .superSplicers, .dnaReverser]
+        XCTAssertEqual(Set(try store(species: 513).purchasableItems).intersection(fusion), fusion)
+        XCTAssertTrue(Set(try store(species: 512).purchasableItems).isDisjoint(with: fusion))
+        let s = try store()
+        XCTAssertEqual(s.price(of: .uncommonFusionEgg), 83_333_333)
+        XCTAssertEqual(s.price(of: .rareFusionEgg), 133_333_333)
+        XCTAssertEqual(s.price(of: .superSplicers), 250_000_000)
+        XCTAssertEqual(s.price(of: .dnaReverser), 100_000_000)
+        XCTAssertNil(ItemKind.legendaryFusionEgg.shopPrice, "found in the fusion dungeon only")
+    }
+
     func testASaveWithoutFusionsStillLoads() throws {
         var json = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(CompanionState())) as? [String: Any])
         for key in ["eggIsFusion", "pendingFusionPartner", "hatchMode", "fusionDex"] { json.removeValue(forKey: key) }

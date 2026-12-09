@@ -544,6 +544,13 @@ enum ItemKind: String, Codable, Sendable, CaseIterable {
         // 400M and 250M before, the Rare and Uncommon Eggs' prices.
         case .greatBall: return 750_000_000
         case .ultraBall: return 1_500_000_000
+        // Fusions (Killian, 2026-12-09): the guaranteed fusion eggs at a third of the Pokémon eggs' (83M and 133M as
+        // the players see them), as everything of a fusion costs a third; the Super Splicers 250M, the DNA Reverser
+        // 100M. The plain and legendary fusion eggs are not sold.
+        case .uncommonFusionEgg: return FreshEgg.price(guaranteeing: .uncommon) / PokemonBalance.fusionSpeedup
+        case .rareFusionEgg: return FreshEgg.price(guaranteeing: .rare) / PokemonBalance.fusionSpeedup
+        case .superSplicers: return 2_500_000_000
+        case .dnaReverser: return 1_000_000_000
         default: return nil
         }
     }
@@ -631,6 +638,8 @@ enum ItemKind: String, Codable, Sendable, CaseIterable {
         }
     }
     var isFusionEgg: Bool { self == .fusionEgg || fusionEggTier != nil }
+    /// What only fusions use: sold once fusions are open.
+    var isFusionItem: Bool { isFusionEgg || self == .superSplicers || self == .dnaReverser }
 
     /// One of the Shop's eggs, which wait in the Bag until used.
     var isShopEgg: Bool { self == .pokemonEgg || bagEggTier != nil }

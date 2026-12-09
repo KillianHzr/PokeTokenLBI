@@ -2829,6 +2829,7 @@ final class CompanionStore {
     var purchasableItems: [ItemKind] {
         ItemKind.allCases
             .filter { $0.shopPrice != nil && !$0.isRetired && !($0.isPassive && itemCount($0) > 0) }
+            .filter { !$0.isFusionItem || fusionsOpen }
             .sorted { ($0.shopPrice ?? 0) < ($1.shopPrice ?? 0) }
     }
 
