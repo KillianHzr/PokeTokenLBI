@@ -1151,8 +1151,9 @@ struct CompanionHeader: View {
                         if store.currentHasGigantamaxFactor { GigantamaxFactorBadge(l: store.l, size: 11) }
                     }
                     if store.hasActive, let id = store.currentSpeciesID {
-                        let types = PokemonTypeData.typeNames(speciesID: id, form: store.currentForm,
-                                                              fallback: store.pokemonDetails(speciesID: id, form: store.currentForm)?.types)
+                        let types = store.activeFusionKey.map { $0.types.map(\.rawValue) }
+                            ?? PokemonTypeData.typeNames(speciesID: id, form: store.currentForm,
+                                                         fallback: store.pokemonDetails(speciesID: id, form: store.currentForm)?.types)
                         if !types.isEmpty { TypeBadges(types: types, language: store.language) }
                     }
                     if store.hasActive {

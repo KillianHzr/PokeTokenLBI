@@ -3865,8 +3865,8 @@ struct L {
                       "\(n) fusions sur \(t)", "\(n) de \(t) fusões", "\(n) von \(t) Fusionen", "Слияний: \(n) из \(t)")
     }
     func fusionDexShinyCount(_ count: Int) -> String {
-        t("이로치 \(count)", "\(count) shiny", "色違い \(count)", "\(count) variocolor", "\(count) chromatiques",
-          "\(count) shiny", "\(count) schillernd", "Шайни: \(count)")
+        t("이로치 \(count)", "\(count) shiny", "色違い \(count)", count == 1 ? "1 variocolor" : "\(count) variocolores",
+          count == 1 ? "1 chromatique" : "\(count) chromatiques", "\(count) shiny", "\(count) schillernd", "Шайни: \(count)")
     }
     var fusionDexEmpty: String {
         t("아직 퓨전이 없어요. 홈에서 퓨전을 고르면 다음 알에서 태어나요.",

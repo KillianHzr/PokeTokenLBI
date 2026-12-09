@@ -422,7 +422,9 @@ final class CompanionStore {
 
     /// The factors of `growthSpeedMultiplier`, one per badge set or artifact that applies to this Pokémon.
     func growthSpeedFactors(for mon: MonState) -> [GrowthFactor] {
-        let types = PokemonTypeData.types(forSpeciesID: mon.currentID, form: mon.form)
+        // A fusion has its own types, and belongs to a category when either half does (`.notes/fusion/conception.md`).
+        let types = mon.fusionKey?.types ?? PokemonTypeData.types(forSpeciesID: mon.currentID, form: mon.form)
+        let halves = [mon.currentID] + (mon.fusion.map { [$0.speciesID] } ?? [])
         var factors: [GrowthFactor] = []
         func add(_ kind: ItemKind, _ multiplier: Double, if applies: Bool) {
             if applies, itemCount(kind) > 0 { factors.append(GrowthFactor(source: .item(kind), multiplier: multiplier)) }
@@ -441,12 +443,12 @@ final class CompanionStore {
         add(.gracidea, CollectorBonus.gracideaFirstStage, if: mon.stageIndex == 0 && mon.totalForms > 1)
         // A Pokémon that does not evolve: its whole planned line is one species (a Regi, Tauros, a Kanto Farfetch'd).
         add(.relicStatue, CollectorBonus.relicStatueNoEvolution, if: mon.totalForms == 1)
-        add(.beastBall, CollectorBonus.beastBallUltraBeast, if: SpeciesGoal.ultraBeasts.contains(mon.currentID))
+        add(.beastBall, CollectorBonus.beastBallUltraBeast, if: halves.contains(where: SpeciesGoal.ultraBeasts.contains))
         add(.rustedSword, CollectorBonus.rustedSwordLegendary, if: mon.rarity == .legendary)
-        add(.boosterEnergy, CollectorBonus.boosterEnergyParadox, if: SpeciesGoal.paradoxes.contains(mon.currentID))
+        add(.boosterEnergy, CollectorBonus.boosterEnergyParadox, if: halves.contains(where: SpeciesGoal.paradoxes.contains))
         add(.tealMask, CollectorBonus.tealMaskTypes, if: types.contains(where: CollectorBonus.tealMaskTypeList.contains))
         add(.lunarWing, CollectorBonus.lunarWingPsychicDark, if: types.contains { $0 == .psychic || $0 == .dark })
-        add(.oaksLetter, CollectorBonus.oaksLetterStarter, if: CollectorBonus.starterLines.contains(mon.currentID))
+        add(.oaksLetter, CollectorBonus.oaksLetterStarter, if: halves.contains(where: CollectorBonus.starterLines.contains))
         add(.zRing, CollectorBonus.zRingSteelElectric, if: types.contains { $0 == .steel || $0 == .electric })
         add(.scrollOfDarkness, CollectorBonus.scrollOfDarknessFighting, if: types.contains(.fighting))
         // Neither the first nor the last stage: only a line of three stages or more has one.

@@ -77,6 +77,11 @@ enum FusionCatalog {
 
 /// Infinite Fusion's spelling of a fusion number, which its sprite sheets use: the body's row in the head's sheet.
 extension FusionKey {
+    /// Its types by Infinite Fusion's rule (`FusionRules.types`).
+    var types: [PokemonType] {
+        FusionRules.types(head: PokemonTypeData.types(forSpeciesID: head, form: headForm),
+                          body: PokemonTypeData.types(forSpeciesID: body, form: bodyForm))
+    }
     var headNumber: Int? { FusionCatalog.number(speciesID: head, form: headForm) }
     var bodyNumber: Int? { FusionCatalog.number(speciesID: body, form: bodyForm) }
 }
