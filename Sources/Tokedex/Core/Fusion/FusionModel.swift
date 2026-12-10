@@ -239,3 +239,16 @@ enum FusionGoal: String, Equatable, Sendable, CaseIterable {
         }
     }
 }
+
+/// A link to a fusion's page where the Pokédex links name a Pokémon's by its collection id: Home's sprite of a fusion
+/// raised (`PopoverNavigation.openDexLink`).
+enum FusionLink {
+    static let prefix = "fusion:"
+
+    static func target(_ key: FusionKey) -> String? { FusionCatalog.code(key).map { "\(prefix)\($0)" } }
+
+    static func key(_ target: String) -> FusionKey? {
+        guard target.hasPrefix(prefix), let code = Int(target.dropFirst(prefix.count)) else { return nil }
+        return FusionCatalog.key(code: code)
+    }
+}

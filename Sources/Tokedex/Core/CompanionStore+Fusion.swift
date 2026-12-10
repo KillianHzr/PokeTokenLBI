@@ -56,6 +56,13 @@ extension CompanionStore {
         return PokemonNameDisplayStore.shared.names[resource].flatMap(language.resolveName)
     }
 
+    /// The names of the fusions the raised one's line can become, for its evolution track.
+    func loadActiveFusionStageNames() async {
+        guard let partner = state.active?.fusion, let line = currentLine else { return }
+        let form = state.active?.form
+        for id in line.names.keys { await loadFusionNames(partner.key(raisedID: id, raisedForm: form)) }
+    }
+
     /// Loads both halves' names of a fusion, for its title and messages.
     func loadFusionNames(_ key: FusionKey) async {
         await loadFormNames([key.head, key.body].map { PokemonNameResource(kind: .pokemonSpecies, name: "\($0)") })

@@ -67,6 +67,15 @@ enum Changelog {
 
     static let days: [ChangelogDay] = [
         ChangelogDay(date: "2026-12-10", entries: [
+            .improved("2026-12-10-fusion-card-and-log", { $0.t(
+                "키우는 퓨전도 포켓몬처럼 진화 트랙, 진행도, 복사할 이미지가 있어요. 홈에서 퓨전을 누르면 퓨전 페이지가 열리고, 퓨전 도감에 포획 로그가 생겼어요.",
+                "A fusion raised now has its evolution track, its progress and its image to copy, as a Pokémon does. Clicking it on Home opens its fusion page, and the fusion Pokédex has its catch log.",
+                "育てているフュージョンにも、ポケモンと同じく進化の道のり、進み具合、コピーできる画像がつきました。ホームでフュージョンを押すとフュージョンのページが開き、フュージョン図鑑に捕獲ログができました。",
+                "La fusión que crías ya tiene su línea evolutiva, su progreso y su imagen para copiar, como un Pokémon. Al pulsarla en Inicio se abre su página de fusión, y la Pokédex de fusiones tiene su registro de capturas.",
+                "Une fusion en cours a maintenant sa piste d'évolution, sa progression et son image à copier, comme un Pokémon. La toucher sur l'Accueil ouvre sa fiche de fusion, et le Pokédex des fusions a son journal de captures.",
+                "A fusão criada agora tem sua linha evolutiva, seu progresso e sua imagem para copiar, como um Pokémon. Clicar nela no Início abre a página da fusão, e a Pokédex de fusões tem seu registro de capturas.",
+                "Eine aufgezogene Fusion hat jetzt wie ein Pokémon ihren Entwicklungsweg, ihren Fortschritt und ihr Bild zum Kopieren. Ein Klick auf der Startseite öffnet ihre Fusionsseite, und der Fusions-Pokédex hat sein Fangprotokoll.",
+                "У выращиваемого слияния теперь, как у покемона, есть путь эволюции, прогресс и картинка для копирования. Нажатие на главной открывает страницу слияния, а в покедексе слияний появился журнал поимок.") }),
             .new("2026-12-10-tokedex-3-tour", { $0.t(
                 "Tokedex 3: 업데이트 후 퓨전이 어떻게 작동하는지 짧은 소개가 보여 줘요. 홈의 스위치 옆 i로 다시 볼 수 있어요.",
                 "Tokedex 3: after the update, a short presentation shows how fusions work. The i next to the switch on Home plays it again.",
