@@ -1016,6 +1016,8 @@ struct CompanionHeader: View {
     var onOpenBonuses: (() -> Void)? = nil
     /// Opens an achievement the Pokémon raised counts for. nil = the goals are plain lines.
     var onOpenAchievement: ((ItemKind) -> Void)? = nil
+    /// Plays Tokedex 3's showcase again: the "i" beside the switch in fusion mode.
+    var onOpenFusionTour: (() -> Void)? = nil
     // 연출 상태 — 부화/진화 순간 흰 플래시 + 스프링 스케일(본가 진화 신 오마주)
     @State private var flashOpacity: Double = 0
     @State private var celebScale: CGFloat = 1
@@ -1231,13 +1233,23 @@ struct CompanionHeader: View {
                 evolutionTrack(track, dexLinks: dexLinks)
             }
             ActiveGoalsList(store: store, onOpen: onOpenAchievement)
-            if store.fusionsOpen, !store.fusionsForced {
-                Picker("", selection: Binding(get: { store.state.hatchMode }, set: { store.setHatchMode($0) })) {
-                    Text(store.l.hatchModePokemon).tag(HatchMode.pokemon)
-                    Text(store.l.hatchModeFusion).tag(HatchMode.fusion)
+            if store.fusionsOpen {
+                HStack(spacing: 6) {
+                    if !store.fusionsForced {
+                        Picker("", selection: Binding(get: { store.state.hatchMode }, set: { store.setHatchMode($0) })) {
+                            Text(store.l.hatchModePokemon).tag(HatchMode.pokemon)
+                            Text(store.l.hatchModeFusion).tag(HatchMode.fusion)
+                        }
+                        .pickerStyle(.segmented).labelsHidden().controlSize(.small)
+                        .hoverTip(store.l.hatchModeHelp)
+                    } else {
+                        Spacer(minLength: 0)
+                    }
+                    // In fusion mode, Tokedex 3's showcase again (Killian, 2026-12-10).
+                    if store.state.hatchMode == .fusion || store.fusionsForced, let onOpenFusionTour {
+                        CircleIconButton(systemImage: "info", help: store.l.showcaseReplayHint, action: onOpenFusionTour)
+                    }
                 }
-                .pickerStyle(.segmented).labelsHidden().controlSize(.small)
-                .hoverTip(store.l.hatchModeHelp)
             }
             if let g = store.justGraduated {
                 Text(store.l.graduated(g))

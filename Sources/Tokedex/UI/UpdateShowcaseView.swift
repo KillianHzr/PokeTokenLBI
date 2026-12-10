@@ -102,7 +102,8 @@ struct UpdateShowcaseView: View {
     static let fusionRect = CGRect(x: 72, y: 110, width: 216, height: 216)
     static let firstRect = CGRect(x: 18, y: 190, width: 140, height: 136)
     static let secondRect = CGRect(x: 202, y: 190, width: 140, height: 136)
-    static let length = 7.2
+    /// The whole sequence: the fusion, then the tour, then its button.
+    static var length: Double { Beat.end + 0.6 }
 
     @State private var scene: Scene?
     @State private var started = Date()
@@ -152,9 +153,10 @@ struct UpdateShowcaseView: View {
 
     /// The sprites and sheets the sequence draws, fetched ahead while the banner waits.
     static func prefetch(first key: FusionKey?) async {
-        for key in gallery { _ = await FusionSpriteStore.shared.data(key, shiny: false) }
+        for key in gallery + ShowcaseTour.keys + [key].compactMap({ $0 }) { _ = await FusionImageCache.load(key, shiny: false) }
         for head in wallHeads + [key?.headNumber].compactMap({ $0 }) { _ = await FusionSpriteStore.shared.sheetImage(head: head) }
         if let key { for id in [key.head, key.body] { _ = await SpriteStore.shared.data(speciesID: id, animated: false) } }
+        for id in ShowcaseTour.species { _ = await SpriteStore.shared.data(speciesID: id, animated: false) }
     }
 
     static func makeScene(_ key: FusionKey) async -> Scene? {
@@ -190,7 +192,7 @@ struct UpdateShowcaseView: View {
         .task {
             guard scene == nil else { return }
             let key = Self.pair(for: store)
-            await store.loadFusionNames(key)
+            for name in [key] + ShowcaseTour.raised { await store.loadFusionNames(name) }
             scene = await Self.makeScene(key)
             started = Date()
             if scene == nil { onDone() }
@@ -203,14 +205,21 @@ struct UpdateShowcaseView: View {
     private enum Beat {
         static let helixIn = 1.15, helixOut = 2.75, built = 3.85
         static let zoom = 4.25, zoomEnd = 6.25
-        static let title = 5.9, button = 6.7
+        static let title = 5.9
+        /// The tour of the app, after the title; its button at its end.
+        static let tour = 7.4
+        static var end: Double { tour + ShowcaseTour.length }
     }
 
     private func stage(_ scene: Scene, _ t: Double) -> some View {
         let zoom = Ease.inOut(t, Beat.zoom, Beat.zoomEnd)
         let dim = Ease.smooth(t, Beat.title - 0.2, Beat.title + 0.5)
         let titleIn = Ease.out(t, Beat.title, Beat.title + 0.6)
+        // The fusion and its wall give way to the tour.
+        let intro = 1 - Ease.smooth(t, Beat.tour - 0.35, Beat.tour + 0.1)
+        let tour = Ease.smooth(t, Beat.tour - 0.05, Beat.tour + 0.45)
         return ZStack {
+            ZStack {
             Canvas { context, _ in
                 draw(scene, t: t, zoom: zoom, in: &context)
             }
@@ -233,18 +242,25 @@ struct UpdateShowcaseView: View {
                 .font(.system(size: 15, weight: .semibold)).foregroundStyle(.white.opacity(0.8))
                 .opacity(Ease.smooth(t, Beat.built - 0.15, Beat.built + 0.1) * (1 - Ease.smooth(t, Beat.zoom, Beat.zoom + 0.2)))
                 .position(x: Self.fusionRect.midX, y: Self.fusionRect.maxY + 26)
+            }
+            .opacity(intro)
+            if t > Beat.tour - 0.1 {
+                ShowcaseTour(store: store, t: t - Beat.tour)
+                    .opacity(tour)
+                    .offset(y: 24 * (1 - tour))
+            }
             VStack {
                 Spacer()
                 Button(action: onDone) {
-                    Text(store.l.showcaseContinue).font(.system(size: 13, weight: .semibold)).foregroundStyle(.black)
+                    Text(store.l.tourGo).font(.system(size: 13, weight: .semibold)).foregroundStyle(.black)
                         .padding(.horizontal, 22).padding(.vertical, 8)
                         .background(Capsule().fill(.white))
                 }
                 .buttonStyle(.plain)
                 .keyboardShortcut(.defaultAction)
-                .opacity(Ease.smooth(t, Beat.button, Beat.button + 0.4))
-                .allowsHitTesting(t > Beat.button + 0.1)
-                .padding(.bottom, 28)
+                .opacity(Ease.smooth(t, Beat.end - 0.3, Beat.end + 0.1))
+                .allowsHitTesting(t > Beat.end - 0.2)
+                .padding(.bottom, 22)
             }
         }
     }

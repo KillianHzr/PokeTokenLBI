@@ -23,9 +23,6 @@ extension L {
         t("퓨전.", "Fusions.", "フュージョン。", "Fusiones.", "Fusions.", "Fusões.", "Fusionen.", "Слияния.")
     }
 
-    var showcaseContinue: String {
-        t("계속", "Continue", "続ける", "Continuar", "Continuer", "Continuar", "Weiter", "Далее")
-    }
 
     /// Under the count of every fusion there is.
     var showcaseFusionsWord: String {
@@ -102,4 +99,76 @@ extension L {
                  "Шесть достижений слияний и их артефакты, среди них \(dna) и \(gene).")
     }
 
+}
+
+/// Tokedex 3's tour (`ShowcaseTour`): a caption per step, and the mock's own words.
+extension L {
+    var tourSwitch: String {
+        t("도감의 절반을 채우면 알에서 무엇이 태어날지 고를 수 있어요.", "At half the Pokédex, choose what your eggs hatch.",
+          "図鑑の半分で、タマゴから何が生まれるか選べます。", "Con la mitad de la Pokédex, elige qué nace de tus huevos.",
+          "À la moitié du Pokédex, choisis ce que tes œufs font éclore.", "Com metade da Pokédex, escolha o que seus ovos chocam.",
+          "Ab dem halben Pokédex wählst du, was aus deinen Eiern schlüpft.", "На половине покедекса выбирай, кто вылупится из яиц.")
+    }
+
+    var tourHatch: String {
+        t("토큰으로 퓨전이 태어나요. 3배 더 빨리.", "Your tokens hatch a fusion, 3 times faster.",
+          "トークンでフュージョンが生まれます。3倍速く。", "Tus tokens hacen nacer una fusión, 3 veces más rápido.",
+          "Tes tokens font éclore une fusion, 3 fois plus vite.", "Seus tokens chocam uma fusão, 3 vezes mais rápido.",
+          "Deine Tokens lassen eine Fusion schlüpfen, dreimal so schnell.", "Твои токены выводят слияние, в 3 раза быстрее.")
+    }
+
+    var tourEvolve: String {
+        t("포켓몬처럼 진화해요. 파트너는 그대로예요.", "It evolves like a Pokémon; its partner stays as it is.",
+          "ポケモンのように進化し、パートナーはそのままです。", "Evoluciona como un Pokémon; su compañero se queda igual.",
+          "Elle évolue comme un Pokémon, son partenaire reste tel quel.", "Ela evolui como um Pokémon; o parceiro continua igual.",
+          "Sie entwickelt sich wie ein Pokémon, ihr Partner bleibt, wie er ist.",
+          "Оно эволюционирует как покемон, а партнёр остаётся прежним.")
+    }
+
+    var tourDex: String {
+        t("얻은 퓨전은 모두 퓨전 도감에 들어가요.", "Every fusion you get joins the fusion Pokédex.",
+          "手に入れたフュージョンはすべてフュージョン図鑑に登録されます。", "Cada fusión que consigues entra en la Pokédex de fusiones.",
+          "Chaque fusion obtenue rejoint le Pokédex des fusions.", "Cada fusão obtida entra na Pokédex de fusões.",
+          "Jede erhaltene Fusion kommt in den Fusions-Pokédex.", "Каждое полученное слияние попадает в покедекс слияний.")
+    }
+
+    var tourSplicers: String {
+        let name = itemName(.superSplicers)
+        return t("\(name): 원하는 퓨전을 직접 골라요.", "\(name): pick the very fusion you want.", "\(name)：好きなフュージョンを選べます。",
+                 "\(name): elige la fusión que quieras.", "\(name) : choisis toi-même ta fusion.",
+                 "\(name): escolha você mesmo a sua fusão.", "\(name): Wähle deine Fusion selbst.", "\(name): выбери слияние сам.")
+    }
+
+    var tourLab: String {
+        let lab = dungeonName(.cinnabarLab)
+        return t("\(lab): 전설 퓨전 보스가 있는 퓨전 던전.", "\(lab): a fusion dungeon with fused legendary bosses.",
+                 "\(lab)：伝説のフュージョンがボスのダンジョン。", "\(lab): una mazmorra de fusiones con jefes legendarios fusionados.",
+                 "\(lab) : un donjon de fusions aux boss légendaires fusionnés.",
+                 "\(lab): uma masmorra de fusões com chefes lendários fundidos.",
+                 "\(lab): ein Fusions-Dungeon mit fusionierten legendären Bossen.",
+                 "\(lab): подземелье слияний с легендарными боссами-слияниями.")
+    }
+
+    var tourGraduated: String {
+        t("졸업", "Graduated", "卒業", "Graduada", "Diplômée", "Formada", "Abgeschlossen", "Выпущено")
+    }
+
+    var tourGraduatedSpecies: String {
+        t("졸업한 종", "Species graduated", "卒業した種", "Especies graduadas", "Espèces diplômées", "Espécies formadas",
+          "Abgeschlossene Arten", "Выпущенные виды")
+    }
+
+    var tourWin: String {
+        t("승리!", "Victory!", "勝利！", "¡Victoria!", "Victoire !", "Vitória!", "Sieg!", "Победа!")
+    }
+
+    var tourGo: String {
+        t("시작하자!", "Let's go!", "はじめよう！", "¡Vamos!", "C'est parti !", "Vamos lá!", "Los geht's!", "Поехали!")
+    }
+
+    var showcaseReplayHint: String {
+        t("퓨전 소개 다시 보기", "Watch the fusions tour again", "フュージョンの紹介をもう一度見る",
+          "Ver de nuevo la presentación de las fusiones", "Revoir la présentation des fusions",
+          "Rever a apresentação das fusões", "Fusions-Vorstellung noch einmal ansehen", "Снова посмотреть презентацию слияний")
+    }
 }

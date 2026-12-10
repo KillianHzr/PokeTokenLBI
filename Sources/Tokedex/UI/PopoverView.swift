@@ -746,7 +746,10 @@ struct PopoverView: View {
                         } else {
                             CompanionHeader(store: companion, onOpenDexEntry: { nav.openDexEntry(collectionID: $0) },
                                             onOpenBonuses: { nav.showingBonuses = true },
-                                            onOpenAchievement: { nav.openAchievement($0) })
+                                            onOpenAchievement: { nav.openAchievement($0) },
+                                            onOpenFusionTour: {
+                                                withAnimation(.easeInOut(duration: 0.35)) { nav.showingShowcase = true }
+                                            })
                         }
                         header
                         providerStatusBanner   // 인시던트 있을 때만 — 한도 가용 여부와 무관(API 다운=한도 nil 케이스에도)
