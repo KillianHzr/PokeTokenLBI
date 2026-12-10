@@ -56,6 +56,34 @@ extension CompanionStore {
         return PokemonNameDisplayStore.shared.names[resource].flatMap(language.resolveName)
     }
 
+    /// The fusion achievements not claimed yet that graduating the fusion raised would advance, as Home lists a
+    /// Pokémon's: its last stage on each way its line can still take, the way that advances each most, the ones it
+    /// advances most first.
+    var activeFusionGoals: [ActiveGoal] {
+        guard let a = state.active, let partner = a.fusion else { return [] }
+        let finals = Set(ways(of: a, form: a.form).compactMap(\.last)).sorted()
+            .map { partner.key(raisedID: $0, raisedForm: a.form) }
+            .filter { FusionCatalog.code($0) != nil }
+        guard !finals.isEmpty else { return [] }
+        var goals: [ActiveGoal] = []
+        for kind in Self.achievementItems {
+            guard case .fusions(let goal)? = kind.unlock, !isClaimed(kind), !isUnlocked(kind) else { continue }
+            let before = goal.progress(state)
+            guard before.count < before.needed else { continue }
+            let gain = finals.map { key -> Int in
+                var after = state
+                after.graduatedFusions.append(GraduatedFusion(id: GraduatedFusion.idPrefix + "goal", key: key,
+                                                              isShiny: a.isShiny, rarity: a.rarity, nature: a.nature,
+                                                              profile: nil, caughtAt: .distantPast))
+                return min(goal.progress(after).count, before.needed) - before.count
+            }.max() ?? 0
+            if gain > 0 {
+                goals.append(ActiveGoal(item: kind, generation: nil, gain: gain, count: before.count, needed: before.needed))
+            }
+        }
+        return goals.sorted { $0.gain > $1.gain }
+    }
+
     /// Whether the fusion raised, at its stage and shine, was first had during this raise (Home's "New"), or had
     /// before (a duplicate); nil without a fusion raised, or for a raise that kept no hatch date.
     var activeFusionIsNew: Bool? {

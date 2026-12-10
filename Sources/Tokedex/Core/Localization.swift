@@ -1177,6 +1177,16 @@ struct L {
           "Chromatique : 1 sur \(denominator)", "Shiny: 1 em \(denominator)", "Schillernd: 1 zu \(denominator)",
           "Шайни: 1 из \(denominator)")
     }
+    /// A fusion page's Individual tab before any of it graduated.
+    var fusionNoIndividual: String {
+        t("아직 졸업한 개체가 없어요. 졸업하면 여기에 나와요.", "None graduated yet: its individuals show here once they graduate.",
+          "まだ卒業した個体はいません。卒業するとここに表示されます。", "Aún no se ha graduado ninguna: sus ejemplares aparecerán aquí.",
+          "Aucune diplômée pour l'instant : ses individus apparaîtront ici une fois diplômés.",
+          "Nenhuma formada ainda: seus indivíduos aparecem aqui depois de formados.",
+          "Noch keine abgeschlossen: ihre Individuen erscheinen hier, sobald sie abgeschlossen sind.",
+          "Пока ни одной выпущенной: её особи появятся здесь после выпуска.")
+    }
+
     /// A fusion's graduation: it goes to the fusion Pokédex.
     func graduatedFusion(_ name: String) -> String {
         t("\(name) 졸업 → 퓨전 도감에 보존. 새 알이 도착했어요!",

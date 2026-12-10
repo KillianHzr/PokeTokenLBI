@@ -73,6 +73,9 @@ final class FusionFlowTests: XCTestCase {
         XCTAssertEqual(hatched.graduationTotal, PokemonBalance.graduationTotal(.rare) / 3)
         XCTAssertFalse(hatched.hasGrowthBoost)
         XCTAssertEqual(s.state.fusionDex.map(\.key), [FusionKey(head: 4, body: 2)])
+        // Home lists the fusion goals its graduation as Charizard/Ivysaur would advance (owner, 2026-12-10).
+        XCTAssertEqual(Set(s.activeGoals.map(\.item)), [.prismScale, .mewDNA], "a new pair of types, one more fusion")
+        XCTAssertTrue(s.activeGoals.allSatisfy { $0.gain == 1 && $0.count == 0 })
 
         let dexBefore = s.state.dex
         s.applyUsage(1_000_000_000_000)
@@ -86,6 +89,8 @@ final class FusionFlowTests: XCTestCase {
         XCTAssertEqual(graduated.key, FusionKey(head: 6, body: 2), "the individual is the final fusion")
         XCTAssertTrue(GraduatedFusion.isFusionID(graduated.id))
         XCTAssertEqual(graduated.profile?.level, 100, "graduated at its full level")
+        XCTAssertEqual(graduated.raising?.hatchedAt, hatched.raising?.hatchedAt, "its raising record kept for its page")
+        XCTAssertNotNil(graduated.teamEntry.raising)
         XCTAssertFalse(s.state.collectedFinals.contains("4:6"))
         XCTAssertTrue(s.state.eggIsFusion, "Home chose fusions: the next egg is one")
     }
@@ -100,7 +105,10 @@ final class FusionFlowTests: XCTestCase {
         await s.hatchIfNeeded()
         XCTAssertTrue(s.isRaisingFusion)
         XCTAssertFalse(s.dexSpecies.contains { $0.id == 4 }, "Charmander is caught only as half of a fusion")
-        XCTAssertTrue(s.activeGoals.isEmpty, "no Pokémon achievement counts a fusion's graduation")
+        XCTAssertFalse(s.activeGoals.isEmpty)
+        XCTAssertTrue(s.activeGoals.allSatisfy {
+            if case .fusions? = $0.item.unlock { return true } else { return false }
+        }, "no Pokémon achievement counts a fusion's graduation, only the fusion ones")
         XCTAssertNil(s.activeNews)
     }
 

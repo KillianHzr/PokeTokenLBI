@@ -751,8 +751,11 @@ struct LoopEditor: View {
     private func movePicker(slot: Int, loop: [String], spec: BattlerSpec?) -> some View {
         // A fusion learns from both halves (`FusionMoves.battleData`).
         let data = entry.fusion.flatMap(FusionMoves.battleData) ?? SpeciesBattleTable.data(speciesID: entry.finalID, form: entry.form)
-        let learnable = entry.fusion == nil
-            ? store.pokemonDetails(speciesID: entry.finalID, form: entry.form)?.moves.map(\.name) ?? [] : []
+        // What it can learn: a fusion both halves' moves, as its page lists them.
+        let learnable = entry.fusion.map { key in
+            FusionDetailView.learnableMoves(head: store.pokemonDetails(speciesID: key.head, form: key.headForm),
+                                            body: store.pokemonDetails(speciesID: key.body, form: key.bodyForm)).map(\.name)
+        } ?? store.pokemonDetails(speciesID: entry.finalID, form: entry.form)?.moves.map(\.name) ?? []
         let options = Array(Set((data?.pool ?? []) + learnable + loop)).compactMap(MoveTable.move)
             .filter { !loop.contains($0.slug) && !$0.isZOrMax }
             .sorted { ($0.isDamaging ? $0.power : -1, $1.slug) > ($1.isDamaging ? $1.power : -1, $0.slug) }

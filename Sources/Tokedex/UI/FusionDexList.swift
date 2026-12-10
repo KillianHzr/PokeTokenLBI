@@ -327,10 +327,45 @@ struct FusionDetailView: View {
     let store: CompanionStore
     let entry: FusionDexEntry
     let onBack: () -> Void
+    @State private var tab: Tab
+    @State private var selectedID = ""
+    /// The slot of the dungeon loop being changed (`LoopEditor`).
+    @State private var editingLoopSlot: Int?
+
+    /// A Pokémon page's tabs (`PokemonDetailView.DetailTab`), costumes aside.
+    enum Tab: Hashable { case individual, battle, species, moves }
+
+    init(store: CompanionStore, entry: FusionDexEntry, onBack: @escaping () -> Void, initialTab: Tab = .individual) {
+        self.store = store
+        self.entry = entry
+        self.onBack = onBack
+        _tab = State(initialValue: initialTab)
+    }
+
+    private var key: FusionKey { entry.key }
+    /// Its individuals graduated, the latest first.
+    private var individuals: [GraduatedFusion] {
+        store.state.graduatedFusions.filter { $0.key == key }.sorted { $0.caughtAt > $1.caughtAt }
+    }
+    private var individual: GraduatedFusion? { individuals.first { $0.id == selectedID } ?? individuals.first }
+    /// The individual whose dungeon moves the Battle tab edits, when it can join a team.
+    private var loopIndividual: DexEntry? {
+        guard let individual, store.dungeonCandidates.contains(where: { $0.id == individual.id }) else { return nil }
+        return individual.teamEntry
+    }
+    private var shownTabs: [Tab] { [.individual] + (loopIndividual == nil ? [] : [.battle]) + [.species, .moves] }
+
+    private func tabTitle(_ tab: Tab) -> String {
+        switch tab {
+        case .individual: store.l.dexTabIndividual
+        case .battle: store.l.dexTabBattle
+        case .species: store.l.dexTabSpecies
+        case .moves: store.l.dexTabMoves
+        }
+    }
 
     var body: some View {
         let l = store.l
-        let key = entry.key
         let had = store.state.fusionDex.filter { $0.key == key }
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 6) {
@@ -362,15 +397,116 @@ struct FusionDetailView: View {
                         Circle().fill(rarityColor(key.rarity)).frame(width: 8, height: 8)
                         Text(l.rarityLabel(key.rarity)).font(.caption.weight(.semibold))
                     }
-                    halves(key)
-                    if let stats = FusionMoves.battleData(key)?.baseStats { baseStats(stats) }
-                    facts(had: had, key: key)
+                    let tabs = shownTabs
+                    PillPicker(selection: Binding(get: { tabs.contains(tab) ? tab : tabs[0] }, set: { tab = $0 }),
+                               options: tabs.map { ($0, tabTitle($0)) })
+                    switch tabs.contains(tab) ? tab : tabs[0] {
+                    case .individual: individualTab
+                    case .battle:
+                        if let member = loopIndividual {
+                            LoopEditor(store: store, entry: member, dungeon: nil, editingSlot: $editingLoopSlot, asCard: true)
+                                .onChange(of: member.id) { _, _ in editingLoopSlot = nil }
+                        }
+                    case .species:
+                        halves(key)
+                        speciesSection(key)
+                        if let stats = FusionMoves.battleData(key)?.baseStats { baseStats(stats) }
+                        facts(had: had, key: key)
+                    case .moves: movesSection(key)
+                    }
                 }
+                .padding(.bottom, 8)
                 .reservesScrollerLane()
             }
         }
-        .task(id: key) { await store.loadFusionNames(key) }
+        .task(id: key) {
+            await store.loadFusionNames(key)
+            // Both halves' moves, for the Moves tab and the Battle tab's picker.
+            await store.loadPokemonDetails(speciesID: key.head, form: key.headForm)
+            await store.loadPokemonDetails(speciesID: key.body, form: key.bodyForm)
+        }
     }
+
+    // MARK: Individual
+
+    @ViewBuilder private var individualTab: some View {
+        if individuals.count > 1 {
+            Picker(store.l.pokemonIndividual, selection: Binding(get: { individual?.id ?? "" }, set: { selectedID = $0 })) {
+                ForEach(Array(individuals.enumerated()), id: \.element.id) { index, fusion in
+                    Text(individualLabel(fusion, index: index)).tag(fusion.id)
+                }
+            }
+            .pickerStyle(.menu)
+        }
+        if let individual, let profile = individual.profile {
+            individualSection(individual, profile: profile)
+            if let record = individual.raising {
+                RaisingRecordCard(record: record, entry: individual.teamEntry, store: store)
+            }
+        } else {
+            Text(individuals.isEmpty ? store.l.fusionNoIndividual : store.l.dexAppearancePreview)
+                .font(.callout).foregroundStyle(.secondary)
+            if let stats = FusionMoves.battleData(key)?.baseStats { baseStats(stats) }
+        }
+    }
+
+    private func individualLabel(_ fusion: GraduatedFusion, index: Int) -> String {
+        let l = store.l
+        let appearance = fusion.isShiny ? "✨ \(l.dexShinyLabel)" : l.dexNormalLabel
+        let date = fusion.caughtAt.formatted(Date.FormatStyle(date: .numeric, time: .omitted)
+            .locale(Locale(identifier: store.language.rawValue)))
+        return "#\(index + 1) · \(appearance) · Lv. \(fusion.profile?.level ?? 5) · \(date)"
+    }
+
+    /// Its level, gender, nature and ability, its stats with its IVs and the moves it knows, as a Pokémon's.
+    private func individualSection(_ fusion: GraduatedFusion, profile: PokemonProfile) -> some View {
+        let l = store.l
+        let base = Dictionary(uniqueKeysWithValues: zip(PokemonStatCalculator.order,
+                                                        FusionMoves.battleData(key)?.baseStats ?? []))
+        let stats = PokemonStatCalculator.stats(baseStats: base, speciesID: key.body, profile: profile, nature: fusion.nature)
+        return VStack(alignment: .leading, spacing: 8) {
+            title(l.pokemonIndividual)
+            HStack(spacing: 12) {
+                fact(l.level, "\(profile.level)")
+                // As it fights in the dungeons (`DungeonTeamBuilder.fusionSpec`): drawn on its body's rate if unset.
+                fact(l.gender, l.genderLabel(profile.gender ?? SpeciesInfo.all[key.body]?.genderRate.map(profile.drawnGender)))
+                fact(l.nature, fusion.nature?.name(store.language) ?? "-")
+            }
+            VStack(alignment: .leading, spacing: 1) {
+                Text(l.ability).font(.system(size: 11)).foregroundStyle(.secondary)
+                if let name = profile.abilityName {
+                    PokemonNameLabel(.ability, name, language: store.language,
+                                     suffix: profile.abilityIsHidden ? " · " + l.hiddenAbility : "")
+                        .font(.callout.weight(.semibold))
+                } else {
+                    Text("-").font(.callout.weight(.semibold))
+                }
+            }
+            VStack(alignment: .leading, spacing: 5) {
+                title(l.actualStats)
+                let scale = PokemonStatCalculator.displayScaleMaximum(for: stats.map(\.value))
+                ForEach(stats) { stat in
+                    statRow(stat.name, value: stat.value, iv: stat.iv, scaleMaximum: scale)
+                }
+            }
+            title(l.activeMoves)
+            if profile.moves.isEmpty {
+                Text(l.noLevelMoves).font(.callout).foregroundStyle(.secondary)
+            } else {
+                ForEach(profile.moves) { move in
+                    HStack {
+                        PokemonNameLabel(.move, move.name, language: store.language)
+                        Spacer()
+                        Text("Lv. \(move.learnedAtLevel)").foregroundStyle(.secondary)
+                    }
+                    .font(.callout)
+                }
+            }
+        }
+        .designCard()
+    }
+
+    // MARK: Species
 
     private func favoriteButton(_ key: FusionKey) -> some View {
         let liked = store.isFavorite(fusion: key)
@@ -407,48 +543,112 @@ struct FusionDetailView: View {
     private func half(_ id: Int, _ form: PokemonForm?) -> some View {
         HStack(spacing: 6) {
             SpriteView(speciesID: id, size: 40, form: form, sameScale: true)
-            Text(PokemonNameDisplayStore.shared.names[PokemonNameResource(kind: .pokemonSpecies, name: "\(id)")]
-                .flatMap(store.language.resolveName) ?? "#\(id)")
-                .font(.callout.weight(.semibold)).lineLimit(1)
+            Text(speciesName(id)).font(.callout.weight(.semibold)).lineLimit(1)
         }
+    }
+
+    private func speciesName(_ id: Int) -> String {
+        PokemonNameDisplayStore.shared.names[PokemonNameResource(kind: .pokemonSpecies, name: "\(id)")]
+            .flatMap(store.language.resolveName) ?? "#\(id)"
+    }
+
+    /// Its base stat total and the abilities it can have: both halves' (Infinite Fusion's), the head's first.
+    private func speciesSection(_ key: FusionKey) -> some View {
+        let data = FusionMoves.battleData(key)
+        var seen = Set<String>()
+        let abilities = (data?.abilities ?? []).filter { seen.insert($0.slug).inserted }
+        return VStack(alignment: .leading, spacing: 7) {
+            title(store.l.speciesData)
+            HStack(spacing: 14) {
+                fact(store.l.baseStatTotal, "\(data?.baseStats.reduce(0, +) ?? 0)")
+            }
+            title(store.l.possibleAbilities)
+            PokemonNameLabel(items: abilities.map { option in
+                PokemonNameItem(resource: .init(kind: .ability, name: option.slug),
+                                suffix: option.hidden ? " (\(store.l.hidden))" : "")
+            }, language: store.language)
+            .font(.callout).foregroundStyle(.secondary)
+        }
+        .designCard()
     }
 
     private func baseStats(_ stats: [Int]) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             title(store.l.baseStats)
             ForEach(Array(zip(PokemonStatCalculator.order, stats)), id: \.0) { name, value in
-                let color = PokemonDetailView.statColor(name)
-                HStack(spacing: 6) {
-                    Text(store.l.statLabel(name)).frame(width: 74, alignment: .leading)
-                    Capsule().fill(Color.primary.opacity(0.08))
-                        .overlay(alignment: .leading) {
-                            GeometryReader { geo in
-                                Capsule().fill(LinearGradient(colors: [color.opacity(0.75), color], startPoint: .leading,
-                                                              endPoint: .trailing))
-                                    .frame(width: geo.size.width * min(1, Double(value) / 300))
-                            }
-                        }
-                        .frame(height: 7)
-                    Text("\(value)").font(.system(size: 12, weight: .bold, design: .rounded)).monospacedDigit()
-                        .frame(width: 30, alignment: .trailing)
-                }
-                .font(.system(size: 12))
+                statRow(name, value: value, iv: nil, scaleMaximum: 300)
             }
         }
         .designCard()
+    }
+
+    private func statRow(_ name: String, value: Int, iv: Int?, scaleMaximum: Int) -> some View {
+        let color = PokemonDetailView.statColor(name)
+        return HStack(spacing: 6) {
+            Text(store.l.statLabel(name)).frame(width: 74, alignment: .leading)
+            Capsule().fill(Color.primary.opacity(0.08))
+                .overlay(alignment: .leading) {
+                    GeometryReader { geo in
+                        Capsule().fill(LinearGradient(colors: [color.opacity(0.75), color], startPoint: .leading,
+                                                      endPoint: .trailing))
+                            .frame(width: geo.size.width * min(1, Double(value) / Double(max(1, scaleMaximum))))
+                    }
+                }
+                .frame(height: 7)
+            Text("\(value)").font(.system(size: 12, weight: .bold, design: .rounded)).monospacedDigit()
+                .frame(width: 30, alignment: .trailing)
+            if let iv { Text("IV \(iv)").foregroundStyle(.secondary).frame(width: 38, alignment: .trailing) }
+        }
+        .font(.system(size: 12))
     }
 
     private func facts(had: [FusionDexEntry], key: FusionKey) -> some View {
         let first = had.map(\.firstAt).min().map {
             $0.formatted(Date.FormatStyle(date: .numeric, time: .omitted).locale(Locale(identifier: store.language.rawValue)))
         } ?? "-"
-        let graduated = store.state.graduatedFusions.filter { $0.key == key }.count
         return HStack(spacing: 24) {
             fact(store.l.fusionFirstHad, first)
-            fact(store.l.fusionGraduated, "\(graduated)")
+            fact(store.l.fusionGraduated, "\(individuals.count)")
             Spacer()
         }
         .designCard()
+    }
+
+    // MARK: Moves
+
+    /// The moves a fusion can learn: both halves' (Infinite Fusion's), each with the half or halves it comes from.
+    static func learnableMoves(head: PokemonDetails?, body: PokemonDetails?) -> [(name: String, fromHead: Bool, fromBody: Bool)] {
+        let headMoves = Set(head?.moves.map(\.name) ?? []), bodyMoves = Set(body?.moves.map(\.name) ?? [])
+        var seen = Set<String>()
+        return ((body?.moves ?? []) + (head?.moves ?? [])).map(\.name).filter { seen.insert($0).inserted }
+            .map { ($0, headMoves.contains($0), bodyMoves.contains($0)) }
+    }
+
+    @ViewBuilder private func movesSection(_ key: FusionKey) -> some View {
+        let head = store.pokemonDetails(speciesID: key.head, form: key.headForm)
+        let body = store.pokemonDetails(speciesID: key.body, form: key.bodyForm)
+        if head == nil || body == nil {
+            HStack { Spacer(); ProgressView(); Text(store.l.loadingPokemonDetails); Spacer() }
+                .foregroundStyle(.secondary).padding(.vertical, 30)
+        } else {
+            let moves = Self.learnableMoves(head: head, body: body)
+            let headName = speciesName(key.head), bodyName = speciesName(key.body)
+            LazyVStack(alignment: .leading, spacing: 6) {
+                title(store.l.completeMoveList(moves.count))
+                ForEach(moves, id: \.name) { move in
+                    HStack(alignment: .firstTextBaseline) {
+                        PokemonNameLabel(.move, move.name, language: store.language)
+                        Spacer()
+                        Text([move.fromHead ? headName : nil, move.fromBody ? bodyName : nil].compactMap { $0 }
+                                .joined(separator: " · "))
+                            .foregroundStyle(.secondary).multilineTextAlignment(.trailing)
+                    }
+                    .font(.callout)
+                    Divider()
+                }
+            }
+            .designCard()
+        }
     }
 
     private func fact(_ label: String, _ value: String) -> some View {
