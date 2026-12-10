@@ -7,6 +7,8 @@ struct BattleFrame: Equatable, Sendable {
         let side: Int
         var speciesID: Int
         var form: PokemonForm?
+        /// A fusion's halves (`BattlerSpec.fusion`), which its sprite and name read.
+        var fusion: FusionKey? = nil
         let isShiny: Bool
         var gender: PokemonGender? = nil
         let maxHP: Int
@@ -49,8 +51,8 @@ struct BattleFrame: Equatable, Sendable {
         for (side, spec) in setup.sides.enumerated() {
             for battler in spec.battlers {
                 units.append(Unit(id: battler.id, side: side, speciesID: battler.speciesID, form: battler.form,
-                                  isShiny: battler.isShiny, gender: battler.resolvedGender, maxHP: battler.stats.hp,
-                                  hp: battler.hp))
+                                  fusion: battler.fusion, isShiny: battler.isShiny, gender: battler.resolvedGender,
+                                  maxHP: battler.stats.hp, hp: battler.hp))
             }
         }
         var index: [String: Int] = [:]

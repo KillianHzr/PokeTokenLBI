@@ -115,13 +115,9 @@ final class ReleaseScriptsTests: XCTestCase {
     // MARK: next-version.sh
 
     /// Every push to main is the next patch: the latest plain `v*` tag plus one in the last place, compared as numbers,
-    /// never at or below the version local builds have had (build-app.sh's 2.5.6).
+    /// never at or below the version local builds have (build-app.sh's default, 2.5.6 in this test).
     func testTheNextVersionIsTheLatestTagPlusOne() throws {
-        let repo = root.appendingPathComponent("repo"), scripts = repo.appendingPathComponent("scripts")
-        try files.createDirectory(at: scripts, withIntermediateDirectories: true)
-        for name in ["next-version.sh", "build-app.sh"] {
-            try files.copyItem(at: Self.repository.appendingPathComponent("scripts/\(name)"), to: scripts.appendingPathComponent(name))
-        }
+        let repo = try nextVersionRepo(floor: "2.5.6")
         func git(_ arguments: String...) throws {
             let result = try run("-c", ["git \"$@\"", "git"] + arguments, in: repo,
                                  environment: ["GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t",
@@ -146,6 +142,34 @@ final class ReleaseScriptsTests: XCTestCase {
         XCTAssertEqual(try next(), "2.5.11", "only a plain version counts")
         try git("tag", "v2.6.0")
         XCTAssertEqual(try next(), "2.6.1")
+    }
+
+    /// A major step raises build-app.sh's default: Tokedex 3, the fusions (Killian, 2026-12-09), is published as 3.0.1
+    /// after 2.5.8, local builds saying 3.0.0.
+    func testTheFusionsAreTokedexThree() throws {
+        let repo = try nextVersionRepo(floor: nil)
+        let result = try run("-c", ["git init -q && git -c user.name=t -c user.email=t@t commit -q --allow-empty -m first "
+                                    + "&& git tag v2.5.8 && scripts/next-version.sh"], in: repo,
+                             environment: ["GIT_CONFIG_GLOBAL": "/dev/null"])
+        XCTAssertEqual(result.output.trimmingCharacters(in: .whitespacesAndNewlines), "3.0.1", result.errors)
+    }
+
+    /// A folder with next-version.sh and build-app.sh, the latter's default version set to `floor` (the real one when
+    /// nil).
+    private func nextVersionRepo(floor: String?) throws -> URL {
+        let repo = root.appendingPathComponent("repo"), scripts = repo.appendingPathComponent("scripts")
+        try files.createDirectory(at: scripts, withIntermediateDirectories: true)
+        for name in ["next-version.sh", "build-app.sh"] {
+            try files.copyItem(at: Self.repository.appendingPathComponent("scripts/\(name)"), to: scripts.appendingPathComponent(name))
+        }
+        if let floor {
+            let build = scripts.appendingPathComponent("build-app.sh")
+            let text = try String(contentsOf: build, encoding: .utf8)
+                .replacingOccurrences(of: #"VERSION="\$\{PTB_VERSION:-[0-9.]+\}""#,
+                                      with: "VERSION=\"${PTB_VERSION:-\(floor)}\"", options: .regularExpression)
+            try text.write(to: build, atomically: true, encoding: .utf8)
+        }
+        return repo
     }
 
     // MARK: publish-release.sh

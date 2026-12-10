@@ -44,6 +44,8 @@ enum SecretBosses {
         // Its boss shiny instead, one time in a hundred (`DungeonCatalog.alphBoss`, the owner, 2026-11-25): Regigigas,
         // its secret before, is one of its bosses now.
         case .ruinsOfAlph: return []
+        // Its bosses are fusions already.
+        case .cinnabarLab: return []
         case .hallOfOrigin: return trinity
         case .daily, .weekly, .skullHideout, .magmaHideout, .aquaHideout, .galacticHideout, .rocketHideout: return []
         }

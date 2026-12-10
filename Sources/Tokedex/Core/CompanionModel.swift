@@ -110,6 +110,8 @@ enum Rarity: String, Codable, Sendable {
 enum PokemonBalance {
     /// 알 부화 임계 — 이만큼 토큰을 써야 알이 깨진다(즉시 부화 대신 기대감). 초과분은 부화체 성장에 이월.
     static let eggHatchThreshold = 5_000_000
+    /// A fusion egg hatches, and a fusion graduates, this many times faster than a Pokémon (Killian, 2026-12-08).
+    static let fusionSpeedup = 3
     /// A legendary boss's egg's Pokémon graduates for 200M tokens at the one difficulty (×0.1), a third of a legendary's
     /// 600M: its boss was fought already (the owner, 2026-11-05). It hatches as any egg.
     static let legendaryBossGraduationTotal = 2_000_000_000
@@ -238,6 +240,20 @@ enum ItemKind: String, Codable, Sendable, CaseIterable {
     case pokemonEgg
     case uncommonEgg
     case rareEgg
+    /// Fusion eggs (`HatchMode.fusion`): no guarantee, a half Uncommon or better, Rare or better, Legendary.
+    case fusionEgg, uncommonFusionEgg, rareFusionEgg, legendaryFusionEgg
+    /// Infinite Fusion's Super Splicers: a fusion egg of the two species the player picks among those graduated.
+    case superSplicers
+    /// Infinite Fusion's DNA Reverser: the fusion raised swaps its head and body, the mirror fusion.
+    case dnaReverser
+    /// A fusion's treat: Rare Candies do nothing for a fusion (Killian, 2026-12-09), this does (`FusionCandy`).
+    case fusionCandy
+    /// The fusion achievements (`FusionGoal`): the N-Solarizer every final starter fused with another, the Prism Scale
+    /// every pair of types, the N-Lunarizer a fusion of each group of legendaries; the Star Piece a first shiny fusion.
+    case nSolarizer, prismScale, nLunarizer, starPiece
+    /// Mew's DNA, a hundred fusions graduated: a fusion hatches shiny 1 time in 24 (Killian, 2026-12-09). Mewtwo's
+    /// Gene, the Cinnabar Lab's boss caught: every fusion grows 15% faster.
+    case mewDNA, mewtwoGene
     /// The eggs of the year's events (`EventEgg`), claimed from a banner.
     case newYearEgg, valentineEgg, pokemonDayEgg, easterEgg, halloweenEgg, christmasEgg, companionEgg
     case springEgg, summerEgg, autumnEgg, winterEgg
@@ -361,6 +377,11 @@ enum ItemKind: String, Codable, Sendable, CaseIterable {
         }
         switch self {
         case .rareCandy: return "rare-candy"
+        case .nSolarizer: return "n-solarizer"
+        case .nLunarizer: return "n-lunarizer"
+        case .prismScale: return "prism-scale"
+        case .starPiece: return "star-piece"
+        case .superSplicers, .dnaReverser: return "dna-splicers"
         case .mint: return "mental-herb"
         case .shinyCharm: return "shiny-charm"
         case .legendCharm: return "azure-flute"
@@ -485,6 +506,15 @@ enum ItemKind: String, Codable, Sendable, CaseIterable {
         case .whippedDream: return "🍰"
         case .sawsbuckSeasons, .furfrouTrims, .vivillonPatterns, .unownLetters, .fossilEgg: return "🥚"
         case .excavation: return "🦴"
+        case .fusionEgg, .uncommonFusionEgg, .rareFusionEgg, .legendaryFusionEgg: return "🥚"
+        case .superSplicers, .dnaReverser: return "🧬"
+        case .fusionCandy: return "🍬"
+        case .nSolarizer: return "☀️"
+        case .nLunarizer: return "🌙"
+        case .prismScale: return "🌈"
+        case .starPiece: return "⭐"
+        case .mewDNA: return "🧬"
+        case .mewtwoGene: return "🧪"
         case .typeNullEgg, .legendaryEgg, .birthdayEgg, .pokemonEgg, .uncommonEgg, .rareEgg, .newYearEgg, .valentineEgg, .pokemonDayEgg, .easterEgg, .halloweenEgg, .christmasEgg, .companionEgg, .springEgg, .summerEgg, .autumnEgg, .winterEgg: return "🥚"
         case .lightBall: return "⚡"
         case .greatBall: return "🔵"
@@ -519,6 +549,15 @@ enum ItemKind: String, Codable, Sendable, CaseIterable {
             return "🥚"
         }
     }
+
+    /// The Pokémon drawn as the item's icon, for an item with no picture of its own: Mew for its DNA, Mewtwo for its Gene.
+    var portraitSpeciesID: Int? {
+        switch self {
+        case .mewDNA: 151
+        case .mewtwoGene: 150
+        default: nil
+        }
+    }
     /// Items taken out of the game without deleting them: neither sold nor shown in the Bag, while a save keeps
     /// what it holds. None now: the Mint went on 2026-10-28 and came back on 2026-11-09, for the graduated Pokémon.
     var isRetired: Bool { false }
@@ -534,6 +573,14 @@ enum ItemKind: String, Codable, Sendable, CaseIterable {
         // 400M and 250M before, the Rare and Uncommon Eggs' prices.
         case .greatBall: return 750_000_000
         case .ultraBall: return 1_500_000_000
+        // Fusions (Killian, 2026-12-09): the guaranteed fusion eggs at a third of the Pokémon eggs' (83M and 133M as
+        // the players see them), as everything of a fusion costs a third; the Super Splicers 250M, the DNA Reverser
+        // 100M. The plain and legendary fusion eggs are not sold.
+        case .uncommonFusionEgg: return FreshEgg.price(guaranteeing: .uncommon) / PokemonBalance.fusionSpeedup
+        case .rareFusionEgg: return FreshEgg.price(guaranteeing: .rare) / PokemonBalance.fusionSpeedup
+        case .superSplicers: return 2_500_000_000
+        case .dnaReverser: return 1_000_000_000
+        case .fusionCandy: return FusionCandy.price
         default: return nil
         }
     }
@@ -562,7 +609,10 @@ enum ItemKind: String, Codable, Sendable, CaseIterable {
              .greatBall, .ultraBall, .masterBall, .oranBerry, .sitrusBerry, .revive, .maxRevive,
              .silverCapsule, .goldCapsule, .treasureMap, .explorerChest, .legendaryKey, .wishingPiece,
              .discoveryMedal, .adventureMedal, .expertMedal, .legendsMedal, .originMedal, .battleFormsMedal,
-             .costumeMedal, .costumeLotsMedal:
+             .costumeMedal, .costumeLotsMedal,
+             // Used up, as the eggs and the candies are: their Bag rows have a Use button, the Shop sells them again.
+             .fusionEgg, .uncommonFusionEgg, .rareFusionEgg, .legendaryFusionEgg, .superSplicers, .dnaReverser, .fusionCandy,
+             .starPiece:
             return false
         default:
             return true
@@ -581,6 +631,7 @@ enum ItemKind: String, Codable, Sendable, CaseIterable {
         if let species = moreFormsSpecies { return Self.moreFormsRewards(species: species) }
         switch self {
         case .legendPlate: return [(.rareEgg, 1), (.uncommonEgg, 1)]
+        case .starPiece: return [(.fusionCandy, 5)]
         case .cometShard: return [(.rareCandy, 5)]
         case .redNectar, .smoothRock: return [(.rareCandy, 3)]
         case .sawsbuckSeasons, .fairyFeather: return [(.uncommonEgg, 1)]
@@ -611,10 +662,23 @@ enum ItemKind: String, Codable, Sendable, CaseIterable {
         }
     }
 
+    /// A fusion egg's guarantee: the rarer half at least this rare. nil for the plain fusion egg and any other item.
+    var fusionEggTier: Rarity? {
+        switch self {
+        case .uncommonFusionEgg: .uncommon
+        case .rareFusionEgg: .rare
+        case .legendaryFusionEgg: .legendary
+        default: nil
+        }
+    }
+    var isFusionEgg: Bool { self == .fusionEgg || fusionEggTier != nil }
+    /// What only fusions use: sold once fusions are open.
+    var isFusionItem: Bool { isFusionEgg || self == .superSplicers || self == .dnaReverser || self == .fusionCandy }
+
     /// One of the Shop's eggs, which wait in the Bag until used.
     var isShopEgg: Bool { self == .pokemonEgg || bagEggTier != nil }
     /// An egg in the Bag: the Shop's, the Legendary and the Fossil Eggs.
-    var isEggItem: Bool { isShopEgg || self == .legendaryEgg || self == .fossilEgg }
+    var isEggItem: Bool { isShopEgg || isFusionEgg || self == .legendaryEgg || self == .fossilEgg }
 
     /// The Bag item a Shop egg of `tier` becomes (`FreshEgg.shopTiers`).
     init?(shopEgg tier: Rarity?) {
@@ -633,6 +697,7 @@ enum ItemKind: String, Codable, Sendable, CaseIterable {
         if stoneType != nil { return .evolutionStones }
         switch self {
         case .rareCandy, .mint, .shinyCharm, .birthdayEgg, .pokemonEgg, .uncommonEgg, .rareEgg, .fossilEgg: return nil
+        case .fusionEgg, .uncommonFusionEgg, .rareFusionEgg, .legendaryFusionEgg, .superSplicers, .dnaReverser, .fusionCandy: return nil
         case .newYearEgg, .valentineEgg, .pokemonDayEgg, .easterEgg, .halloweenEgg, .christmasEgg, .companionEgg, .springEgg, .summerEgg, .autumnEgg, .winterEgg: return nil
         case _ where self.isDungeonItem: return nil
         case .rotomCatalog, .cometShard, .redNectar, .smoothRock, .sawsbuckSeasons, .fairyFeather, .furfrouTrims, .vivillonPatterns, .whippedDream, .unownLetters,
@@ -647,7 +712,14 @@ enum ItemKind: String, Codable, Sendable, CaseIterable {
     var unlock: ItemUnlock? {
         if let species = moreFormsSpecies { return .forms(FormGoal(species)) }
         switch self {
+        case .nSolarizer: return .fusions(.starters)
+        case .prismScale: return .fusions(.typePairs)
+        case .nLunarizer: return .fusions(.legendaryGroups)
+        case .starPiece: return .fusions(.firstShiny)
+        case .mewDNA: return .fusions(.hundredFusions)
+        case .mewtwoGene: return .fusions(.labBoss)
         case .rareCandy, .mint, .shinyCharm, .birthdayEgg, .pokemonEgg, .uncommonEgg, .rareEgg, .fossilEgg: return nil
+        case .fusionEgg, .uncommonFusionEgg, .rareFusionEgg, .legendaryFusionEgg, .superSplicers, .dnaReverser, .fusionCandy: return nil
         case .newYearEgg, .valentineEgg, .pokemonDayEgg, .easterEgg, .halloweenEgg, .christmasEgg, .companionEgg, .springEgg, .summerEgg, .autumnEgg, .winterEgg: return nil
         case .discoveryMedal, .adventureMedal, .expertMedal, .legendsMedal, .originMedal, .battleFormsMedal,
              .costumeMedal, .costumeLotsMedal:
@@ -829,10 +901,11 @@ enum BonusTheme: CaseIterable, Sendable {
         case .oldSeaMap, .dnaSplicers, .zygardeCube, .clearBell, .griseousOrb, .prisonBottle, .sparklingStone,
              .sunFlute, .gracidea, .relicStatue, .beastBall, .rustedSword, .boosterEnergy, .tealMask,
              .magmaStone, .libertyPass, .lunarWing, .oaksLetter, .zRing, .scrollOfDarkness, .relicVase,
+             .nSolarizer, .prismScale, .nLunarizer, .mewtwoGene,
              .oldAmber:
             return .growth
         case .silverWing, .teraOrb, .seaIncense, .legendCharm, .ovalCharm, .taurosBreeds, .necrozmaForms: return .eggs
-        case .shinyCharm, .revealGlass, .glimmeringCharm: return .shiny
+        case .shinyCharm, .revealGlass, .glimmeringCharm, .mewDNA: return .shiny
         case .rainbowWing, .jadeOrb: return .shop
         case .soulDew, .reinsOfUnity, .meteorite, .rotomCatalog, .explorerKit, .shockDrive: return .candies
         default: return nil
@@ -847,6 +920,8 @@ enum ItemUnlock: Equatable, Sendable {
     case duplicateLegendary
     /// All 17 of Silvally's Memories: a legendary or mythical Pokémon of every type but Normal in the Pokédex.
     case silvallyMemories
+    /// A fusion series (`FusionGoal`), counted on the graduated fusions.
+    case fusions(FusionGoal)
     /// Every species in the Pokédex (`CompanionStore.collectionProgress`).
     case allSpecies
     /// Every form of every species in the Pokédex.
@@ -906,6 +981,13 @@ enum CollectorBonus {
     static let oldAmberKeptPercent = 50
     /// Oak's Letter: the starters of every region, at every stage.
     static let oaksLetterStarter = 1.25
+    /// The fusion artifacts (Killian, 2026-12-09), for fusions only: a starter half, any fusion, a legendary half.
+    static let nSolarizerStarterFusion = 1.25
+    static let prismScaleFusion = 1.25
+    static let nLunarizerLegendaryFusion = 1.3
+    static let mewtwoGeneFusion = 1.15
+    /// Mew's DNA: a fusion hatches shiny 1 time in this many, whatever else is held (Killian, 2026-12-09).
+    static let mewDNAShinyDenominator: UInt64 = 24
     static let starterLines: Set<Int> = Set([1, 152, 252, 387, 495, 650, 722, 810, 906].flatMap { $0...($0 + 8) })
     /// Shock Drive: one Rare Candy used in this many recharges, Genesect's drive charging it again: it stays in the Bag.
     /// It made fossil Pokémon grow 50% faster, which they long were by the time its three mythicals graduated.
@@ -955,6 +1037,13 @@ enum LegendCharm {
 }
 
 /// 이상한 사탕 밸런스 상수.
+/// The fusions' treat (Killian, 2026-12-09): a common fusion's whole growth, 25M at 10%, as a Rare Candy is about a
+/// common Pokémon's; a third of the Rare Candy's price.
+enum FusionCandy {
+    static let xp = PokemonBalance.scaled(PokemonBalance.graduationTotal(.common) / PokemonBalance.fusionSpeedup)
+    static let price = RareCandy.price / PokemonBalance.fusionSpeedup
+}
+
 enum RareCandy {
     /// The XP (in tokens) one candy gives the Pokémon being raised: 100M at 10% (2026-11-02, the owner: 75M, a whole
     /// common line, was not enough). A common line takes one candy, an uncommon one 2, a rare one 3, a legendary one 6.
@@ -1345,8 +1434,10 @@ struct MonState: Codable, Sendable, Equatable {
     var profile: PokemonProfile?
     var hasGrowthBoost = false
     var rolledGigantamaxFactor = false
+    /// A fusion has no Gigantamax form, whatever its halves.
     var hasGigantamaxFactor: Bool {
-        rolledGigantamaxFactor || plannedPathIDs.last.map(GigantamaxFactor.speciesIDs.contains) == true
+        guard fusion == nil else { return false }
+        return rolledGigantamaxFactor || plannedPathIDs.last.map(GigantamaxFactor.speciesIDs.contains) == true
     }
     /// Hatched in a form its line had never registered (Prison Bottle). Fixed at hatch, kept through evolution.
     var hasNewForm = false
@@ -1369,6 +1460,10 @@ struct MonState: Codable, Sendable, Equatable {
     /// The Pokémon GO costume it hatched in from a Costume Egg (`CostumeEntry.code`): it grows only into the stages
     /// that wear it, and wears it for good.
     var costume: String?
+    /// The Pokémon it is fused with, for a fusion (`FusionPartner`); nil for a Pokémon.
+    var fusion: FusionPartner?
+    /// The fusion it shows now: its partner with the stage it has reached.
+    var fusionKey: FusionKey? { fusion?.key(raisedID: currentID, raisedForm: spriteForm) }
     // 메타몽 위장 — nil=일반. 값=정체 메타몽, 이 종으로 위장 중(위장 구간엔 baseID 와 동일, 리빌 후에도 원 위장체 보존).
     var dittoDisguise: Int?
     var dittoRevealed = false       // 위장 → 리빌(정체 공개) 전환 여부
@@ -1388,7 +1483,9 @@ struct MonState: Codable, Sendable, Equatable {
     /// The tokens its whole growth takes: its rarity's, a legendary boss's egg's Pokémon less (the owner, 2026-11-05).
     /// Its level still counts on its rarity's scale (`CompanionStore.reconcileActiveProfileGrowth`), as with a repeat.
     var graduationTotal: Int {
-        fromLegendaryBossEgg ? PokemonBalance.legendaryBossGraduationTotal : PokemonBalance.graduationTotal(rarity)
+        let total = fromLegendaryBossEgg ? PokemonBalance.legendaryBossGraduationTotal : PokemonBalance.graduationTotal(rarity)
+        // A fusion grows three times as fast as a Pokémon (Killian, 2026-12-08).
+        return fusion == nil ? total : total / PokemonBalance.fusionSpeedup
     }
     var phaseThreshold: Int {
         PokemonBalance.phaseThreshold(
@@ -1462,6 +1559,7 @@ struct MonState: Codable, Sendable, Equatable {
         dittoRevealed = try c.decodeIfPresent(Bool.self, forKey: .dittoRevealed) ?? false
         form = PokemonForm.resolved(baseID: baseID, form: PokemonForm.decoded(from: decoder, keys: "form", "unownForm"))
         costume = c.lenientOptional(String.self, forKey: .costume)
+        fusion = c.lenientOptional(FusionPartner.self, forKey: .fusion)
     }
 }
 
@@ -1506,7 +1604,8 @@ struct DexEntry: Codable, Sendable, Identifiable, Equatable {
     var costume: String?
     var rolledGigantamaxFactor = false
     var hasGigantamaxFactor: Bool {
-        rolledGigantamaxFactor || finalsAhead.allSatisfy(GigantamaxFactor.speciesIDs.contains)
+        guard fusion == nil else { return false }   // a fusion has no Gigantamax form, whatever its halves
+        return rolledGigantamaxFactor || finalsAhead.allSatisfy(GigantamaxFactor.speciesIDs.contains)
     }
     private var finalsAhead: [Int] {
         guard isReleased else { return [finalID] }
@@ -1533,6 +1632,11 @@ struct DexEntry: Codable, Sendable, Identifiable, Equatable {
     }
     /// 졸업이 아니라 놓아준 기록인가 — 포획 로그가 뱃지를 가르는 판정.
     var isReleased: Bool { releasedAt != nil }
+
+    /// A graduated fusion seen as a team candidate (`GraduatedFusion.teamEntry`): never in the Pokédex itself.
+    var fusion: FusionKey?
+    /// One per team: a species, or a fusion (its two halves), which shares no key with a species.
+    var teamKey: Int { fusion.map(FusionCatalog.teamKey) ?? finalID }
 
     init(id: String = UUID().uuidString,
          baseID: Int, finalID: Int, chainOrder: [Int], rarity: Rarity,
@@ -1582,6 +1686,7 @@ struct DexEntry: Codable, Sendable, Identifiable, Equatable {
         form = PokemonForm.resolved(baseID: baseID, form: PokemonForm.decoded(from: decoder, keys: "form", "unownForm"))
         costume = c.lenientOptional(String.self, forKey: .costume)
         rolledGigantamaxFactor = (try? c.decodeIfPresent(Bool.self, forKey: .rolledGigantamaxFactor)) ?? false
+        fusion = c.lenientOptional(FusionKey.self, forKey: .fusion)
     }
 }
 
@@ -1720,6 +1825,23 @@ struct CompanionState: Codable, Sendable, Equatable {
     var costumeEggTokens = 0
     var wearerEggs: [WearerEgg] = []
     var eggFromWearer: WearerEgg?
+    /// The incubating egg is a fusion egg (`HatchMode.fusion`), and the partner its pre-roll drew.
+    var eggIsFusion = false
+    var pendingFusionPartner: FusionPartner?
+    /// What the eggs make once fusions are open, chosen on Home.
+    var hatchMode: HatchMode = .pokemon
+    /// The opening of fusions was told, once.
+    var fusionsAnnounced = false
+    /// Every fusion had, in the order first had (`FusionDexEntry`).
+    var fusionDex: [FusionDexEntry] = []
+    /// The Cinnabar Lab's fused bosses caught (Mewtwo's Gene).
+    var fusionBossesCaught = 0
+    /// The fusions liked, by `FusionCatalog.code`: the ♥ filters of the fusion Pokédex and of the dungeon teams.
+    var favoriteFusions: Set<Int> = []
+    /// The big updates' showcases played, or skipped by an install (`UpdateShowcase`): each plays once.
+    var showcasesSeen: Set<String> = []
+    /// The fusions graduated, the individuals that can join a dungeon team (`GraduatedFusion`).
+    var graduatedFusions: [GraduatedFusion] = []
     var wearerEggsGiven = false
     var factorCostumeEggsGiven = false
     /// Fossil Eggs hatched so far.
@@ -1899,6 +2021,16 @@ struct CompanionState: Codable, Sendable, Equatable {
         costumeEggTokens = c.lenient(Int.self, forKey: .costumeEggTokens, default: 0)
         wearerEggs = c.lenient([WearerEgg].self, forKey: .wearerEggs, default: [])
         eggFromWearer = c.lenientOptional(WearerEgg.self, forKey: .eggFromWearer)
+        eggIsFusion = c.lenient(Bool.self, forKey: .eggIsFusion, default: false)
+        pendingFusionPartner = c.lenientOptional(FusionPartner.self, forKey: .pendingFusionPartner)
+        hatchMode = c.lenient(HatchMode.self, forKey: .hatchMode, default: .pokemon)
+        fusionsAnnounced = c.lenient(Bool.self, forKey: .fusionsAnnounced, default: false)
+        fusionDex = c.lenient([Lossy<FusionDexEntry>].self, forKey: .fusionDex, default: []).compactMap(\.value)
+        graduatedFusions = c.lenient([Lossy<GraduatedFusion>].self, forKey: .graduatedFusions, default: [])
+            .compactMap(\.value)
+        fusionBossesCaught = c.lenient(Int.self, forKey: .fusionBossesCaught, default: 0)
+        favoriteFusions = c.lenient(Set<Int>.self, forKey: .favoriteFusions, default: [])
+        showcasesSeen = c.lenient(Set<String>.self, forKey: .showcasesSeen, default: [])
         wearerEggsGiven = c.lenient(Bool.self, forKey: .wearerEggsGiven, default: false)
         factorCostumeEggsGiven = c.lenient(Bool.self, forKey: .factorCostumeEggsGiven, default: false)
         fossilEggsHatched = c.lenient(Int.self, forKey: .fossilEggsHatched, default: 0)
@@ -1930,7 +2062,7 @@ struct CompanionState: Codable, Sendable, Equatable {
     /// dungeon's own bosses, never the Ruins of Alph's (any species) nor a secret boss's egg (Galarian Articuno's is
     /// no Articuno's).
     var bossesCaughtBefore: Set<String> {
-        let dungeons = DungeonCatalog.all.filter { !$0.id.isChallenge && !$0.id.isHideout && $0.id != .ruinsOfAlph }
+        let dungeons = DungeonCatalog.all.filter { !$0.id.isOffTheTiers }
         var caught = Set<String>()
         func mark(_ species: Int) {
             for dungeon in dungeons where dungeon.bosses.contains(species) {
@@ -1963,6 +2095,9 @@ struct CompanionState: Codable, Sendable, Equatable {
 
     /// 졸업 기록 또는 현재 개체가 실제로 도달한 단계에 이 종이 포함되는가.
     /// 도감 전체 표시 모델을 만들지 않고 대표 종 하나만 확인하는 경량 경로다.
+    /// The Pokémon raised, as the Pokédex counts it: a fusion's halves are no Pokémon caught (`fusionDex`).
+    var caughtActive: MonState? { active?.fusion == nil ? active : nil }
+
     func ownsSpecies(_ speciesID: Int, form: PokemonForm? = nil) -> Bool {
         let form = PokemonForm.resolved(speciesID: speciesID, form: form)
         // An Arceus in the Pokédex shows every form its Plates unlock.
@@ -1974,9 +2109,9 @@ struct CompanionState: Codable, Sendable, Equatable {
             $0.chainOrder.contains(speciesID)
                 && PokemonForm.resolved(speciesID: speciesID, form: $0.form) == form
         }) { return true }
-        guard let active else { return false }
-        return active.pathIDs.prefix(active.stageIndex + 1).contains(speciesID)
-            && PokemonForm.resolved(speciesID: speciesID, form: active.form) == form
+        guard let caughtActive else { return false }
+        return caughtActive.pathIDs.prefix(caughtActive.stageIndex + 1).contains(speciesID)
+            && PokemonForm.resolved(speciesID: speciesID, form: caughtActive.form) == form
     }
 
     /// Ledger key of one regional tier of an achievement ("volcanoBadge@3" for the Volcano Badge's Hoenn tier).
@@ -2005,7 +2140,7 @@ struct CompanionState: Codable, Sendable, Equatable {
     var registeredSpeciesIDs: Set<Int> {
         var ids = Set<Int>()
         for entry in dex { ids.formUnion(entry.chainOrder) }
-        if let active { ids.formUnion(active.pathIDs.prefix(active.stageIndex + 1)) }
+        if let caughtActive { ids.formUnion(caughtActive.pathIDs.prefix(caughtActive.stageIndex + 1)) }
         return ids
     }
 
@@ -2054,8 +2189,8 @@ struct CompanionState: Codable, Sendable, Equatable {
         guard PokemonForm.hasForms(speciesID: speciesID) else { return [] }
         var forms = Set(dex.lazy.filter { $0.chainOrder.contains(speciesID) }
             .compactMap { PokemonForm.resolved(speciesID: speciesID, form: $0.form) })
-        if let active, active.pathIDs.prefix(active.stageIndex + 1).contains(speciesID),
-           let form = PokemonForm.resolved(speciesID: speciesID, form: active.form) {
+        if let caughtActive, caughtActive.pathIDs.prefix(caughtActive.stageIndex + 1).contains(speciesID),
+           let form = PokemonForm.resolved(speciesID: speciesID, form: caughtActive.form) {
             forms.insert(form)
         }
         return withItemForms(forms, speciesID: speciesID, graduatedOnly: false)
@@ -2078,8 +2213,8 @@ struct CompanionState: Codable, Sendable, Equatable {
     /// Whether the Pokédex has this species, in any form.
     func ownsSpeciesInAnyForm(_ speciesID: Int) -> Bool {
         if dex.contains(where: { $0.chainOrder.contains(speciesID) }) { return true }
-        guard let active else { return false }
-        return active.pathIDs.prefix(active.stageIndex + 1).contains(speciesID)
+        guard let caughtActive else { return false }
+        return caughtActive.pathIDs.prefix(caughtActive.stageIndex + 1).contains(speciesID)
     }
 
     /// Types whose gym badge has at least one region claimed: one Plate each.
@@ -2103,8 +2238,8 @@ struct CompanionState: Codable, Sendable, Equatable {
         var individuals = entries.filter { $0.rarity == .legendary }.flatMap { entry in
             entry.chainOrder.map { (speciesID: $0, form: entry.form) }
         }
-        if !graduatedOnly, let active, active.rarity == .legendary {
-            individuals += active.pathIDs.prefix(active.stageIndex + 1).map { (speciesID: $0, form: active.form) }
+        if !graduatedOnly, let caughtActive, caughtActive.rarity == .legendary {
+            individuals += caughtActive.pathIDs.prefix(caughtActive.stageIndex + 1).map { (speciesID: $0, form: caughtActive.form) }
         }
         return Set(individuals.flatMap { individual in
             let form = PokemonForm.unlockSource(speciesID: individual.speciesID) == nil ? individual.form : nil
@@ -2201,17 +2336,17 @@ struct CompanionState: Codable, Sendable, Equatable {
         if PokemonForm.unlockSource(speciesID: speciesID) != nil {
             guard let form, collectedForms(speciesID: speciesID).contains(form) else { return false }
             if dex.contains(where: { $0.isShiny && $0.chainOrder.contains(speciesID) }) { return true }
-            guard let active, active.pathIDs.prefix(active.stageIndex + 1).contains(speciesID) else { return false }
-            return active.displaysShiny
+            guard let caughtActive, caughtActive.pathIDs.prefix(caughtActive.stageIndex + 1).contains(speciesID) else { return false }
+            return caughtActive.displaysShiny
         }
         if dex.contains(where: {
             $0.isShiny && $0.chainOrder.contains(speciesID)
                 && PokemonForm.resolved(speciesID: speciesID, form: $0.form) == form
         }) { return true }
-        guard let active,
-              active.pathIDs.prefix(active.stageIndex + 1).contains(speciesID),
-              PokemonForm.resolved(speciesID: speciesID, form: active.form) == form else { return false }
-        return active.displaysShiny
+        guard let caughtActive,
+              caughtActive.pathIDs.prefix(caughtActive.stageIndex + 1).contains(speciesID),
+              PokemonForm.resolved(speciesID: speciesID, form: caughtActive.form) == form else { return false }
+        return caughtActive.displaysShiny
     }
 
     /// 대표 포켓몬은 사용자가 현재 보유한 종만 가리킨다. Fresh Egg·메타몽 리빌·손편집 세이브가

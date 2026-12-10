@@ -94,6 +94,8 @@ final class CompanionStore {
     private let clock: () -> Date
     private let fileURL: URL
     private var rng: any RandomNumberGenerator
+    /// The raised species' form a fusion egg's pre-roll drew, for the line's form (`chooseFusion`).
+    private var fusionRaisedForm: PokemonForm?
     private let dittoDisguiseRollingEnabled: Bool
     private(set) var pokemonDetailsByID: [Int: PokemonDetails] = [:]
     private(set) var loadingPokemonDetailIDs: Set<Int> = []
@@ -358,6 +360,7 @@ final class CompanionStore {
     /// Items only halve it, with no floor: a 1M floor made the egg slower with them below difficulty 0.4.
     var eggHatchThreshold: Int {
         var threshold = PokemonBalance.scaled(PokemonBalance.eggHatchThreshold, by: growthDifficulty)
+        if state.eggIsFusion { threshold /= PokemonBalance.fusionSpeedup }
         if ownsSilverWing {
             threshold /= 2
         }
@@ -439,15 +442,28 @@ final class CompanionStore {
 
     /// The factors of `growthSpeedMultiplier`, one per badge set or artifact that applies to this Pokémon.
     func growthSpeedFactors(for mon: MonState) -> [GrowthFactor] {
-        let types = PokemonTypeData.types(forSpeciesID: mon.currentID, form: mon.form)
+        // A fusion has its own types, and belongs to a category when either half does (`.notes/fusion/conception.md`).
+        let types = mon.fusionKey?.types ?? PokemonTypeData.types(forSpeciesID: mon.currentID, form: mon.form)
+        let halves = [mon.currentID] + (mon.fusion.map { [$0.speciesID] } ?? [])
         var factors: [GrowthFactor] = []
         func add(_ kind: ItemKind, _ multiplier: Double, if applies: Bool) {
             if applies, itemCount(kind) > 0 { factors.append(GrowthFactor(source: .item(kind), multiplier: multiplier)) }
         }
         add(.silverWing, CollectorBonus.silverWingGrowth, if: true)
+        // The fusion artifacts speed fusions only.
+        if mon.fusion != nil {
+            add(.nSolarizer, CollectorBonus.nSolarizerStarterFusion,
+                if: halves.contains { CollectorBonus.starterLines.contains(SpeciesInfo.baseID(of: $0)) })
+            add(.prismScale, CollectorBonus.prismScaleFusion, if: true)
+            add(.mewtwoGene, CollectorBonus.mewtwoGeneFusion, if: true)
+            add(.nLunarizer, CollectorBonus.nLunarizerLegendaryFusion,
+                if: halves.contains { SpeciesInfo.lineRarity(of: $0) == .legendary })
+        }
         add(.teraOrb, CollectorBonus.teraOrbStoneGrowth, if: mon.fromStoneEgg)
         add(.seaIncense, CollectorBonus.seaIncenseRarityEggGrowth, if: mon.fromRarityEgg)
-        let badges = typeBadgeSpeedMultiplier(forSpeciesID: mon.currentID, form: mon.form)
+        // A fusion meets the badges with its own types.
+        let badges = mon.fusionKey.map { typeBadgeSpeedMultiplier(forTypes: $0.types) }
+            ?? typeBadgeSpeedMultiplier(forSpeciesID: mon.currentID, form: mon.form)
         if badges > 1 { factors.append(GrowthFactor(source: .badges, multiplier: badges)) }
         add(.clearBell, CollectorBonus.clearBellRare, if: mon.rarity == .rare)
         add(.griseousOrb, CollectorBonus.griseousOrbGhostDragon, if: types.contains { $0 == .ghost || $0 == .dragon })
@@ -458,12 +474,12 @@ final class CompanionStore {
         add(.gracidea, CollectorBonus.gracideaFirstStage, if: mon.stageIndex == 0 && mon.totalForms > 1)
         // A Pokémon that does not evolve: its whole planned line is one species (a Regi, Tauros, a Kanto Farfetch'd).
         add(.relicStatue, CollectorBonus.relicStatueNoEvolution, if: mon.totalForms == 1)
-        add(.beastBall, CollectorBonus.beastBallUltraBeast, if: SpeciesGoal.ultraBeasts.contains(mon.currentID))
+        add(.beastBall, CollectorBonus.beastBallUltraBeast, if: halves.contains(where: SpeciesGoal.ultraBeasts.contains))
         add(.rustedSword, CollectorBonus.rustedSwordLegendary, if: mon.rarity == .legendary)
-        add(.boosterEnergy, CollectorBonus.boosterEnergyParadox, if: SpeciesGoal.paradoxes.contains(mon.currentID))
+        add(.boosterEnergy, CollectorBonus.boosterEnergyParadox, if: halves.contains(where: SpeciesGoal.paradoxes.contains))
         add(.tealMask, CollectorBonus.tealMaskTypes, if: types.contains(where: CollectorBonus.tealMaskTypeList.contains))
         add(.lunarWing, CollectorBonus.lunarWingPsychicDark, if: types.contains { $0 == .psychic || $0 == .dark })
-        add(.oaksLetter, CollectorBonus.oaksLetterStarter, if: CollectorBonus.starterLines.contains(mon.currentID))
+        add(.oaksLetter, CollectorBonus.oaksLetterStarter, if: halves.contains(where: CollectorBonus.starterLines.contains))
         add(.zRing, CollectorBonus.zRingSteelElectric, if: types.contains { $0 == .steel || $0 == .electric })
         add(.scrollOfDarkness, CollectorBonus.scrollOfDarknessFighting, if: types.contains(.fighting))
         // Neither the first nor the last stage: only a line of three stages or more has one.
@@ -592,6 +608,8 @@ final class CompanionStore {
         let speciesID: Int?
         let isShiny: Bool
         var form: PokemonForm? = nil
+        /// The fusion raised, which the menu bar and the pet draw instead of a species.
+        var fusion: FusionKey? = nil
     }
 
     var representativeSpeciesID: Int? { state.representativeSpeciesID }
@@ -611,7 +629,8 @@ final class CompanionStore {
                                                  form: PokemonForm.resolved(speciesID: selected, form: state.representativeForm)))
         } else {
             next = RepresentativeSubject(speciesID: currentSpeciesID, isShiny: currentIsShiny,
-                                         form: PikachuCostume.displayForm(speciesID: currentSpeciesID, form: currentSpriteForm))
+                                         form: PikachuCostume.displayForm(speciesID: currentSpeciesID, form: currentSpriteForm),
+                                         fusion: state.active?.fusionKey)
         }
         if representativeSubject != next { representativeSubject = next }
     }
@@ -649,6 +668,7 @@ final class CompanionStore {
 
     var displayName: String {
         guard let a = state.active else { return incubatingEggName }
+        if a.fusion != nil { return activeFusionName ?? "…" }
         guard let line = currentLine else { return "…" }
         return formDisplayName(line.localizedName(a.currentID, state.language),
                                speciesID: a.currentID, form: currentForm)
@@ -811,7 +831,8 @@ final class CompanionStore {
     /// 현재 개체는 영속 dex 에 중복 저장하지 않고 화면용 항목으로 합성한다. 졸업 시 active 가 사라지고
     /// 같은 개체의 영구 DexEntry 가 추가되므로 목록 개수는 그대로 유지된다.
     private var activeDexEntry: DexEntry? {
-        guard let active = state.active else { return nil }
+        // A fusion is in the fusion Pokédex alone (`fusionDex`).
+        guard let active = state.active, active.fusion == nil else { return nil }
         return DexEntry(
             id: "active-\(active.baseID)-\(active.currentID)",
             baseID: active.baseID,
@@ -906,7 +927,7 @@ final class CompanionStore {
     }
 
     private func makeFormSuspense() -> FormSuspense? {
-        guard let a = state.active, a.costume == nil,
+        guard let a = state.active, a.costume == nil, a.fusion == nil,
               PokemonForm.isFormHidden(baseID: a.baseID, reached: a.pathIDs.prefix(a.stageIndex + 1)),
               let reveal = PokemonForm.formSpecies(baseID: a.baseID).first else { return nil }
         // The rules its egg was rolled under, as its items: a form rolled before `missingFormsFirst` kept its odds.
@@ -945,7 +966,7 @@ final class CompanionStore {
 
     /// Nil for an egg.
     var activeNews: ActiveNews? {
-        guard let a = state.active else { return nil }
+        guard let a = state.active, a.fusion == nil else { return nil }
         return formSuspense?.news ?? news(of: a, form: a.form, held: graduatedSpeciesForms, shinyHeld: graduatedShinySpeciesForms)
     }
 
@@ -1031,7 +1052,7 @@ final class CompanionStore {
     /// Every way to the end of its line the Pokémon raised can still take, with the stages it reached: in any form it
     /// can carry while its form is hidden.
     var activeWays: [[Int]] {
-        guard let a = state.active else { return [] }
+        guard let a = state.active, a.fusion == nil else { return [] }
         guard let suspense = formSuspense else { return ways(of: a, form: a.form) }
         var seen = Set<[Int]>()
         return suspense.outcomes.flatMap { ways(of: a, form: $0.form) }.filter { seen.insert($0).inserted }
@@ -1053,7 +1074,7 @@ final class CompanionStore {
     /// still locked, a species' forms. Empty when it brings nothing new. Helps to choose whether to keep it. While its
     /// form is hidden, the goals every form it can carry advances, with the least any of them adds.
     var activeGoals: [ActiveGoal] {
-        guard let a = state.active else { return [] }
+        guard let a = state.active, a.fusion == nil else { return [] }
         guard let suspense = formSuspense else {
             return goals(of: a, form: a.form, news: news(of: a, form: a.form, held: graduatedSpeciesForms,
                                                          shinyHeld: graduatedShinySpeciesForms))
@@ -1562,7 +1583,8 @@ final class CompanionStore {
                 acc[key] = a
             }
         }
-        if let active = state.active {
+        // A fusion's halves are not Pokémon caught (`fusionDex`).
+        if let active = state.active, active.fusion == nil {
             // 도달분만 — stageIndex 가 pathIDs 범위 안임은 두 입구가 보장한다:
             // MonState.init(from:) 의 clamp, 그리고 SaveTransfer 의 가져오기 정규화.
             for id in active.pathIDs.prefix(active.stageIndex + 1) {
@@ -1734,7 +1756,11 @@ final class CompanionStore {
     func isFavorite(speciesID: Int) -> Bool { state.favoriteSpecies.contains(speciesID) }
 
     /// An individual shows under the ♥ filter when the species it graduated as is liked.
-    func isFavorite(_ entry: DexEntry) -> Bool { !entry.isReleased && state.favoriteSpecies.contains(entry.finalID) }
+    func isFavorite(_ entry: DexEntry) -> Bool {
+        // A graduated fusion's team entry is liked as a fusion, never through its body's species.
+        if let key = entry.fusion { return isFavorite(fusion: key) }
+        return !entry.isReleased && state.favoriteSpecies.contains(entry.finalID)
+    }
 
     /// Likes a species, or unlikes it.
     func toggleFavorite(speciesID: Int) {
@@ -2199,7 +2225,7 @@ final class CompanionStore {
                 break
             }
             // A species none of whose evolutions this form can take is final for it (a Kanto Farfetch'd).
-            if Self.openChildren(node, form: a.form).isEmpty
+            if Self.openChildren(node, form: a.form).filter({ a.fusion == nil || FusionCatalog.contains($0.speciesID) }).isEmpty
                 || (a.rolledGigantamaxFactor && GigantamaxFactor.speciesIDs.contains(a.currentID)) {
                 graduate(); staged = true; break
             } else {
@@ -2208,7 +2234,7 @@ final class CompanionStore {
                 if a.plannedPathIDs.indices.contains(nextIndex),
                    let planned = node.children.first(where: { $0.speciesID == a.plannedPathIDs[nextIndex] }) {
                     next = planned
-                } else if let picked = pickPlannedChild(node, baseID: a.baseID, form: a.form) {
+                } else if a.fusion == nil, let picked = pickPlannedChild(node, baseID: a.baseID, form: a.form) {
                     next = picked
                     let fallbackRoute = [node.speciesID] + makeEvolutionPlan(from: next, baseID: a.baseID, form: a.form)
                     let repaired = Self.repairedPlan(realizedPath: a.pathIDs, stageIndex: a.stageIndex,
@@ -2225,16 +2251,17 @@ final class CompanionStore {
                 let unlockedForms = itemFormSnapshot()
                 state.active!.pathIDs = Array(a.pathIDs.prefix(a.stageIndex + 1)) + [next.speciesID]
                 state.active!.stageIndex += 1
+                recordActiveFusion()
                 announceFormUnlocks(since: unlockedForms)
-                if next.speciesID == PikachuCostume.speciesID { grantPikachuCostume() }
+                if a.fusion == nil, next.speciesID == PikachuCostume.speciesID { grantPikachuCostume() }
                 state.active!.usedAtStage = a.usedAtStage - thr   // 초과분 이월
                 if let details = pokemonDetails(speciesID: next.speciesID, form: a.form) {
                     state.active!.profile?.enrich(with: details)
                 } else if detailProvider != nil {
                     Task { await self.loadPokemonDetails(speciesID: next.speciesID, form: a.form) }
                 }
-                let newName = formDisplayName(line.localizedName(next.speciesID, state.language),
-                                              speciesID: next.speciesID, form: a.form)
+                let newName = activeFusionName ?? formDisplayName(line.localizedName(next.speciesID, state.language),
+                                                                  speciesID: next.speciesID, form: a.form)
                 let body = evolutionBody(newName, wasMystery: wasMystery)
                 justEvolvedTo = newName
                 justRevealedForm = formReveal(wasMystery: wasMystery)
@@ -2380,6 +2407,7 @@ final class CompanionStore {
 
     private func graduate() {
         guard var a = state.active else { return }
+        if a.fusion != nil { return graduateFusion(a) }
         a.profile?.advanceGrowth(to: PokemonBalance.graduationTotal(a.rarity), rarity: a.rarity)
         if let details = pokemonDetails(speciesID: a.currentID, form: a.form) { a.profile?.enrich(with: details) }
         let finalID = a.currentID
@@ -2410,6 +2438,11 @@ final class CompanionStore {
             AppLog.write("graduate: reins of unity +\(received) rare candy")
         }
         if itemCount(.explorerKit) > 0 { digTreasureIfDue() }
+        // Half the Pokédex graduated opens fusions: told once, with Home's choice.
+        if fusionsOpen, !state.fusionsAnnounced {
+            state.fusionsAnnounced = true
+            notifyCompanionEvent(l.fusionsOpenTitle, l.fusionsOpenBody)
+        }
         let name = formDisplayName(currentLine?.localizedName(finalID, state.language) ?? "",
                                    speciesID: finalID, form: a.form)
         justGraduated = name
@@ -2420,11 +2453,162 @@ final class CompanionStore {
         activeGeneration += 1
         currentLine = nil
         state.eggUsage = 0   // 새 알은 처음부터 인큐베이션
+        state.eggIsFusion = nextEggIsFusion
         isHatchRetryDelayed = false
         // eggTier 는 손대지 않는다 — 여기 도달했다는 건 활성 포켓몬이 있었다는 뜻이라 보증은 이미 nil 이다
         // (부화가 소비, 디스크/불러오기는 sanitized 가 정규화). 소비 지점은 hatchCore 한 곳으로 유지한다.
         // "알을 받는 순간" 즉시 프리패칭 시작 — 다음 부화의 종·라인·스프라이트 예열.
         Task { await self.ensureEggPrefetch() }
+    }
+
+    /// A fusion graduates out of the fusion Pokédex alone: every stage it reached is already there, and the Pokémon
+    /// Pokédex, its counters and its rewards stay the Pokémon's.
+    private func graduateFusion(_ a: MonState) {
+        var profile = a.profile
+        profile?.advanceGrowth(to: PokemonBalance.graduationTotal(a.rarity), rarity: a.rarity)
+        if let key = a.fusionKey {
+            state.graduatedFusions.append(GraduatedFusion(
+                id: GraduatedFusion.idPrefix + (profile?.instanceID ?? UUID().uuidString), key: key, isShiny: a.isShiny,
+                rarity: a.rarity, nature: a.nature, profile: profile, caughtAt: clock()))
+        }
+        let name = activeFusionName ?? ""
+        justGraduated = name
+        notifyCompanionEvent(l.notifGraduateTitle, l.notifGraduateBody(name))
+        eventUntil = clock().addingTimeInterval(6)
+        AppLog.write("graduate: fusion \(a.fusionKey.map { "\($0.head)/\($0.body)" } ?? "?") shiny=\(a.isShiny)")
+        state.active = nil
+        activeGeneration += 1
+        currentLine = nil
+        state.eggUsage = 0
+        state.eggIsFusion = nextEggIsFusion
+        isHatchRetryDelayed = false
+        Task { await self.ensureEggPrefetch() }
+    }
+
+    // MARK: Fusions (writes; the rest is in CompanionStore+Fusion.swift)
+
+    /// Whether this fusion is liked (`CompanionState.favoriteFusions`).
+    func isFavorite(fusion key: FusionKey) -> Bool {
+        FusionCatalog.code(key).map(state.favoriteFusions.contains) ?? false
+    }
+
+    /// Likes a fusion had, or unlikes it; one never had is left alone.
+    func toggleFavorite(fusion key: FusionKey) {
+        guard let code = FusionCatalog.code(key) else { return }
+        if state.favoriteFusions.contains(code) {
+            state.favoriteFusions.remove(code)
+        } else if state.fusionDex.contains(where: { $0.key == key }) {
+            state.favoriteFusions.insert(code)
+        }
+    }
+
+    /// Tokedex 3's showcase played (or skipped by an install), kept in the save (`UpdateShowcase`).
+    func markShowcaseSeen() {
+        guard !state.showcasesSeen.contains(UpdateShowcase.current) else { return }
+        state.showcasesSeen.insert(UpdateShowcase.current)
+        save()
+    }
+
+    /// A hatch's shiny odds, 1 in this many: Mew's DNA brings a fusion's to 24, or keeps better ones.
+    nonisolated static func fusionShinyDenominator(_ usual: UInt64, mewDNA: Bool) -> UInt64 {
+        mewDNA ? min(usual, CollectorBonus.mewDNAShinyDenominator) : usual
+    }
+
+    /// The Cinnabar Lab's fused bosses caught (Mewtwo's Gene), counted as their eggs come home.
+    func noteFusionBossesCaught(_ count: Int) {
+        guard count > 0 else { return }
+        state.fusionBossesCaught += count
+    }
+
+    /// Whether a fusion egg of the Bag can be used now: fusions open, and the Pokémon raised may be sent off.
+    func canUseFusionEgg(_ kind: ItemKind) -> Bool {
+        kind.isFusionEgg && fusionsOpen && itemCount(kind) > 0 && canSendOffActive(onReturn: false)
+    }
+
+    /// A fusion egg of the Bag: the Pokémon raised is sent off, as for any egg of the Bag, for a fusion egg.
+    @discardableResult
+    func useFusionEgg(_ kind: ItemKind) -> Bool {
+        guard canUseFusionEgg(kind) else { return false }
+        state.inventory[kind.rawValue] = itemCount(kind) - 1
+        replaceActiveWithEgg(price: 0, tier: kind.fusionEggTier, type: nil)
+        state.eggIsFusion = true
+        save()
+        AppLog.write("fusion egg used: \(kind.rawValue)")
+        Task { await ensureEggPrefetch() }
+        return true
+    }
+
+    /// Whether a Fusion Candy can be given now: a fusion raised, not exploring.
+    var canUseFusionCandy: Bool { itemCount(.fusionCandy) > 0 && isRaisingFusion && expedition == nil }
+
+    /// A Fusion Candy: its EXP for the fusion raised, as a Rare Candy's for a Pokémon; it may evolve or graduate it.
+    @discardableResult
+    func useFusionCandy() -> Bool {
+        guard canUseFusionCandy else { return false }
+        state.inventory[ItemKind.fusionCandy.rawValue] = itemCount(.fusionCandy) - 1
+        applyUsage(FusionCandy.xp, isTokenUsage: false)
+        return true
+    }
+
+    /// The DNA Reverser: the fusion raised swaps its head and body, the mirror fusion, written to the fusion Pokédex.
+    @discardableResult
+    func useDnaReverser() -> Bool {
+        guard itemCount(.dnaReverser) > 0, var mon = state.active, var partner = mon.fusion else { return false }
+        partner.isHead.toggle()
+        mon.fusion = partner
+        state.active = mon
+        state.inventory[ItemKind.dnaReverser.rawValue] = itemCount(.dnaReverser) - 1
+        recordActiveFusion()
+        refreshRepresentativeSubject()
+        save()
+        return true
+    }
+
+    /// The species the Super Splicers may pick: graduated, and listed by Infinite Fusion.
+    var superSplicersChoices: [Int] { graduatedSpeciesIDs.filter(FusionCatalog.contains).sorted() }
+
+    /// The Super Splicers: the Pokémon raised is sent off for an egg of exactly this fusion, its head raised (it
+    /// evolves), its body the partner.
+    @discardableResult
+    func useSuperSplicers(head: Int, body: Int) -> Bool {
+        let choices = Set(superSplicersChoices)
+        guard fusionsOpen, itemCount(.superSplicers) > 0, choices.contains(head), choices.contains(body),
+              canSendOffActive(onReturn: false) || state.active == nil else { return false }
+        state.inventory[ItemKind.superSplicers.rawValue] = itemCount(.superSplicers) - 1
+        if state.active != nil { replaceActiveWithEgg(price: 0, tier: nil, type: nil) }
+        state.eggIsFusion = true
+        state.pendingHatchID = head
+        state.pendingForm = nil
+        state.pendingFusionPartner = FusionPartner(speciesID: body, form: nil, isHead: false)
+        save()
+        AppLog.write("super splicers: head=\(head) body=\(body)")
+        Task { await ensureEggPrefetch() }
+        return true
+    }
+
+    /// Home's choice. The egg incubating now follows it when it is an ordinary one (no guarantee, no event, not from
+    /// the Bag): its pre-roll is dropped and drawn again for the other kind.
+    func setHatchMode(_ mode: HatchMode) {
+        guard state.hatchMode != mode else { return }
+        state.hatchMode = mode
+        if state.active == nil, incubatesOrdinaryEgg {
+            let fusion = nextEggIsFusion
+            if state.eggIsFusion != fusion {
+                state.eggIsFusion = fusion
+                state.pendingHatchID = nil
+                state.pendingForm = nil
+                state.pendingFusionPartner = nil
+            }
+        }
+        save()
+        Task { await ensureEggPrefetch() }
+    }
+
+    /// Writes the fusion the raised Pokémon shows now, once (its shiny one apart).
+    func recordActiveFusion() {
+        guard let mon = state.active, let key = mon.fusionKey else { return }
+        guard !state.fusionDex.contains(where: { $0.key == key && $0.isShiny == mon.isShiny }) else { return }
+        state.fusionDex.append(FusionDexEntry(key: key, isShiny: mon.isShiny, firstAt: clock()))
     }
 
     // MARK: 인벤토리 / 이상한 사탕
@@ -2481,6 +2665,14 @@ final class CompanionStore {
         1.0 + CollectorBonus.badgeRegionBonus * Double(ownedBadgeTierCount(weakAgainst: speciesID, form: form))
     }
 
+    /// The same for given types (a fusion's).
+    func typeBadgeSpeedMultiplier(forTypes types: [PokemonType]) -> Double {
+        let tiers = PokemonType.allCases.reduce(0) { count, type in
+            PokemonTypeData.isWeak(to: type, types: types) ? count + claimedBadgeTierCount(type) : count
+        }
+        return 1.0 + CollectorBonus.badgeRegionBonus * Double(tiers)
+    }
+
     /// Regional tiers of this type's badge already claimed.
     func claimedBadgeTierCount(_ type: PokemonType) -> Int {
         PokemonTypeData.badgeGenerations(for: type).filter { isRegionTierClaimed(type.badgeItem, generation: $0) }.count
@@ -2529,8 +2721,9 @@ final class CompanionStore {
     var growthToGraduation: Int { max(0, rareCandyStageCosts.reduce(0, +) - (state.active?.usedAtStage ?? 0)) }
 
     var maxRareCandyUseCount: Int {
-        // Its growth pauses while a team explores: candies too, until it is back (the owner, 2026-11-05).
-        guard expedition == nil else { return 0 }
+        // Its growth pauses while a team explores: candies too, until it is back (the owner, 2026-11-05). Rare Candies
+        // do nothing for a fusion, which has its own (`FusionCandy`, Killian 2026-12-09).
+        guard expedition == nil, !isRaisingFusion else { return 0 }
         let remaining = growthToGraduation
         let xp = rareCandyXP
         let needed = remaining / xp + (remaining % xp == 0 ? 0 : 1)
@@ -2695,6 +2888,7 @@ final class CompanionStore {
     var purchasableItems: [ItemKind] {
         ItemKind.allCases
             .filter { $0.shopPrice != nil && !$0.isRetired && !($0.isPassive && itemCount($0) > 0) }
+            .filter { !$0.isFusionItem || fusionsOpen }
             .sorted { ($0.shopPrice ?? 0) < ($1.shopPrice ?? 0) }
     }
 
@@ -3148,6 +3342,9 @@ final class CompanionStore {
             let progress = collectionProgress(graduatedOnly: graduatedOnly, of: s, battleForms: battleForms)
             return progress.forms >= progress.formsTotal
         case .allPikachuCostumes: return s.pikachuCostumes.count >= PikachuCostume.allCases.count
+        case .fusions(let goal):
+            let progress = goal.progress(s)
+            return progress.count >= progress.needed
         // The state's own forms index when none is given: read once until it changes.
         case .forms(let goal): return formProgress(goal, of: given).isMet
         case .species:
@@ -3254,6 +3451,8 @@ final class CompanionStore {
         var all = AchievementTally()
         var byGroup: [CollectorGroup: AchievementTally] = [:]
         for kind in Self.achievementItems {
+            // The fusion achievements are hidden until fusions open (`achievementItems(in:)`): not counted either.
+            if case .fusions? = kind.unlock, !fusionsOpen, !isClaimed(kind) { continue }
             var one = AchievementTally()
             count(kind, into: &one, registered: registered)
             all.ready += one.ready; all.claimed += one.claimed; all.total += one.total
@@ -3427,7 +3626,12 @@ final class CompanionStore {
             if isClaimed(kind) { return 2 }
             return isUnlocked(kind, registered: registered) ? 0 : 1
         }
-        let items = ItemKind.allCases.filter { $0.collectorGroup == group }
+        // The fusion achievements show once fusions are open, or one was claimed.
+        let items = ItemKind.allCases.filter { kind in
+            guard kind.collectorGroup == group else { return false }
+            if case .fusions? = kind.unlock { return fusionsOpen || isClaimed(kind) }
+            return true
+        }
         let ranks = Dictionary(uniqueKeysWithValues: items.map { ($0, rank($0)) })
         // Highest share first; the order of the catalogue on a tie.
         let behind = Dictionary(uniqueKeysWithValues: items.filter { ranks[$0]! < 2 }.map {
@@ -3471,6 +3675,9 @@ final class CompanionStore {
             return share(progress.forms, progress.formsTotal)
         case .allPikachuCostumes?:
             return share(state.pikachuCostumes.count, PikachuCostume.allCases.count)
+        case .fusions(let goal)?:
+            let progress = goal.progress(state)
+            return share(progress.count, progress.needed)
         case .forms(let goal)?:
             return share(formProgress(goal).count, goal.forms.count)
         case nil:
@@ -4085,7 +4292,7 @@ final class CompanionStore {
         let kept = itemCount(.oldAmber) > 0
             ? (state.active.map { max(0, $0.usedAtStage) / 100 * CollectorBonus.oldAmberKeptPercent } ?? 0) : 0
         state.amberCarry = kept
-        if let a = state.active {
+        if let a = state.active, a.fusion == nil {
             state.dex.append(releasedDexEntry(from: a))   // 놓아줌 기록 — 도감에서 종이 사라지지 않게
             // A Fossil Egg's Pokémon sent off before it graduates gives its egg back: its line has no other egg.
             if a.fromFossilEgg {
@@ -4102,6 +4309,8 @@ final class CompanionStore {
         state.eggUsage = 0            // 새 알은 처음부터 인큐베이션(재부화에 5M 필요)
         isHatchRetryDelayed = false
         state.eggTier = tier          // 등급 보증(nil = 보증 없음)
+        state.eggIsFusion = false     // an egg from the Bag or the Shop makes a Pokémon
+        state.pendingFusionPartner = nil
         state.eggTypeGuarantee = type // 진화의 돌의 타입 보증(nil = 보증 없음)
         state.eggFromTypeNullEgg = false
         state.eggFromLegendaryEgg = false
@@ -4446,7 +4655,7 @@ final class CompanionStore {
     /// 알 상태에서 부화를 미리 준비 — ① 종 pre-roll(pendingHatchID, 영속) ② 진화 라인
     /// fetch(provider 캐시 적재) ③ 스프라이트 예열(정적+애니메이션+shiny 애니메이션).
     /// 전부 성공하면 부화 순간 네트워크 0. 실패 지점부터 다음 update 틱에 이어서 재시도.
-    private func ensureEggPrefetch() async {
+    func ensureEggPrefetch() async {
         guard state.active == nil, !isHatching, !prefetchInFlight else { return }
         let generation = activeGeneration
         var shouldHatch = false
@@ -4467,7 +4676,8 @@ final class CompanionStore {
             state.pendingHatchID = id
             state.pendingHatchItems = hatchDraw.items
             state.pendingShiny = pick.shiny
-            state.pendingForm = state.eggFromCostume.flatMap { PokemonForm.resolved(baseID: id, form: $0.form) }
+            state.pendingForm = state.eggIsFusion ? fusionRaisedForm.flatMap { PokemonForm.resolved(baseID: id, form: $0) }
+                : state.eggFromCostume.flatMap { PokemonForm.resolved(baseID: id, form: $0.form) }
                 ?? state.eggFromDungeon.flatMap { PokemonForm.resolved(baseID: id, form: $0.form) }
                 ?? state.eggFromWearer.flatMap(\.hatchForm)
                 ?? HatchDraw.eventForm(baseID: id, event: state.eggEvent) ?? rollLineForm(baseID: id, types: eggFormTypes)
@@ -4590,7 +4800,8 @@ final class CompanionStore {
         // 알을 유지한 채 pre-roll 만 버려 다음 틱에 다시 뽑는다 — 사용자는 산 보증을 계속 들고 있는다.
         // A season's Deerling is the exception to its egg's Uncommon guarantee (`EventEgg.tier`).
         let seasonDeerling = state.eggEvent?.seasonForm != nil && fetched.baseID == EventEgg.deerlingID
-        if let tier = state.eggTier, fetched.rarity.sortRank < tier.sortRank, !seasonDeerling {
+        // A fusion egg's guarantee is on its partner, drawn rare enough (`chooseFusion`), not on the raised line.
+        if let tier = state.eggTier, fetched.rarity.sortRank < tier.sortRank, !seasonDeerling, !state.eggIsFusion {
             AppLog.write("hatch: rolled \(fetched.rarity) below guaranteed \(tier) — discarded, re-roll next tick")
             state.pendingHatchID = nil
             state.pendingForm = nil
@@ -4614,6 +4825,9 @@ final class CompanionStore {
         state.pendingHatchID = nil
         state.pendingForm = nil
         state.pendingHatchItems = nil
+        let fusionPartner = state.eggIsFusion ? state.pendingFusionPartner : nil
+        state.eggIsFusion = false
+        state.pendingFusionPartner = nil
         // A later egg can roll the same species with another form and must warm its own sprite.
         prefetchedLineID = nil
         // A Costume Egg hatches its first costumed stage, which grows only into the stages wearing its costume.
@@ -4654,10 +4868,13 @@ final class CompanionStore {
         state.pendingShiny = false
         // 개체 롤: shiny(1/64, 부적 1/48, Reveal Glass halves it)·성격(25종)은 부화 순간 확정, 진화해도 유지.
         // 알림 문구는 이 판정과 같은 분모를 보여준다.
-        let shinyOdds = draw.shinyDenominator
+        // Mew's DNA: a fusion hatches shiny 1 time in 24, or better with what else is held.
+        let mewDNA = fusionPartner != nil && itemCount(.mewDNA) > 0
+        let shinyOdds = Self.fusionShinyDenominator(draw.shinyDenominator, mewDNA: mewDNA)
         // The Glimmering Charm, reward for every form, makes every hatch shiny; the roll is still drawn so the
         // rolls after it stay the same.
-        let rolledShiny = draw.rollsShiny(roll: rng.next())
+        let shinyRoll = rng.next()
+        let rolledShiny = mewDNA ? shinyRoll % shinyOdds == 0 : draw.rollsShiny(roll: shinyRoll)
         // A Birthday Egg once every legendary and mythical graduated is shiny too.
         let isShiny = rolledShiny || draw.alwaysShiny || forceShiny
         let nature = PokemonNature.allCases[Int(rng.next() % UInt64(PokemonNature.allCases.count))]
@@ -4665,17 +4882,20 @@ final class CompanionStore {
         // 기존 테스트 RNG 시퀀스 무영향). 위장/리빌 로직은 상태 기반으로 별도 테스트한다.
         var dittoDisguise: Int?
         // The roll is still drawn where no Ditto may hide, so the rolls after it stay the same.
-        if dittoDisguiseRollingEnabled,
+        if fusionPartner == nil, dittoDisguiseRollingEnabled,
            Self.dittoDisguiseHit(rarity: line.rarity, totalForms: line.totalForms, roll: rng.next()),
            draw.letsDittoHide(baseID: line.baseID, egg: egg, fromFossilEgg: fromFossilEgg), costumeEgg == nil, wearerEgg == nil {
             dittoDisguise = line.baseID
         }
         var evolutionPlan = makeEvolutionPlan(from: line.tree, baseID: line.baseID, form: pendingForm)
         var profile = PokemonProfile.generate(seed: rng.next())
-        let form = costumeEgg != nil ? PokemonForm.resolved(baseID: line.baseID, form: costumeEgg?.form)
+        let form = fusionPartner != nil ? PokemonForm.resolved(baseID: line.baseID, form: pendingForm)
+            : costumeEgg != nil ? PokemonForm.resolved(baseID: line.baseID, form: costumeEgg?.form)
             : wearerEgg != nil ? wearerEgg?.hatchForm
             : pendingForm ?? rollLineForm(baseID: line.baseID, types: formTypes)
-        if let start = wearerEgg?.speciesID ?? PokemonEvolutionData.hatchStage(baseID: line.baseID, form: form), let node = line.tree.node(withID: start) {
+        // A fusion hatches the species drawn, which starts its fusing line even when an earlier stage does not fuse.
+        let fusionStart = fusionPartner == nil ? nil : baseID
+        if let start = fusionStart ?? wearerEgg?.speciesID ?? PokemonEvolutionData.hatchStage(baseID: line.baseID, form: form), let node = line.tree.node(withID: start) {
             firstID = start
             currentLine = EvoLine(baseID: line.baseID, tree: node, rarity: line.rarity, names: line.names)
             evolutionPlan = makeEvolutionPlan(from: node, baseID: line.baseID, form: form)
@@ -4689,7 +4909,8 @@ final class CompanionStore {
         }
         var rolledFactor = wearerEgg?.hasGigantamaxFactor == true
         if wearerEgg != nil { evolutionPlan = [firstID] }
-        if wearerEgg == nil, costumeEgg == nil, dittoDisguise == nil, let stop = GigantamaxFactor.stopIndex(in: evolutionPlan, form: form), let final = evolutionPlan.last,
+        if fusionPartner != nil { evolutionPlan = FusionCatalog.fusablePath(evolutionPlan) }
+        if fusionPartner == nil, wearerEgg == nil, costumeEgg == nil, dittoDisguise == nil, let stop = GigantamaxFactor.stopIndex(in: evolutionPlan, form: form), let final = evolutionPlan.last,
            isEvolutionCollected(speciesID: final, baseID: line.baseID, form: form),
            !isShiny || areShinyEvolutionsCollected(of: evolutionPlan[stop], form: form),
            GigantamaxFactor.rolls(roll: rng.next(), hasWearer: BattleForms.forms(speciesID: evolutionPlan[stop]).contains { $0.kind == .gigantamax && hasWearer($0) }) {
@@ -4698,7 +4919,7 @@ final class CompanionStore {
         }
         // A repeat only when this line already graduated in this form: an Alolan Dugtrio is new to the
         // Pokédex even after a Kanto one graduated, so it gets no repeat boost.
-        let hasGrowthBoost = state.hasCollectedFinal(forBaseID: line.baseID, form: form)
+        let hasGrowthBoost = fusionPartner == nil && state.hasCollectedFinal(forBaseID: line.baseID, form: form)
         // Checked before this individual joins the Pokédex: does it bring a form its line never had?
         let hasNewForm = form.map { !state.graduatedLineForms(baseID: line.baseID).contains($0) } ?? false
         // 위장 중엔 이로치를 숨긴다 — 부화 알림·연출도 일반체로(정체는 리빌 때 공개).
@@ -4709,8 +4930,15 @@ final class CompanionStore {
                                 stageIndex: 0, usedAtStage: 0, rarity: line.rarity, totalForms: evolutionPlan.count,
                                 isShiny: isShiny, nature: nature, profile: profile, hasGrowthBoost: hasGrowthBoost,
                                 dittoDisguise: dittoDisguise, form: form)
-        state.active?.hasNewForm = hasNewForm
+        state.active?.hasNewForm = fusionPartner == nil && hasNewForm
         state.active?.rolledGigantamaxFactor = rolledFactor
+        if let fusionPartner {
+            state.active?.fusion = fusionPartner
+            state.active?.rarity = FusionDraw.rarity(raised: line.rarity, partnerID: fusionPartner.speciesID)
+            // The luck screen and the catch log replay Pokémon eggs: a fusion's hatch is not one of theirs.
+            state.active?.hatch = nil
+            recordActiveFusion()
+        }
         state.active?.costume = costumeEgg?.code
         state.active?.fromFossilEgg = fromFossilEgg
         state.active?.fromLegendaryBossEgg = fromLegendaryBossEgg
@@ -4730,8 +4958,8 @@ final class CompanionStore {
         // A disguised Ditto is not the species it shows: nothing unlocks until it is revealed.
         if dittoDisguise == nil { announceFormUnlocks(since: unlockedForms) }
         AppLog.write("hatch: base=\(line.baseID) rarity=\(line.rarity) shiny=\(isShiny) forms=\(evolutionPlan.count) boost=\(hasGrowthBoost) ditto=\(dittoDisguise != nil) form=\(form?.rawValue ?? "none")")
-        let name = formDisplayName(line.localizedName(firstID, state.language),
-                                   speciesID: firstID, form: form)
+        let name = activeFusionName ?? formDisplayName(line.localizedName(firstID, state.language),
+                                                       speciesID: firstID, form: form)
         notifyCompanionEvent(showShiny ? l.notifShinyHatchTitle : l.notifHatchTitle,
                              showShiny ? l.notifShinyHatchBody(name, odds: shinyHatchNotificationOdds(shinyOdds))
                                        : l.notifHatchBody(name))
@@ -4869,6 +5097,7 @@ final class CompanionStore {
     ///   ③ 누적 가중치에서 정확히 1롤 — 루프/재롤 없음, 시간 상한 확정적
     /// 인덱스 취득 실패(오프라인 + 캐시 없음) 시 nil → 알 유지, 다음 갱신 틱 재시도.
     private func chooseBase() async -> (id: Int, shiny: Bool)? {
+        if state.eggIsFusion { return chooseFusion() }
         let tier = state.eggTier
         let typeGuarantee = state.eggTypeGuarantee
         // A dungeon's egg knows its line already.
@@ -5206,6 +5435,22 @@ final class CompanionStore {
     /// REST 폴백 — animated 에셋 지원 범위에서 무작위 id 를 뽑아 base 인지 확인(rejection sampling).
     /// GraphQL 인덱스가 죽어도 부화가 되게 한다. 가중치(capture_rate)는 생략 — 희귀도는 부화 후
     /// line() 이 실제 capture_rate 로 계산하므로 결과 개체의 등급은 정확하다. 인덱스 복구 시 가중 선택 재개.
+    /// A fusion egg's pre-roll: the raised species, hatched as any egg's, and its partner, kept for the hatch. The
+    /// partner gives the head or the body at random, so that both orders exist.
+    private func chooseFusion() -> (id: Int, shiny: Bool)? {
+        // A guaranteed fusion egg draws its partner at least that rare: the fusion's rarity is its rarer half's.
+        let floor = state.eggTier?.sortRank ?? Int.min
+        let partners = FusionDraw.partnerPool.filter { SpeciesInfo.lineRarity(of: $0.id).sortRank >= floor }
+        guard let raised = FusionDraw.pick(FusionDraw.raisedPool, roll: rng.next()),
+              let partner = FusionDraw.pick(partners.isEmpty ? FusionDraw.partnerPool : partners, roll: rng.next())
+        else { return nil }
+        let isHead = rng.next() % 2 == 0
+        state.pendingFusionPartner = FusionPartner(speciesID: partner.id, form: partner.form, isHead: isHead)
+        fusionRaisedForm = raised.form
+        AppLog.write("hatch roll: fusion raised=\(raised.id) partner=\(partner.id) head=\(isHead ? "partner" : "raised")")
+        return (raised.id, false)
+    }
+
     private func chooseBaseViaREST() async -> Int? {
         // A Fossil Egg asks for its candidates themselves: 32 random numbers seldom meet one of 15 lines, one in 1,025
         // even less. So does an event egg of a few lines, the Friendship Egg's one above all.

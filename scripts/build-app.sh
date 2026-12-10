@@ -9,7 +9,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 # The default is the number local builds always had: scripts/next-version.sh never publishes at or below it.
-VERSION="${PTB_VERSION:-2.5.6}"
+VERSION="${PTB_VERSION:-3.0.0}"
 APP_NAME="Tokedex"
 BUILD_DIR="build"
 APP="$BUILD_DIR/$APP_NAME.app"

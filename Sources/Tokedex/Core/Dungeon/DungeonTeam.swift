@@ -10,13 +10,23 @@ struct DungeonCandidate: Sendable, Equatable {
     let form: PokemonForm?
     let rarity: Rarity
     let isShiny: Bool
+    /// A graduated fusion's halves (`GraduatedFusion`): its own types, its head's region, a starter if either half is.
+    var fusion: FusionKey?
 
-    var types: [PokemonType] { PokemonTypeData.types(forSpeciesID: speciesID, form: form) }
-    var generation: Int { SpeciesInfo.all[speciesID]?.generation ?? 0 }
+    var types: [PokemonType] { fusion?.types ?? PokemonTypeData.types(forSpeciesID: speciesID, form: form) }
+    var generation: Int { SpeciesInfo.all[fusion?.head ?? speciesID]?.generation ?? 0 }
     var isLegendary: Bool { rarity == .legendary }
-    var isStarter: Bool { CollectorBonus.starterLines.contains(baseID) || CollectorBonus.starterLines.contains(speciesID) }
-    /// The battle form it fights in, if its form is one (a Mega, a Primal, a Gigantamax).
-    var battleFormKind: BattleFormKind? { form.flatMap { BattleForms.form(speciesID: speciesID, form: $0)?.kind } }
+    var isStarter: Bool {
+        let ids = fusion.map { [$0.head, $0.body] } ?? [baseID, speciesID]
+        return ids.contains { CollectorBonus.starterLines.contains($0) || CollectorBonus.starterLines.contains(SpeciesInfo.baseID(of: $0)) }
+    }
+    /// The battle form it fights in, if its form is one (a Mega, a Primal, a Gigantamax). A fusion has none.
+    var battleFormKind: BattleFormKind? {
+        guard fusion == nil else { return nil }
+        return form.flatMap { BattleForms.form(speciesID: speciesID, form: $0)?.kind }
+    }
+    /// One per team: its species, or its fusion (`DexEntry.teamKey`).
+    var teamKey: Int { fusion.map(FusionCatalog.teamKey) ?? speciesID }
 
     init(entryID: String, speciesID: Int, baseID: Int, form: PokemonForm?, rarity: Rarity, isShiny: Bool) {
         self.entryID = entryID
@@ -30,6 +40,7 @@ struct DungeonCandidate: Sendable, Equatable {
     init(_ entry: DexEntry) {
         self.init(entryID: entry.id, speciesID: entry.finalID, baseID: entry.baseID, form: entry.form,
                   rarity: entry.rarity, isShiny: entry.isShiny)
+        fusion = entry.fusion
     }
 }
 
@@ -74,7 +85,7 @@ enum DungeonTeamRules {
 
     /// One species once (Q6).
     static func distinctSpecies(_ team: [DungeonCandidate]) -> Bool {
-        Set(team.map(\.speciesID)).count == team.count
+        Set(team.map(\.teamKey)).count == team.count
     }
 
     /// Whether the team may set off: its exact size, one species once, every rule held.

@@ -42,8 +42,16 @@ struct DungeonsView: View {
                     }
                 }
                 .fixedSize(horizontal: false, vertical: true)
-                ForEach(shown, id: \.self) { id in
+                ForEach(shown.filter { !$0.fusesItsPokemon }, id: \.self) { id in
                     DungeonCard(store: store, id: id, onPrepare: { nav.dungeonTeam = id }, onDetails: { nav.dungeonDetail = id })
+                }
+                // The fusion dungeons, a category of their own (Killian, 2026-12-09).
+                let fusionDungeons = shown.filter(\.fusesItsPokemon)
+                if !fusionDungeons.isEmpty {
+                    SectionTitle(text: l.hatchModeFusion, systemImage: "arrow.triangle.merge").padding(.top, 6)
+                    ForEach(fusionDungeons, id: \.self) { id in
+                        DungeonCard(store: store, id: id, onPrepare: { nav.dungeonTeam = id }, onDetails: { nav.dungeonDetail = id })
+                    }
                 }
             }
             .reservesScrollerLane()
@@ -87,8 +95,8 @@ struct DungeonsView: View {
             HStack(spacing: 6) {
                 ForEach(Array(e.team.enumerated()), id: \.offset) { _, member in
                     VStack(spacing: 2) {
-                        SpriteView(speciesID: member.spec.speciesID, size: 26, shiny: member.spec.isShiny,
-                                   form: member.spec.form, sameScale: true)
+                        BattlerSprite(speciesID: member.spec.speciesID, form: member.spec.form, fusion: member.spec.fusion,
+                                      size: 26, shiny: member.spec.isShiny)
                             .frame(width: 28, height: 28)
                             .grayscale(member.isFainted ? 1 : 0).opacity(member.isFainted ? 0.45 : 1)
                         ExpeditionBar(value: Double(max(0, member.spec.hp)) / Double(max(1, member.spec.stats.hp)),

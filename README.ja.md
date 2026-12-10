@@ -242,6 +242,18 @@ T3のダンジョンにひとつ勝つと**今日のダンジョン**（8階、2
 
 </details>
 
+<h2><img src="assets/readme/h-fusions-ja.png" height="40" alt="フュージョン"></h2>
+
+<p align="center"><img src="assets/readme/fusions-ja.webp" width="72%" alt="リザードンとゲンガーが自分のピクセルにほどけ、二重らせんを描いてから二匹のフュージョンに組み直され、カメラが引いてそのフュージョンがフュージョンの壁の一マスになります。となりはフュージョン図鑑。"></p>
+
+Tokedex 3 には**フュージョン**があります。ポケモン2匹がひとつになった姿で、Pokémon Infinite Fusion のアーティストたちが
+描いた 251,001 通りです。図鑑の半分(513種)を卒業すると、ホームでタマゴからフュージョンが生まれるように選べます。
+育てている方はいつも通り進化し、パートナーはそのままです。フュージョンは3倍速く孵化して卒業し、独自のタイプと能力で
+ダンジョンで戦い、専用のフュージョン図鑑を埋めていきます。スーパーいでんしのくさびで好きなフュージョンを作り、
+いでんしリバーサーで2匹を入れ替え、フュージョンアメで育てます。グレンじまのけんきゅうじょは、フュージョンのポケモンと
+伝説のフュージョンのボスがいるダンジョンです。フュージョンの実績6つが、ミュウのDNA やミュウツーのいでんしなどの
+アーティファクトをくれます。アップデートすると短い紹介が開き、スイッチ横の i でもう一度見られます。
+
 <h2><img src="assets/readme/h-world-ja.png" height="40" alt="悪の組織、イベント、運"></h2>
 
 <p align="center"><img src="assets/readme/world-ja.webp" width="87%" alt="ホームでふしぎなアメを盗むマグマ団、今日の箱が待つアドベントカレンダー、スコア91の運の画面。"></p>
@@ -403,3 +415,7 @@ Tokedex は**非公式・非商用のファンプロジェクト**です。**任
 <h2><img src="assets/readme/h-thanks-ja.png" height="40" alt="謝辞"></h2>
 
 Tokedex は [chattymin](https://github.com/chattymin) さんの [PokeTokenBar](https://github.com/chattymin/PokeTokenBar) を出発点にしています。その後アプリはすっかり作り直されましたが、始まりはそこでした。ありがとうございます。
+
+フュージョンのスプライトは Pokémon Infinite Fusion のコミュニティのアーティストたちが描いたものです。それぞれの
+クレジットはスプライトとともに [tokedex-fusion-sprites](https://github.com/KillianHzr/tokedex-fusion-sprites) に
+残しています。ありがとうございます。

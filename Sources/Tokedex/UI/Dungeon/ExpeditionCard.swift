@@ -163,12 +163,12 @@ struct ExpeditionTeamGrid: View {
         let spec = member.spec
         let share = Double(max(0, spec.hp)) / Double(max(1, spec.stats.hp))
         return HStack(spacing: 5) {
-            SpriteView(speciesID: spec.speciesID, size: 24, shiny: spec.isShiny, form: spec.form, sameScale: true)
+            BattlerSprite(speciesID: spec.speciesID, form: spec.form, fusion: spec.fusion, size: 24, shiny: spec.isShiny)
                 .opacity(member.isFainted ? 0.35 : 1)
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 3) {
                     // A long name shrinks a little before it is cut; "Debilitado" and "Desmaiado" never break in two.
-                    PokemonNameLabel(.pokemonSpecies, String(spec.speciesID), language: store.language)
+                    BattlerName(store: store, speciesID: spec.speciesID, fusion: spec.fusion)
                         .font(.caption2.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.75)
                     GenderGlyph(gender: spec.resolvedGender, l: store.l)
                     Spacer(minLength: 2)
@@ -261,7 +261,7 @@ struct ExpeditionLogRow: View {
                 .hoverTip(l.dungeonPathRule)
         case .revive(let entryID, let max):
             if let member = team.first(where: { $0.entryID == entryID }) {
-                sprite(member.spec.speciesID, shiny: member.spec.isShiny, form: member.spec.form)
+                sprite(member.spec.speciesID, shiny: member.spec.isShiny, form: member.spec.form, fusion: member.spec.fusion)
             }
             ItemIconView(kind: max ? .maxRevive : .revive, size: 16)
             line(nil, l.dungeonLogItemUsed(l.itemName(max ? .maxRevive : .revive)))
@@ -291,9 +291,15 @@ struct ExpeditionLogRow: View {
         }
     }
 
-    private func sprite(_ species: Int, shiny: Bool = false, form: PokemonForm? = nil) -> some View {
-        SpriteView(speciesID: species, size: 20, shiny: shiny, form: form, sameScale: true)
-            .speciesNameTooltip(species, form: form, language: store.language)
+    @ViewBuilder
+    private func sprite(_ species: Int, shiny: Bool = false, form: PokemonForm? = nil, fusion: FusionKey? = nil) -> some View {
+        if let fusion {
+            FusionSpriteView(key: fusion, size: 20, shiny: shiny)
+                .hoverTip(store.fusionName(fusion, language: store.language))
+        } else {
+            SpriteView(speciesID: species, size: 20, shiny: shiny, form: form, sameScale: true)
+                .speciesNameTooltip(species, form: form, language: store.language)
+        }
     }
 
     /// The team's sprites against the foes', the outcome by glyph and word, and the way to watch it.
@@ -334,7 +340,7 @@ struct ExpeditionLogRow: View {
     private func sprites(_ battlers: [BattlerSpec], limit: Int) -> some View {
         HStack(spacing: 0) {
             ForEach(Array(battlers.prefix(limit).enumerated()), id: \.offset) { _, battler in
-                sprite(battler.speciesID, shiny: battler.isShiny, form: battler.form)
+                sprite(battler.speciesID, shiny: battler.isShiny, form: battler.form, fusion: battler.fusion)
             }
             if battlers.count > limit {
                 Text("+\(battlers.count - limit)").font(.caption2).foregroundStyle(.secondary).fixedSize()
@@ -625,10 +631,11 @@ struct ExpeditionResultCard: View {
             // A challenge's boss is no capture: the form it gave says it below; nor a hideout's leader.
             if r.won, !r.dungeon.isChallenge, !r.dungeon.isHideout {
                 rewardRow {
-                    SpriteView(speciesID: r.boss.speciesID, size: 24, shiny: r.boss.isShiny, form: r.boss.form)
+                    BattlerSprite(speciesID: r.boss.speciesID, form: r.boss.form, fusion: r.boss.fusion, size: 24,
+                                  shiny: r.boss.isShiny, sameScale: false)
                 } text: {
                     VStack(alignment: .leading, spacing: 1) {
-                        PokemonNameLabel(.pokemonSpecies, String(r.boss.speciesID), language: store.language)
+                        BattlerName(store: store, speciesID: r.boss.speciesID, fusion: r.boss.fusion)
                             .font(.system(size: 12, weight: .semibold))
                         Text(Self.bossLine(r, l)).font(.caption).foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
@@ -777,7 +784,9 @@ struct PausedCompanionStrip: View {
         let l = store.l
         HStack(spacing: 8) {
             Group {
-                if store.hasActive {
+                if let fusion = store.activeFusionKey {
+                    FusionSpriteView(key: fusion, size: 26, shiny: store.state.active?.isShiny == true)
+                } else if store.hasActive {
                     SpriteView(speciesID: store.currentSpeciesID, size: 26, shiny: store.state.active?.isShiny == true,
                                form: store.currentForm, sameScale: true)
                 } else {

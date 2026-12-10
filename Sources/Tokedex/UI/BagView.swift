@@ -275,6 +275,8 @@ private struct ItemCard: View {
     private var canUse: Bool {
         switch kind {
         case .rareCandy: return store.canUseRareCandy
+        case .dnaReverser: return store.isRaisingFusion
+        case .fusionCandy: return store.canUseFusionCandy
         // 보유형: 사용 개념 없음(상시 효과). Stones have their own controls (`useControls`).
         default:         return false
         }
@@ -287,6 +289,8 @@ private struct ItemCard: View {
     private func performUse() {
         switch kind {
         case .rareCandy: _ = store.useRareCandy(count: selectedCandyCount)
+        case .dnaReverser: _ = store.useDnaReverser()
+        case .fusionCandy: _ = store.useFusionCandy()
         default:         break   // 보유형: 사용 동작 없음
         }
     }
@@ -331,6 +335,15 @@ private struct ItemCard: View {
                                   confirmText: l.stoneConfirm(store.displayName, l.itemName(kind))) {
                 store.useEventEgg(event)
             }
+        } else if kind.isFusionEgg {
+            ReleaseForEggControls(store: store, nav: nav, detail: effectHint(l), actionTitle: l.useItem,
+                                  isAvailable: store.canUseFusionEgg(kind),
+                                  unavailableText: store.fusionsOpen ? l.useNeedsPokemon : l.fusionsNotOpenYet,
+                                  confirmText: l.stoneConfirm(store.displayName, l.itemName(kind))) {
+                store.useFusionEgg(kind)
+            }
+        } else if kind == .superSplicers {
+            SuperSplicersControls(store: store, nav: nav)
         } else if kind.isShopEgg {
             ReleaseForEggControls(store: store, nav: nav, detail: effectHint(l), actionTitle: l.useItem,
                                   isAvailable: store.canUseBagEgg(kind), unavailableText: l.useNeedsPokemon,
@@ -368,7 +381,8 @@ private struct ItemCard: View {
             }
         } else {
             // 알(부화 전)/활성 없음/(사탕만)라인 미로딩 — 비활성 + 사유. A team exploring pauses the candies.
-            Text(kind == .rareCandy && store.expedition != nil ? l.candiesPausedForDungeon
+            Text(kind == .rareCandy && store.isRaisingFusion ? l.rareCandyNotForFusions
+                 : kind == .rareCandy && store.expedition != nil ? l.candiesPausedForDungeon
                  : store.isEgg ? l.useAfterHatch : l.useNeedsPokemon)
                 .font(.caption2).foregroundStyle(.tertiary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -461,6 +475,12 @@ extension CompanionStore {
         case .lunarWing: return l.lunarWingEffectHint
         case .meteorite: return l.meteoriteEffectHint
         case .oaksLetter: return l.oaksLetterEffectHint
+        case .nSolarizer: return l.nSolarizerEffectHint
+        case .prismScale: return l.prismScaleEffectHint
+        case .nLunarizer: return l.nLunarizerEffectHint
+        case .mewDNA: return l.mewDNAEffectHint
+        case .mewtwoGene: return l.mewtwoGeneEffectHint
+        case .starPiece: return l.rewardsList(kind.achievementRewards)
         case .seaIncense: return l.seaIncenseEffectHint
         case .shockDrive: return l.shockDriveEffectHint
         case .zRing: return l.zRingEffectHint
@@ -477,6 +497,11 @@ extension CompanionStore {
         case .pokemonEgg: return l.eggAnyRarityHint
         case .uncommonEgg: return l.eggGuaranteeHint(.uncommon)
         case .rareEgg: return l.eggGuaranteeHint(.rare)
+        case .fusionEgg: return l.eggAnyRarityHint
+        case .uncommonFusionEgg: return l.eggGuaranteeHint(.uncommon)
+        case .rareFusionEgg: return l.eggGuaranteeHint(.rare)
+        case .legendaryFusionEgg: return l.eggGuaranteeHint(.legendary)
+        case .superSplicers, .dnaReverser, .fusionCandy: return l.itemDescription(kind)
         case .newYearEgg, .valentineEgg, .pokemonDayEgg, .easterEgg, .halloweenEgg, .christmasEgg, .companionEgg, .springEgg, .summerEgg, .autumnEgg, .winterEgg: return l.birthdayEggHint
         case .typeNullEgg: return l.typeNullEggHint
         case .legendaryEgg: return l.legendaryEggHint

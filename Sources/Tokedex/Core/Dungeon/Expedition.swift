@@ -101,6 +101,10 @@ struct ExpeditionBoss: Codable, Sendable, Equatable {
     var speciesID: Int
     var form: PokemonForm?
     var isShiny: Bool
+    /// A fusion boss's body (the Cinnabar Lab): `speciesID` is then its head.
+    var fusionBody: Int? = nil
+
+    var fusion: FusionKey? { fusionBody.map { FusionKey(head: speciesID, body: $0) } }
 }
 
 /// Where the expedition stands.
@@ -318,7 +322,14 @@ enum ExpeditionEngine {
                 return ExpeditionBoss(speciesID: dungeon.wild.first ?? 1, form: nil, isShiny: false)
             }
             let bossID = dungeon.bosses[random.below(dungeon.bosses.count)]
-            return ExpeditionBoss(speciesID: bossID, form: nil, isShiny: random.below(max(1, context.shinyDenominator)) == 0)
+            var boss = ExpeditionBoss(speciesID: bossID, form: nil, isShiny: random.below(max(1, context.shinyDenominator)) == 0)
+            // The Cinnabar Lab's boss: two of its legendaries fused.
+            if dungeon.id.fusesItsPokemon, dungeon.bosses.count > 1 {
+                var body = dungeon.bosses[random.below(dungeon.bosses.count)]
+                for _ in 0..<4 where body == bossID { body = dungeon.bosses[random.below(dungeon.bosses.count)] }
+                boss.fusionBody = body
+            }
+            return boss
         }()
         let range = candyRange(dungeon.tier)
         var e = Expedition(dungeon: dungeon.id, teamSize: teamSize, rules: rules, startedAt: context.now, seed: seed,
@@ -516,7 +527,8 @@ enum ExpeditionEngine {
             if random.below(10) < 3 {
                 loot.add(.pokemonEgg)
             } else {
-                loot.add(itemTable(tier)[random.below(itemTable(tier).count)])
+                let table = itemTable(tier, dungeon: e.dungeon)
+                loot.add(table[random.below(table.count)])
             }
             e.loot.add(loot)
             append(&e, .lost(speciesID: species, percent: percent, loot: loot), context: context)
@@ -555,6 +567,15 @@ enum ExpeditionEngine {
             let nature = PokemonNature.allCases[random.below(PokemonNature.allCases.count)]
             let abilities = SpeciesBattleTable.data(speciesID: species)?.abilities.filter { !$0.hidden } ?? []
             let ability = abilities.isEmpty ? nil : abilities[random.below(abilities.count)].slug
+            if dungeon.id.fusesItsPokemon {
+                // The Cinnabar Lab's wild Pokémon: each fused with another of its species.
+                let body = dungeon.wild[random.below(dungeon.wild.count)]
+                if let spec = BattlerSpec.make(id: "foe\(i)-\(species)-\(body)", fusion: FusionKey(head: species, body: body),
+                                               level: level, ivs: ivs, nature: nature, ability: ability) {
+                    foes.append(spec)
+                }
+                continue
+            }
             if let spec = BattlerSpec.make(id: "foe\(i)-\(species)", speciesID: species, level: level, ivs: ivs,
                                            nature: nature, ability: ability) {
                 foes.append(spec)
@@ -687,6 +708,10 @@ enum ExpeditionEngine {
         let oneOnOne = challenge != nil ? oneOnOneChallenge
             : boss.speciesID == DungeonCatalog.arceusID ? oneOnOneArceus
             : legendary ? oneOnOneLegendary : tier <= .t2 ? oneOnOneBossEarly : oneOnOneBoss
+        if let fusion = boss.fusion {
+            return BattlerSpec.make(id: "boss-\(fusion.head)-\(fusion.body)", fusion: fusion, level: 100, ivs: ivs,
+                                    isShiny: boss.isShiny, isBoss: true, hpFactor: hp * oneOnOne, statFactor: stats * oneOnOne)
+        }
         return BattlerSpec.make(id: "boss-\(boss.speciesID)", speciesID: boss.speciesID, form: boss.form, level: 100,
                                 ivs: ivs, isShiny: boss.isShiny, isBoss: true, hpFactor: hp * oneOnOne,
                                 statFactor: stats * oneOnOne)
@@ -714,8 +739,14 @@ enum ExpeditionEngine {
 
     /// The items a tier's chests hold (Q22 to Q24). A Mint from T2, as one Revive weighs (the owner, 2026-11-09: they
     /// left the chests with Q24 and came back).
-    static func itemTable(_ tier: DungeonTier) -> [ItemKind] {
-        switch tier {
+    /// The Cinnabar Lab's finds (Killian, 2026-12-09): fusion eggs, Super Splicers, DNA Reversers, Fusion Candies, and
+    /// a T4's care for the team.
+    static let fusionLabItems: [ItemKind] = [.fusionCandy, .fusionCandy, .uncommonFusionEgg, .rareFusionEgg, .superSplicers,
+                                             .dnaReverser, .sitrusBerry, .maxRevive, .revive]
+
+    static func itemTable(_ tier: DungeonTier, dungeon: DungeonID? = nil) -> [ItemKind] {
+        if dungeon?.fusesItsPokemon == true { return fusionLabItems }
+        return switch tier {
         // Drawn evenly: the Capsules, which raise IVs to 31 for good, one draw in nine or ten.
         case .t1: [.oranBerry, .oranBerry, .greatBall]
         case .t2: [.sitrusBerry, .revive, .ultraBall, .oranBerry, .mint]
@@ -737,7 +768,7 @@ enum ExpeditionEngine {
             e.candiesLeft -= give
         }
         if better || random.below(10) < 6 {
-            let table = itemTable(better && tier < .t5 ? DungeonTier(rawValue: tier.rawValue + 1)! : tier)
+            let table = itemTable(better && tier < .t5 ? DungeonTier(rawValue: tier.rawValue + 1)! : tier, dungeon: e.dungeon)
             loot.add(table[random.below(table.count)])
         }
         // The dungeon's own tier for every chest, a trainer's too: its odds are the chest's (the owner, 2026-11-04).
@@ -746,7 +777,7 @@ enum ExpeditionEngine {
             e.note(.chestEgg, odds: Double(perMille) / 1000, hit: egg == kind)
         }
         if let egg { loot.add(egg) }
-        if loot.isEmpty { loot.add(itemTable(tier)[0]) }
+        if loot.isEmpty { loot.add(itemTable(tier, dungeon: e.dungeon)[0]) }
         e.loot.add(loot)
         return loot
     }
@@ -923,7 +954,10 @@ enum ExpeditionEngine {
         if caught {
             // A boss already caught gives an egg of the tier's rarity rather than a second of its own, a legendary had
             // shiny already a Legendary Egg (2026-11-04).
-            if let egg = eggInPlace(e.bossReward, tier: context.tier) {
+            if e.boss.fusion != nil {
+                // A fused boss gives a Legendary Fusion Egg, found nowhere else.
+                e.loot.add(.legendaryFusionEgg)
+            } else if let egg = eggInPlace(e.bossReward, tier: context.tier) {
                 e.loot.add(egg)
             } else {
                 // A secret boss in the boss's place gives the Secret Egg.

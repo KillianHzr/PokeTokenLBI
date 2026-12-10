@@ -48,7 +48,7 @@ final class BattleLogTests: XCTestCase {
 
     /// A real battle: every move that landed has its line, on its user's side, with its damage.
     func testEveryHitIsSaid() throws {
-        let outcome = BattleEngine.run(try setup())
+        let outcome = BattleEngine.runOnOwnStack(try setup())
         let lines = BattleLog.lines(outcome.events, setup: outcome.setup)
         let hits = outcome.events.compactMap { timed -> (String, Int)? in
             if case .hit(let attacker, _, _, let damage, _, _, _) = timed.event { return (attacker, damage) } else { return nil }

@@ -1994,6 +1994,13 @@ struct L {
         case .relicStatue: return t("고대의석상", "Relic Statue", "こだいのせきぞう", "Efigie Antigua", "Vieux Santon", "Estátua Antiga", "Alte Statue", "Древняя статуя")
         case .lunarWing: return t("초승달깃털", "Lunar Wing", "みかづきのはね", "Pluma Lunar", "Lun'Aile", "Asa Lunar", "Lunarfeder", "Лунное крыло")
         case .meteorite: return t("운석", "Meteorite", "いんせき", "Meteorito", "Météorite", "Meteorito", "Meteorit", "Метеорит")
+        case .nSolarizer: return t("네크로솔라", "N-Solarizer", "ネクロプラスソル", "Necrosol", "Moussieur Soleil", "Necrossol", "Necrosol", "Некросолнце")
+        case .nLunarizer: return t("네크로루나", "N-Lunarizer", "ネクロプラスルナ", "Necroluna", "Moussieur Lune", "Necrolua", "Necroluna", "Некролуна")
+        case .prismScale: return t("고운비늘", "Prism Scale", "きれいなウロコ", "Escama Bella", "Bel'Écaille", "Escama Prisma", "Schönschuppe", "Призма-чешуя")
+        case .mewDNA: return t("뮤의 DNA", "Mew's DNA", "ミュウのDNA", "ADN de Mew", "ADN de Mew", "DNA de Mew", "Mews DNS", "ДНК Мью")
+        case .mewtwoGene: return t("뮤츠의 유전자", "Mewtwo's Gene", "ミュウツーのいでんし", "Gen de Mewtwo", "Gène de Mewtwo",
+                                   "Gene de Mewtwo", "Mewtus Gen", "Ген Мьюту")
+        case .starPiece: return t("별의조각", "Star Piece", "ほしのかけら", "Trozo Estrella", "Morceau d'Étoile", "Pedaço de Estrela", "Sternenstück", "Звёздный осколок")
         case .oaksLetter: return t("오박사의편지", "Oak's Letter", "オーキドのてがみ", "Carta Prof. Oak", "Lettre Chen", "Carta do Prof. Carvalho", "Eichs Brief", "Письмо Оука")
         case .seaIncense: return t("바닷물향로", "Sea Incense", "うしおのおこう", "Incienso Marino", "Encens Mer", "Incenso Marinho", "Seerauch", "Морской фимиам")
         case .shockDrive: return t("번개카세트", "Shock Drive", "イナズマカセット", "FulgoROM", "Module Choc", "Disco Choque", "Blitzmodul", "Шок-драйв")
@@ -2023,6 +2030,19 @@ struct L {
         case .pokemonEgg: return eggName(nil)
         case .uncommonEgg: return eggName(.uncommon)
         case .rareEgg: return eggName(.rare)
+        case .fusionEgg: return fusionEggName
+        case .uncommonFusionEgg: return t("고급 퓨전 알", "Uncommon Fusion Egg", "アンコモンのフュージョンのタマゴ", "Huevo de fusión poco común",
+                                          "Œuf de fusion peu commun", "Ovo de fusão incomum", "Ungewöhnliches Fusions-Ei", "Необычное яйцо слияния")
+        case .rareFusionEgg: return t("희귀 퓨전 알", "Rare Fusion Egg", "レアのフュージョンのタマゴ", "Huevo de fusión raro",
+                                      "Œuf de fusion rare", "Ovo de fusão raro", "Seltenes Fusions-Ei", "Редкое яйцо слияния")
+        case .legendaryFusionEgg: return t("전설 퓨전 알", "Legendary Fusion Egg", "でんせつのフュージョンのタマゴ", "Huevo de fusión legendario",
+                                           "Œuf de fusion légendaire", "Ovo de fusão lendário", "Legendäres Fusions-Ei", "Легендарное яйцо слияния")
+        case .superSplicers: return t("슈퍼 유전자쐐기", "Super Splicers", "スーパーいでんしのくさび", "Superpunta ADN",
+                                      "Super Pointeau", "Superfundidor de DNA", "Super-DNS-Keil", "Супер-ДНК-сплайсеры")
+        case .dnaReverser: return t("유전자 반전기", "DNA Reverser", "いでんしリバーサー", "Inversor ADN",
+                                    "Inverseur ADN", "Inversor de DNA", "DNS-Umkehrer", "ДНК-инвертор")
+        case .fusionCandy: return t("퓨전 사탕", "Fusion Candy", "フュージョンアメ", "Caramelo Fusión",
+                                    "Bonbon Fusion", "Doce Fusão", "Fusionsbonbon", "Конфета слияния")
         case .newYearEgg, .valentineEgg, .pokemonDayEgg, .easterEgg, .halloweenEgg, .christmasEgg, .companionEgg, .springEgg, .summerEgg, .autumnEgg, .winterEgg:
             return EventEgg(item: kind).map(eventEggName) ?? kind.rawValue
         case .typeNullEgg: return t("타입:널의 알", "Type: Null Egg", "タイプ：ヌルのタマゴ", "Huevo de Código Cero", "Œuf de Type:0", "Ovo de Type: Null", "Typ:Null-Ei", "Яйцо Тип: Ноль")
@@ -2437,6 +2457,34 @@ struct L {
                      "Você recebe um Doce Raro a mais sempre que esgota um limite de tokens.",
                      "Gibt für jedes ausgeschöpfte Token-Limit ein Sonderbonbon mehr.",
                      "За каждый исчерпанный лимит токенов вы получаете на одну Редкую конфету больше.")
+        case .nSolarizer:
+            return t("스타팅 포켓몬이 들어간 퓨전이 25% 더 빨리 성장합니다.", "Fusions with a starter half grow 25% faster.",
+                     "スターターポケモンを含むフュージョンが25%早く育ちます。", "Las fusiones con una mitad inicial crecen un 25% más rápido.",
+                     "Les fusions qui ont un starter grandissent 25 % plus vite.", "As fusões com uma metade inicial crescem 25% mais rápido.",
+                     "Fusionen mit einer Starter-Hälfte wachsen 25 % schneller.", "Слияния со стартовой половиной растут на 25% быстрее.")
+        case .prismScale:
+            return t("모든 퓨전이 25% 더 빨리 성장합니다.", "Every fusion grows 25% faster.", "すべてのフュージョンが25%早く育ちます。",
+                     "Todas las fusiones crecen un 25% más rápido.", "Toutes les fusions grandissent 25 % plus vite.",
+                     "Todas as fusões crescem 25% mais rápido.", "Jede Fusion wächst 25 % schneller.", "Все слияния растут на 25% быстрее.")
+        case .nLunarizer:
+            return t("전설의 포켓몬이 들어간 퓨전이 30% 더 빨리 성장합니다.", "Fusions with a legendary half grow 30% faster.",
+                     "伝説のポケモンを含むフュージョンが30%早く育ちます。", "Las fusiones con una mitad legendaria crecen un 30% más rápido.",
+                     "Les fusions qui ont un légendaire grandissent 30 % plus vite.", "As fusões com uma metade lendária crescem 30% mais rápido.",
+                     "Fusionen mit einer legendären Hälfte wachsen 30 % schneller.", "Слияния с легендарной половиной растут на 30% быстрее.")
+        case .mewDNA:
+            return t("퓨전이 24번에 1번 색이 다르게 태어납니다.", "A fusion hatches shiny 1 time in 24.",
+                     "フュージョンが24回に1回、色違いで生まれます。", "Una fusión nace variocolor 1 vez de cada 24.",
+                     "Une fusion éclot chromatique 1 fois sur 24.", "Uma fusão choca shiny 1 vez em 24.",
+                     "Eine Fusion schlüpft in 1 von 24 Fällen schillernd.", "Слияние вылупляется шайни 1 раз из 24.")
+        case .mewtwoGene:
+            return t("모든 퓨전이 15% 더 빨리 성장합니다.", "Every fusion grows 15% faster.", "すべてのフュージョンが15%早く育ちます。",
+                     "Todas las fusiones crecen un 15% más rápido.", "Toutes les fusions grandissent 15 % plus vite.",
+                     "Todas as fusões crescem 15% mais rápido.", "Jede Fusion wächst 15 % schneller.", "Все слияния растут на 15% быстрее.")
+        case .starPiece:
+            return t("처음으로 색이 다른 퓨전을 졸업시킨 보상: 퓨전 사탕.", "The reward for a first shiny fusion graduated: Fusion Candies.",
+                     "はじめて色違いのフュージョンを卒業させたごほうび：フュージョンアメ。", "La recompensa por graduar una primera fusión variocolor: Caramelos Fusión.",
+                     "La récompense d'une première fusion chromatique diplômée : des Bonbons Fusion.", "A recompensa por formar uma primeira fusão shiny: Doces Fusão.",
+                     "Die Belohnung für eine erste abgeschlossene schillernde Fusion: Fusionsbonbons.", "Награда за первое выпущенное шайни-слияние: конфеты слияния.")
         case .oaksLetter:
             return t("모든 지방의 스타팅 포켓몬이 어느 단계든 25% 더 빨리 성장합니다.",
                      "The starter Pokémon of every region grow 25% faster, at every stage.",
@@ -2557,6 +2605,41 @@ struct L {
         case .pokemonEgg: return eggDescription(nil)
         case .uncommonEgg: return eggDescription(.uncommon)
         case .rareEgg: return eggDescription(.rare)
+        case .fusionEgg, .uncommonFusionEgg, .rareFusionEgg, .legendaryFusionEgg:
+            return t("지금 키우는 포켓몬을 놓아주고, 두 포켓몬의 퓨전이 태어나는 알로 다시 시작해요.",
+                     "Sends off the Pokémon raised for an egg that hatches a fusion of two Pokémon.",
+                     "今育てているポケモンを手放し、2匹のポケモンのフュージョンが生まれるタマゴで始めます。",
+                     "Libera al Pokémon que crías por un huevo del que nace una fusión de dos Pokémon.",
+                     "Échange le Pokémon élevé contre un œuf qui fait éclore une fusion de deux Pokémon.",
+                     "Troca o Pokémon criado por um ovo que choca uma fusão de dois Pokémon.",
+                     "Tauscht das aufgezogene Pokémon gegen ein Ei, aus dem eine Fusion zweier Pokémon schlüpft.",
+                     "Меняет выращиваемого покемона на яйцо, из которого вылупится слияние двух покемонов.")
+        case .fusionCandy:
+            return t("키우는 퓨전에게 경험치를 줘요. 이상한사탕은 퓨전에게 효과가 없어요.",
+                     "Gives EXP to the fusion raised. Rare Candies do nothing for a fusion.",
+                     "育てているフュージョンに経験値を与えます。ふしぎなアメはフュージョンには効きません。",
+                     "Da experiencia a la fusión que crías. Los Caramelos Raros no le hacen nada a una fusión.",
+                     "Donne de l'expérience à la fusion élevée. Les Bonbons Rares ne font rien à une fusion.",
+                     "Dá experiência à fusão criada. Os Doces Raros não fazem nada numa fusão.",
+                     "Gibt der aufgezogenen Fusion Erfahrung. Sonderbonbons wirken bei einer Fusion nicht.",
+                     "Даёт опыт выращиваемому слиянию. Редкие конфеты на слияние не действуют.")
+        case .superSplicers:
+            return t("졸업한 포켓몬 2마리를 골라 그 퓨전의 알을 받아요.", "Pick 2 graduated Pokémon and get an egg of their fusion.",
+                     "卒業したポケモンを2匹選び、そのフュージョンのタマゴを受け取ります。",
+                     "Elige 2 Pokémon graduados y recibe un huevo de su fusión.",
+                     "Choisis 2 Pokémon diplômés et reçois un œuf de leur fusion.",
+                     "Escolha 2 Pokémon formados e receba um ovo da fusão deles.",
+                     "Wähle 2 abgeschlossene Pokémon und erhalte ein Ei ihrer Fusion.",
+                     "Выбери 2 выпущенных покемонов и получи яйцо их слияния.")
+        case .dnaReverser:
+            return t("키우는 퓨전의 두 포켓몬 순서를 바꿔요. 같은 두 포켓몬의 다른 퓨전이 되어 퓨전 도감에 새로 들어가요.",
+                     "Reverses the order of the two Pokémon in the fusion raised: it becomes the pair's other fusion, a new one in the fusion Pokédex.",
+                     "育てているフュージョンの2匹の順番を入れ替えます。同じ2匹のもう一つのフュージョンになり、フュージョン図鑑に新しく登録されます。",
+                     "Invierte el orden de los dos Pokémon de la fusión que crías: pasa a ser la otra fusión de la pareja, nueva en la Pokédex de fusiones.",
+                     "Inverse l'ordre des deux Pokémon de la fusion élevée : elle devient l'autre fusion du même duo, une nouvelle entrée du Pokédex des fusions.",
+                     "Inverte a ordem dos dois Pokémon da fusão criada: ela vira a outra fusão da dupla, nova na Pokédex de fusões.",
+                     "Kehrt die Reihenfolge der zwei Pokémon der aufgezogenen Fusion um: Sie wird zur anderen Fusion des Paars, neu im Fusions-Pokédex.",
+                     "Меняет порядок двух покемонов выращиваемого слияния: оно становится другим слиянием этой пары, новым в покедексе слияний.")
         case .newYearEgg, .valentineEgg, .pokemonDayEgg, .easterEgg, .halloweenEgg, .christmasEgg, .companionEgg, .springEgg, .summerEgg, .autumnEgg, .winterEgg:
             return EventEgg(item: kind).map(eventEggDescription) ?? ""
         case .boulderBadge, .cascadeBadge, .thunderBadge, .rainbowBadge,
@@ -3771,6 +3854,31 @@ struct L {
         return t("\(names) +30% · 적용 중", "\(names) +30% · active", "\(names) +30% · 適用中", "\(names) +30% · activo", "\(names) +30% · actif", "\(names) +30% · ativo", "\(names) +30% · aktiv", "\(names) +30% · активно")
     }
     var meteoriteEffectHint: String { t("한도마다 사탕 +1 · 적용 중", "+1 candy per limit · active", "上限ごとにアメ+1 · 適用中", "+1 caramelo por límite · activo", "+1 bonbon par limite · actif", "+1 doce por limite · ativo", "+1 Bonbon pro Limit · aktiv", "+1 конфета за лимит · активен") }
+    var nSolarizerEffectHint: String {
+        t("스타팅 퓨전 +25% · 적용 중", "Starter fusions +25% · active", "スターターのフュージョン +25% · 適用中",
+          "Fusiones con inicial +25% · activo", "Fusions de starter +25 % · actif", "Fusões com inicial +25% · ativo",
+          "Starter-Fusionen +25 % · aktiv", "Слияния со стартером +25% · активно")
+    }
+    var prismScaleEffectHint: String {
+        t("모든 퓨전 +25% · 적용 중", "Every fusion +25% · active", "すべてのフュージョン +25% · 適用中",
+          "Todas las fusiones +25% · activo", "Toutes les fusions +25 % · actif", "Todas as fusões +25% · ativo",
+          "Alle Fusionen +25 % · aktiv", "Все слияния +25% · активно")
+    }
+    var mewDNAEffectHint: String {
+        t("색이 다른 퓨전 1/24 · 적용 중", "Shiny fusions 1/24 · active", "色違いのフュージョン 1/24 · 適用中",
+          "Fusiones variocolor 1/24 · activo", "Fusions chromatiques 1/24 · actif", "Fusões shiny 1/24 · ativo",
+          "Schillernde Fusionen 1/24 · aktiv", "Шайни-слияния 1/24 · активно")
+    }
+    var mewtwoGeneEffectHint: String {
+        t("모든 퓨전 +15% · 적용 중", "Every fusion +15% · active", "すべてのフュージョン +15% · 適用中",
+          "Todas las fusiones +15% · activo", "Toutes les fusions +15 % · actif", "Todas as fusões +15% · ativo",
+          "Alle Fusionen +15 % · aktiv", "Все слияния +15% · активно")
+    }
+    var nLunarizerEffectHint: String {
+        t("전설 퓨전 +30% · 적용 중", "Legendary fusions +30% · active", "伝説のフュージョン +30% · 適用中",
+          "Fusiones legendarias +30% · activo", "Fusions de légendaire +30 % · actif", "Fusões lendárias +30% · ativo",
+          "Legendäre Fusionen +30 % · aktiv", "Легендарные слияния +30% · активно")
+    }
     var oaksLetterEffectHint: String { t("스타팅 +25% · 적용 중", "Starters +25% · active", "御三家 +25% · 適用中", "Iniciales +25% · activo", "Pokémon de départ +25% · actif", "Iniciais +25% · ativo", "Starter +25% · aktiv", "Стартовые +25% · активно") }
     var seaIncenseEffectHint: String { t("확정 알 ½ · 그 포켓몬 +30% · 적용 중", "Guaranteed egg ½ · its Pokémon +30% · active", "確定タマゴ½ · そのポケモン+30% · 適用中", "Huevo garantizado ½ · su Pokémon +30% · activo", "Œuf à rareté garantie ½ · son Pokémon +30 % · actif", "Ovo garantido ½ · seu Pokémon +30% · ativo", "Garantie-Ei ½ · sein Pokémon +30 % · aktiv", "Яйцо с гарантией ½ · его покемон +30% · активен") }
     var shockDriveEffectHint: String {
@@ -3866,6 +3974,110 @@ struct L {
           "10% é a dificuldade padrão. Em 5%, chocar, evoluir e se formar pedem metade dos tokens; a loja e as masmorras não mudam. O ovo ou a etapa em andamento mantém o progresso.",
           "10 % ist die Standardschwierigkeit. Bei 5 % brauchen Schlüpfen, Entwickeln und Abschließen nur halb so viele Tokens; Shop und Dungeons bleiben gleich. Das laufende Ei oder die laufende Stufe behält ihren Fortschritt.",
           "10% это стандартная сложность. При 5% вылупление, эволюция и выпуск требуют вдвое меньше токенов, а магазин и подземелья не меняются. Текущее яйцо или стадия сохраняют прогресс.")
+    }
+    var hatchModePokemon: String { t("포켓몬", "Pokémon", "ポケモン", "Pokémon", "Pokémon", "Pokémon", "Pokémon", "Покемоны") }
+    var hatchModeFusion: String { t("퓨전", "Fusions", "フュージョン", "Fusiones", "Fusions", "Fusões", "Fusionen", "Слияния") }
+    var hatchModeHelp: String {
+        t("다음 알에서 무엇이 태어날지 골라요: 포켓몬, 아니면 두 포켓몬의 퓨전.",
+          "Choose what your next eggs hatch: Pokémon, or fusions of two Pokémon.",
+          "次のタマゴから生まれるものを選びます：ポケモンか、2匹のポケモンのフュージョンか。",
+          "Elige qué nacerá de tus próximos huevos: Pokémon, o fusiones de dos Pokémon.",
+          "Choisis ce que tes prochains œufs font éclore : des Pokémon, ou des fusions de deux Pokémon.",
+          "Escolha o que seus próximos ovos vão chocar: Pokémon, ou fusões de dois Pokémon.",
+          "Wähle, was aus deinen nächsten Eiern schlüpft: Pokémon oder Fusionen aus zwei Pokémon.",
+          "Выбери, кто вылупится из следующих яиц: покемоны или слияния двух покемонов.")
+    }
+    func fusionDexCount(_ count: Int, total: Int) -> String {
+        let n = TokenFormatter.grouped(count), t = TokenFormatter.grouped(total)
+        return self.t("퓨전 \(n) / \(t)", "\(n) of \(t) fusions", "フュージョン \(n) / \(t)", "\(n) de \(t) fusiones",
+                      "\(n) fusions sur \(t)", "\(n) de \(t) fusões", "\(n) von \(t) Fusionen", "Слияний: \(n) из \(t)")
+    }
+    func fusionDexShinyCount(_ count: Int) -> String {
+        t("이로치 \(count)", "\(count) shiny", "色違い \(count)", count == 1 ? "1 variocolor" : "\(count) variocolores",
+          count == 1 ? "1 chromatique" : "\(count) chromatiques", "\(count) shiny", "\(count) schillernd", "Шайни: \(count)")
+    }
+    var fusionDexEmpty: String {
+        t("아직 퓨전이 없어요. 홈에서 퓨전을 고르면 다음 알에서 태어나요.",
+          "No fusion yet. Choose Fusions on Home and your next egg hatches one.",
+          "まだフュージョンはいません。ホームでフュージョンを選ぶと、次のタマゴから生まれます。",
+          "Aún no hay fusiones. Elige Fusiones en Inicio y tu próximo huevo hará nacer una.",
+          "Pas encore de fusion. Choisis Fusions sur l'Accueil et ton prochain œuf en fera éclore une.",
+          "Ainda não há fusões. Escolha Fusões no Início e seu próximo ovo vai chocar uma.",
+          "Noch keine Fusion. Wähle Fusionen auf der Startseite, dann schlüpft aus deinem nächsten Ei eine.",
+          "Слияний пока нет. Выбери \"Слияния\" на главной, и из следующего яйца вылупится одно.")
+    }
+    var fusionDexNoMatch: String {
+        t("조건에 맞는 퓨전이 없어요.", "No fusion matches.", "条件に合うフュージョンはありません。", "Ninguna fusión coincide.",
+          "Aucune fusion ne correspond.", "Nenhuma fusão corresponde.", "Keine Fusion passt.", "Подходящих слияний нет.")
+    }
+    var fusionMadeOf: String {
+        t("섞인 포켓몬", "Fused from", "フュージョンのもと", "Fusión de", "Fusion de", "Fusão de", "Fusion aus", "Слияние из")
+    }
+    var fusionFirstHad: String {
+        t("처음 얻은 날", "First had", "はじめて手に入れた日", "Obtenida por primera vez", "Première obtention",
+          "Obtida pela primeira vez", "Zuerst erhalten", "Впервые получено")
+    }
+    var fusionGraduated: String {
+        t("졸업", "Graduated", "卒業", "Graduadas", "Diplômées", "Formadas", "Abgeschlossen", "Выпущено")
+    }
+    var fusionsOpenTitle: String {
+        t("퓨전이 열렸어요", "Fusions are open", "フュージョンが解放されました", "Las fusiones están abiertas",
+          "Les fusions sont ouvertes", "As fusões foram liberadas", "Fusionen sind freigeschaltet", "Слияния открыты")
+    }
+    var fusionsOpenBody: String {
+        t("도감의 절반을 채웠어요. 홈에서 퓨전을 고르면 알에서 두 포켓몬의 퓨전이 태어나요.",
+          "You filled half the Pokédex. Choose Fusions on Home and your eggs hatch fusions of two Pokémon.",
+          "図鑑の半分がうまりました。ホームでフュージョンを選ぶと、タマゴから2匹のポケモンのフュージョンが生まれます。",
+          "Completaste la mitad de la Pokédex. Elige Fusiones en Inicio y tus huevos harán nacer fusiones de dos Pokémon.",
+          "Tu as rempli la moitié du Pokédex. Choisis Fusions sur l'Accueil et tes œufs feront éclore des fusions de deux Pokémon.",
+          "Você completou metade da Pokédex. Escolha Fusões no Início e seus ovos vão chocar fusões de dois Pokémon.",
+          "Du hast den halben Pokédex gefüllt. Wähle Fusionen auf der Startseite, dann schlüpfen aus deinen Eiern Fusionen aus zwei Pokémon.",
+          "Ты заполнил половину покедекса. Выбери \"Слияния\" на главной, и из яиц будут вылупляться слияния двух покемонов.")
+    }
+    var rareCandyNotForFusions: String {
+        t("이상한사탕은 퓨전에게 효과가 없어요. 퓨전 사탕을 써요.", "Rare Candies do nothing for a fusion: use Fusion Candies.",
+          "ふしぎなアメはフュージョンには効きません。フュージョンアメを使ってください。",
+          "Los Caramelos Raros no le hacen nada a una fusión: usa Caramelos Fusión.",
+          "Les Bonbons Rares ne font rien à une fusion : utilise des Bonbons Fusion.",
+          "Os Doces Raros não fazem nada numa fusão: use Doces Fusão.",
+          "Sonderbonbons wirken bei einer Fusion nicht: Nimm Fusionsbonbons.",
+          "Редкие конфеты не действуют на слияние: используй конфеты слияния.")
+    }
+    func fusionGoalText(_ goal: FusionGoal) -> String {
+        switch goal {
+        case .starters: t("스타팅 포켓몬끼리 퓨전", "Final starters fused with another", "スターター同士のフュージョン",
+                          "Iniciales finales fusionados entre sí", "Starters finaux fusionnés entre eux", "Iniciais finais fundidos entre si",
+                          "Finale Starter miteinander fusioniert", "Финальные стартеры, слитые друг с другом")
+        case .typePairs: t("타입 조합", "Pairs of types", "タイプの組み合わせ", "Pares de tipos", "Paires de types", "Pares de tipos",
+                           "Typenpaare", "Пары типов")
+        case .legendaryGroups: t("전설의 그룹", "Groups of legendaries", "伝説のグループ", "Grupos de legendarios",
+                                 "Groupes de légendaires", "Grupos de lendários", "Legendären-Gruppen", "Группы легендарных")
+        case .hundredFusions: t("졸업한 퓨전", "Fusions graduated", "卒業したフュージョン", "Fusiones graduadas",
+                                "Fusions diplômées", "Fusões formadas", "Abgeschlossene Fusionen", "Выпущенные слияния")
+        case .labBoss: t("홍련섬 연구소 보스 포획", "The Cinnabar Lab's boss caught", "グレンじまのけんきゅうじょのボスを捕獲",
+                         "Jefe del Laboratorio de Isla Canela capturado", "Boss du Labo de Cramois'Île capturé",
+                         "Chefe do Laboratório da Ilha Cinnabar capturado", "Boss des Zinnober-Labors gefangen",
+                         "Босс лаборатории Синнабара пойман")
+        case .firstShiny: t("색이 다른 퓨전", "A shiny fusion", "色違いのフュージョン", "Una fusión variocolor", "Une fusion chromatique",
+                            "Uma fusão shiny", "Eine schillernde Fusion", "Шайни-слияние")
+        }
+    }
+    var fusionsNotOpenYet: String {
+        t("퓨전은 도감의 절반(513종)을 졸업하면 열려요.", "Fusions open once half the Pokédex (513 species) is graduated.",
+          "フュージョンは図鑑の半分（513種）を卒業すると解放されます。",
+          "Las fusiones se abren al graduar la mitad de la Pokédex (513 especies).",
+          "Les fusions s'ouvrent quand la moitié du Pokédex (513 espèces) est diplômée.",
+          "As fusões abrem quando metade da Pokédex (513 espécies) estiver formada.",
+          "Fusionen öffnen sich, sobald der halbe Pokédex (513 Arten) abgeschlossen ist.",
+          "Слияния открываются, когда выпущена половина покедекса (513 видов).")
+    }
+    // A fusion is drawn whole (custom sprites), not a head on a body: the player just picks 2 Pokémon (Killian, 2026-12-09).
+    var superSplicersPick: String {
+        t("포켓몬 2마리를 골라요", "Pick 2 Pokémon", "ポケモンを2匹選んでください", "Elige 2 Pokémon",
+          "Choisis 2 Pokémon", "Escolha 2 Pokémon", "Wähle 2 Pokémon", "Выбери 2 покемонов")
+    }
+    var fusionEggName: String {
+        t("퓨전 알", "Fusion Egg", "フュージョンのタマゴ", "Huevo de fusión", "Œuf de fusion", "Ovo de fusão", "Fusions-Ei", "Яйцо слияния")
     }
     func eggName(_ tier: Rarity?) -> String {
         switch tier {

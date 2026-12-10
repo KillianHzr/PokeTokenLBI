@@ -36,6 +36,8 @@ struct ItemIconView: View {
         case .sawsbuckSeasons: .tier(.uncommon)
         case .furfrouTrims, .vivillonPatterns, .unownLetters: .tier(.rare)
         case .fossilEgg: .fossil
+        // Every fusion egg is the fusion egg drawn.
+        case _ where kind.isFusionEgg: .fusion
         // #135's achievements: the egg they give, when they give one.
         case _ where kind.moreFormsSpecies != nil:
             kind.achievementRewards.contains { $0.kind == .rareEgg } ? .tier(.rare)
@@ -51,12 +53,17 @@ struct ItemIconView: View {
 
     var body: some View {
         Group {
-            if let img {
+            if let species = kind.portraitSpeciesID {
+                SpriteView(speciesID: species, size: size)
+            } else if let img {
                 // 아이템 PNG 는 대체로 정사각(30×30)이라 늘려도 티가 안 났지만, 소스가 외부(PokeAPI
                 // items)라 비정사각이 섞이면 그대로 왜곡된다 — 스프라이트와 같은 SpriteFit 규율.
                 let fit = SpriteFit.size(for: img.size, box: size)
                 Image(nsImage: img).resizable().interpolation(.none)
                     .frame(width: fit.width, height: fit.height)
+                    // The DNA Reverser is the Splicers turned round, in other colours: the two never look alike.
+                    .scaleEffect(x: kind == .dnaReverser ? -1 : 1, y: 1)
+                    .hueRotation(.degrees(kind == .dnaReverser ? 150 : 0))
                     .frame(width: size, height: size)
             } else {
                 Text(kind.fallbackEmoji).font(.system(size: size))
@@ -1009,6 +1016,8 @@ struct CompanionHeader: View {
     var onOpenBonuses: (() -> Void)? = nil
     /// Opens an achievement the Pokémon raised counts for. nil = the goals are plain lines.
     var onOpenAchievement: ((ItemKind) -> Void)? = nil
+    /// Plays Tokedex 3's showcase again: the "i" beside the switch in fusion mode.
+    var onOpenFusionTour: (() -> Void)? = nil
     // 연출 상태 — 부화/진화 순간 흰 플래시 + 스프링 스케일(본가 진화 신 오마주)
     @State private var flashOpacity: Double = 0
     @State private var celebScale: CGFloat = 1
@@ -1063,7 +1072,20 @@ struct CompanionHeader: View {
     /// Its own property, out of `body`: the body is long enough for a newer compiler to give up on it.
     @ViewBuilder
     private var copyButton: some View {
-        if store.hasActive { CatchCopyButton(store: store).padding(.top, 6).padding(.trailing, 6) }
+        if store.hasActive, !store.isRaisingFusion {
+            CatchCopyButton(store: store).padding(.top, 6).padding(.trailing, 6)
+        }
+    }
+
+    /// The raised Pokémon, or fusion, or the egg.
+    @ViewBuilder
+    private var heroSprite: some View {
+        if let key = store.activeFusionKey {
+            FusionSpriteView(key: key, size: 80, shiny: store.currentIsShiny, bob: true)
+        } else {
+            SpriteView(speciesID: store.currentSpeciesID, size: 80, bob: true, animated: true,
+                       shiny: store.currentIsShiny, form: store.currentSpriteForm, egg: store.eggKind)
+        }
     }
 
     var body: some View {
@@ -1071,8 +1093,7 @@ struct CompanionHeader: View {
         let dexLinks = onOpenDexEntry == nil ? [:] : store.dexLinkTargets
         VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .center, spacing: 12) {
-                SpriteView(speciesID: store.currentSpeciesID, size: 80, bob: true, animated: true,
-                           shiny: store.currentIsShiny, form: store.currentSpriteForm, egg: store.eggKind)
+                heroSprite
                     .frame(width: 84, height: 84)
                     // A soft ground shadow under the Pokémon, on the hero card's glow.
                     .background(alignment: .bottom) {
@@ -1139,8 +1160,9 @@ struct CompanionHeader: View {
                         if store.currentHasGigantamaxFactor { GigantamaxFactorBadge(l: store.l, size: 11) }
                     }
                     if store.hasActive, let id = store.currentSpeciesID {
-                        let types = PokemonTypeData.typeNames(speciesID: id, form: store.currentForm,
-                                                              fallback: store.pokemonDetails(speciesID: id, form: store.currentForm)?.types)
+                        let types = store.activeFusionKey.map { $0.types.map(\.rawValue) }
+                            ?? PokemonTypeData.typeNames(speciesID: id, form: store.currentForm,
+                                                         fallback: store.pokemonDetails(speciesID: id, form: store.currentForm)?.types)
                         if !types.isEmpty { TypeBadges(types: types, language: store.language) }
                     }
                     if store.hasActive {
@@ -1207,10 +1229,28 @@ struct CompanionHeader: View {
                 Spacer()
             }
             let track = store.evolutionTrack
-            if store.hasActive, !track.isEmpty {
+            if store.hasActive, !store.isRaisingFusion, !track.isEmpty {
                 evolutionTrack(track, dexLinks: dexLinks)
             }
             ActiveGoalsList(store: store, onOpen: onOpenAchievement)
+            if store.fusionsOpen {
+                HStack(spacing: 6) {
+                    if !store.fusionsForced {
+                        Picker("", selection: Binding(get: { store.state.hatchMode }, set: { store.setHatchMode($0) })) {
+                            Text(store.l.hatchModePokemon).tag(HatchMode.pokemon)
+                            Text(store.l.hatchModeFusion).tag(HatchMode.fusion)
+                        }
+                        .pickerStyle(.segmented).labelsHidden().controlSize(.small)
+                        .hoverTip(store.l.hatchModeHelp)
+                    } else {
+                        Spacer(minLength: 0)
+                    }
+                    // In fusion mode, Tokedex 3's showcase again (Killian, 2026-12-10).
+                    if store.state.hatchMode == .fusion || store.fusionsForced, let onOpenFusionTour {
+                        CircleIconButton(systemImage: "info", help: store.l.showcaseReplayHint, action: onOpenFusionTour)
+                    }
+                }
+            }
             if let g = store.justGraduated {
                 Text(store.l.graduated(g))
                     .font(.caption2).foregroundStyle(Color.readableOrange)
@@ -1222,6 +1262,9 @@ struct CompanionHeader: View {
         .overlay(alignment: .topTrailing) { copyButton }
         // The current form's PokéAPI details, cached after the first fetch: they fill the individual's ability and
         // moves. Same ID as the sprite, so a disguised Ditto loads its disguise's.
+        .task(id: store.activeFusionKey) {
+            if let key = store.activeFusionKey { await store.loadFusionNames(key) }
+        }
         .task(id: store.currentSpeciesID.map { PokemonForm.detailsID(speciesID: $0, form: store.currentForm) }) {
             if store.hasActive, let id = store.currentSpeciesID {
                 await store.loadPokemonDetails(speciesID: id, form: store.currentForm)
@@ -1505,40 +1548,53 @@ struct CollectionView: View {
                 .frame(height: Self.contentHeight)
         } else {
             VStack(alignment: .leading, spacing: 6) {
-                HStack(spacing: 6) {
-                    PillPicker(selection: $nav.showingCollectionLog,
-                               options: [(false, store.l.dexTitle), (true, store.l.catchLogTitle)])
-                    // What is done and what is left, by generation, type and category (the owner, 2026-11-10).
-                    CircleIconButton(systemImage: "square.grid.3x3.fill", help: store.l.dexStatsButtonHint) {
-                        nav.showingCollectionStats = true
+                // Pokémon or fusions, once fusions are open or one was had: a switch, as on Home (Killian, 2026-12-09).
+                let hasFusions = store.fusionsOpen || !store.state.fusionDex.isEmpty
+                if hasFusions {
+                    Picker("", selection: $nav.dexShowsFusions) {
+                        Text(store.l.hatchModePokemon).tag(false)
+                        Text(store.l.hatchModeFusion).tag(true)
                     }
-                    // The costumed Pokémon, a lot each month (the owner, 2026-11-13).
-                    CircleIconButton(systemImage: "theatermasks.fill", help: store.l.costumesButtonHint) {
-                        nav.showingCostumes = true
-                    }
-                    // Every Mega and Gigantamax won, like the costumes (the owner, 2026-11-24).
-                    CircleIconButton(systemImage: "atom", help: store.l.battleFormsButtonHint) {
-                        nav.showingBattleForms = true
-                    }
+                    .pickerStyle(.segmented).labelsHidden().controlSize(.small)
                 }
-
-                filterToolbar
-
-                if nav.showingCollectionLog {
-                    catchLog
+                if hasFusions && nav.dexShowsFusions {
+                    FusionDexList(store: store)
                 } else {
-                    // The three scopes in one layout, by region with the same cells (the owner, 2026-11-18).
-                    FullDexView(store: store, searchText: searchText, missingOnly: nav.dexScope == .missing,
-                                shinyOnly: shinyOnly && nav.dexScope != .missing,
-                                shinyMissing: shinyOnly && nav.dexScope == .missing,
-                                favoritesOnly: favoritesOnly && nav.dexScope != .missing, evolutionFamily: evolutionFamily,
-                                scope: $nav.dexScope, caughtOnly: nav.dexScope == .caught,
-                                rarityFilter: $selectedRarity, sort: nav.dexScope == .caught ? dexSort : .numberAsc,
-                                returnAnchor: dexReturnAnchor.flatMap { anchor in
-                                    store.dexSpecies.first { $0.collectionID == anchor }?.id
-                                },
-                                onReturnAnchorUsed: { dexReturnAnchor = nil },
-                                onSelectSpecies: { sp in nav.dexDetailCollectionID = sp.collectionID })
+                    HStack(spacing: 6) {
+                        PillPicker(selection: $nav.showingCollectionLog,
+                                   options: [(false, store.l.dexTitle), (true, store.l.catchLogTitle)])
+                        // What is done and what is left, by generation, type and category (the owner, 2026-11-10).
+                        CircleIconButton(systemImage: "square.grid.3x3.fill", help: store.l.dexStatsButtonHint) {
+                            nav.showingCollectionStats = true
+                        }
+                        // The costumed Pokémon, a lot each month (the owner, 2026-11-13).
+                        CircleIconButton(systemImage: "theatermasks.fill", help: store.l.costumesButtonHint) {
+                            nav.showingCostumes = true
+                        }
+                        // Every Mega and Gigantamax won, like the costumes (the owner, 2026-11-24).
+                        CircleIconButton(systemImage: "atom", help: store.l.battleFormsButtonHint) {
+                            nav.showingBattleForms = true
+                        }
+                    }
+
+                    filterToolbar
+
+                    if nav.showingCollectionLog {
+                        catchLog
+                    } else {
+                        // The three scopes in one layout, by region with the same cells (the owner, 2026-11-18).
+                        FullDexView(store: store, searchText: searchText, missingOnly: nav.dexScope == .missing,
+                                    shinyOnly: shinyOnly && nav.dexScope != .missing,
+                                    shinyMissing: shinyOnly && nav.dexScope == .missing,
+                                    favoritesOnly: favoritesOnly && nav.dexScope != .missing, evolutionFamily: evolutionFamily,
+                                    scope: $nav.dexScope, caughtOnly: nav.dexScope == .caught,
+                                    rarityFilter: $selectedRarity, sort: nav.dexScope == .caught ? dexSort : .numberAsc,
+                                    returnAnchor: dexReturnAnchor.flatMap { anchor in
+                                        store.dexSpecies.first { $0.collectionID == anchor }?.id
+                                    },
+                                    onReturnAnchorUsed: { dexReturnAnchor = nil },
+                                    onSelectSpecies: { sp in nav.dexDetailCollectionID = sp.collectionID })
+                    }
                 }
             }
             .frame(height: Self.contentHeight)

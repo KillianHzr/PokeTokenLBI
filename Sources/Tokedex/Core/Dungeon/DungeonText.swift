@@ -460,6 +460,8 @@ extension L {
                                "Un Pokémon légendaire ou fabuleux qui te manque", "Um Pokémon lendário ou mítico que você ainda não tem",
                                "Ein legendäres oder mysteriöses Pokémon, das dir noch fehlt",
                                "Легендарный или мифический покемон, которого у тебя ещё нет")
+        case .fusionGraduated: t("졸업한 퓨전 하나", "A graduated fusion", "卒業したフュージョンひとつ", "Una fusión graduada",
+                                 "Une fusion diplômée", "Uma fusão formada", "Eine abgeschlossene Fusion", "Выпущенное слияние")
         }
     }
 
@@ -1321,6 +1323,8 @@ extension L {
                                 "Ilhas Seafoam", "Seeschauminseln", "Острова Сифоум")
         case .ceruleanCave: t("블루시티동굴", "Cerulean Cave", "ハナダのどうくつ", "Cueva Celeste", "Caverne Azurée",
                               "Caverna Celeste", "Azuria-Höhle", "Церулинская пещера")
+        case .cinnabarLab: t("홍련섬 연구소", "Cinnabar Lab", "グレンじまのけんきゅうじょ", "Laboratorio de Isla Canela",
+                             "Labo de Cramois'Île", "Laboratório da Ilha Cinnabar", "Labor der Zinnoberinsel", "Лаборатория Синнабара")
         case .mtCoronet: t("천관산", "Mt. Coronet", "テンガンざん", "Monte Corona", "Mont Couronné", "Monte Coronet",
                            "Kraterberg", "Гора Коронет")
         case .ruinsOfAlph: t("알프의 유적", "Ruins of Alph", "アルフのいせき", "Ruinas Alfa", "Ruines d'Alpha",

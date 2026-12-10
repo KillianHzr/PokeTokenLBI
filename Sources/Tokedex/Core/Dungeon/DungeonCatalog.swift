@@ -124,6 +124,8 @@ enum DungeonUnlock: Codable, Sendable, Hashable {
     case caughtBosses([DungeonID])
     /// A legendary or mythical still to find, the Ruins of Alph's boss (the owner, 2026-11-25).
     case legendaryLeft
+    /// A fusion graduated, the Cinnabar Lab's door (Killian, 2026-12-09).
+    case fusionGraduated
 }
 
 /// The thirteen dungeons (Q25, Q26: places of the series, their official names).
@@ -136,9 +138,16 @@ enum DungeonID: String, Codable, Sendable, CaseIterable {
     /// The villains' teams' hideouts (issue #180), one a team, of its tier (`VillainRules.hideout`): open while it
     /// keeps what it stole; they count for no tier, medal nor list.
     case skullHideout, magmaHideout, aquaHideout, galacticHideout, rocketHideout
+    /// The fusion dungeon (Killian, 2026-12-09): the Cinnabar Lab, where Mewtwo was made. Its wild Pokémon and bosses
+    /// are fusions; it counts for no tier, medal nor list, as the Ruins of Alph.
+    case cinnabarLab
 
     var isChallenge: Bool { self == .daily || self == .weekly }
     var isHideout: Bool { villain != nil }
+    /// Its wild Pokémon and bosses are fusions of two of its species (`cinnabarLab`).
+    var fusesItsPokemon: Bool { self == .cinnabarLab }
+    /// Outside the tiers: never counted to open the next tier, for a medal or in the dungeons' lists.
+    var isOffTheTiers: Bool { self == .ruinsOfAlph || self == .cinnabarLab || isChallenge || isHideout }
 
     /// The team whose hideout it is.
     var villain: VillainTeam? {
@@ -237,6 +246,15 @@ enum DungeonCatalog {
                            themeTypes: [.steel, .water, .ghost, .dragon],
                            wild: themed([.steel, .water, .ghost, .dragon], tier: .t4), bosses: [483, 484, 487],
                            unlocks: [.wonEvery(.t3), .legendariesGraduated(10), .caughtBosses(bossDungeons(before: id))])
+        case .cinnabarLab:
+            // Its wild Pokémon are fusions of two of these, its bosses fusions of two legendaries (`Expedition`).
+            return Dungeon(id: id, tier: .t4, teamSize: 6, rules: [], themeTypes: [.psychic],
+                           wild: FusionCatalog.memberIDs.filter { SpeciesInfo.lineRarity(of: $0) != .legendary
+                               && SpeciesInfo.all[$0]?.isLegendary != true && SpeciesBattleTable.all[$0] != nil }.sorted(),
+                           // Arceus stays the Hall of Origin's alone.
+                           bosses: FusionCatalog.memberIDs.filter { SpeciesInfo.lineRarity(of: $0) == .legendary
+                               && SpeciesInfo.isFinal($0) && SpeciesBattleTable.all[$0] != nil && $0 != arceusID }.sorted(),
+                           unlocks: [.fusionGraduated])
         case .ruinsOfAlph:
             // Q25, Q13: secret, opened once by a Treasure Map; its rules are drawn at random (`alphRules`). Its boss
             // is a legendary or mythical final species but Arceus, one the player has not (the owner, 2026-11-25: any
@@ -285,7 +303,7 @@ enum DungeonCatalog {
     /// The dungeons listed before this one whose bosses are set: the Ruins of Alph (any species), the challenges and
     /// the hideouts aside.
     static func bossDungeons(before id: DungeonID) -> [DungeonID] {
-        DungeonID.allCases.prefix { $0 != id }.filter { $0 != .ruinsOfAlph && !$0.isChallenge && !$0.isHideout }
+        DungeonID.allCases.prefix { $0 != id }.filter { !$0.isOffTheTiers }
     }
 
     /// These dungeons' bosses, each species once, in their order.

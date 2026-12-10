@@ -263,6 +263,18 @@ The villain teams (Skull, Magma, Aqua, Galactic and Rocket) each have a hideout,
 
 </details>
 
+<h2><img src="assets/readme/h-fusions.png" height="40" alt="Fusions"></h2>
+
+<p align="center"><img src="assets/readme/fusions.webp" width="72%" alt="Charizard and Gengar come apart into their own pixels, wind into a double helix and rebuild as their fusion; the camera pulls back until it is one tile in a wall of fusions, and Fusions. lands on it. Beside it, the fusion Pokédex."></p>
+
+Tokedex 3 adds **fusions**: two Pokémon in one, the 251,001 of Pokémon Infinite Fusion drawn by its artists. Once half
+the Pokédex has graduated (513 species), Home lets your eggs hatch fusions. The one raised evolves as usual while its
+partner stays as it is; fusions hatch and graduate three times faster, fight in the dungeons with their own types and
+stats, and fill a fusion Pokédex of their own. The Super Splicers make the fusion you pick, the DNA Reverser swaps its
+two Pokémon, Fusion Candies raise it, and the Cinnabar Lab is a dungeon of fused Pokémon under fused legendary bosses.
+Six achievements bring their artifacts, Mew's DNA and Mewtwo's Gene among them. The update opens on a short
+presentation, and the i beside the switch plays it again.
+
 <h2><img src="assets/readme/h-world.png" height="40" alt="Villains, events and luck"></h2>
 
 <p align="center"><img src="assets/readme/world.webp" width="87%" alt="Team Magma stealing Rare Candy on Home, the Advent calendar with today's box waiting, and the Luck screen with a score of 91."></p>
@@ -435,3 +447,6 @@ Tokedex is an **unofficial, non-commercial fan project**. It is **not affiliated
 <h2><img src="assets/readme/h-thanks.png" height="40" alt="Thanks"></h2>
 
 Tokedex grew out of [PokeTokenBar](https://github.com/chattymin/PokeTokenBar) by [chattymin](https://github.com/chattymin), which gave it its starting point. The app has been completely reworked since, but that is where it began: thank you.
+
+The fusion sprites are Pokémon Infinite Fusion's, drawn by the artists of its community; each one's credit is kept with
+the sprites, in [tokedex-fusion-sprites](https://github.com/KillianHzr/tokedex-fusion-sprites). Thank you to them.

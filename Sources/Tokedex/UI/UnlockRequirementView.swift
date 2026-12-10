@@ -28,6 +28,14 @@ struct UnlockRequirementView: View {
                 if !compact {
                     ProgressView(value: Double(min(count, needed)), total: Double(max(1, needed))).controlSize(.small)
                 }
+            case .fusions(let goal):
+                let progress = goal.progress(store.state)
+                counterRow(l.fusionGoalText(goal), count: min(progress.count, progress.needed), needed: progress.needed,
+                           met: progress.count >= progress.needed)
+                if !compact, progress.needed > 1 {
+                    ProgressView(value: Double(min(progress.count, progress.needed)), total: Double(progress.needed))
+                        .controlSize(.small)
+                }
             case .allPikachuCostumes:
                 let count = store.state.pikachuCostumes.count, needed = PikachuCostume.allCases.count
                 counterRow(l.allPikachuCostumesGoal, count: count, needed: needed, met: count >= needed)
