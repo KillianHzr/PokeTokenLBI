@@ -136,6 +136,8 @@ final class PopoverNavigation {
     var showingCostumes = false
     /// The battle forms (`BattleFormsScreen`), and its filter of the won ones, kept across openings.
     var showingBattleForms = false
+    /// Tokedex 3's showcase, over the whole popover (`UpdateShowcaseView`).
+    var showingShowcase = false
     /// The Pokédex switched to the fusions: a switch in the Pokédex, not a screen of its own (Killian, 2026-12-09).
     /// Kept across openings, like the segment.
     var dexShowsFusions = false { didSet { if dexShowsFusions != oldValue { dexDetailCollectionID = nil } } }
@@ -237,6 +239,7 @@ final class PopoverNavigation {
         showingCollectionStats = false
         showingCostumes = false
         showingBattleForms = false
+        showingShowcase = false
         showingRunHistory = false
         pastRun = nil
         replayBattle = nil
@@ -389,6 +392,19 @@ struct PopoverView: View {
             }
         }
         .animation(.easeOut(duration: 0.2), value: companion.formUnlockNews)
+        // Tokedex 3's showcase plays over the app, blurred and darkened under it (Killian, 2026-12-09), the popover
+        // at least as tall as the scene.
+        .blur(radius: nav.showingShowcase ? UpdateShowcaseView.blur : 0)
+        .frame(minHeight: nav.showingShowcase ? UpdateShowcaseView.minHeight : nil, alignment: .top)
+        .overlay {
+            if nav.showingShowcase {
+                UpdateShowcaseView(store: companion) {
+                    companion.markShowcaseSeen()
+                    withAnimation(.easeInOut(duration: 0.35)) { nav.showingShowcase = false }
+                }
+                .transition(.opacity)
+            }
+        }
         .environment(\.locale, companion.language.displayLocale)
     }
 
@@ -686,7 +702,22 @@ struct PopoverView: View {
         }
     }
 
+    /// Home, under Tokedex 3's banner while its showcase waits: the banner cannot be closed, and the rest waits
+    /// behind it until the showcase is seen (Killian, 2026-12-09).
     private var mainContent: some View {
+        let showcase = companion.showcasePending()
+        return VStack(alignment: .leading, spacing: 12) {
+            if showcase {
+                UpdateShowcaseBanner(store: companion) { withAnimation(.easeInOut(duration: 0.35)) { nav.showingShowcase = true } }
+            }
+            mainBody
+                .disabled(showcase)
+                .opacity(showcase ? 0.3 : 1)
+        }
+        .padding(PopoverMetrics.padding)
+    }
+
+    private var mainBody: some View {
         @Bindable var nav = nav
         return VStack(alignment: .leading, spacing: 12) {
             saveLockBanner
@@ -715,7 +746,10 @@ struct PopoverView: View {
                         } else {
                             CompanionHeader(store: companion, onOpenDexEntry: { nav.openDexEntry(collectionID: $0) },
                                             onOpenBonuses: { nav.showingBonuses = true },
-                                            onOpenAchievement: { nav.openAchievement($0) })
+                                            onOpenAchievement: { nav.openAchievement($0) },
+                                            onOpenFusionTour: {
+                                                withAnimation(.easeInOut(duration: 0.35)) { nav.showingShowcase = true }
+                                            })
                         }
                         header
                         providerStatusBanner   // 인시던트 있을 때만 — 한도 가용 여부와 무관(API 다운=한도 nil 케이스에도)
@@ -734,7 +768,6 @@ struct PopoverView: View {
             }
             footer
         }
-        .padding(PopoverMetrics.padding)
     }
 
     // MARK: 헤더 — 오늘 합계 + provider/토큰타입 분해

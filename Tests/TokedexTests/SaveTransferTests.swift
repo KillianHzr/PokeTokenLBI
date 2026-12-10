@@ -722,7 +722,8 @@ final class SaveTransferTests: XCTestCase {
                                      // Fusions: the egg incubating and its drawn partner, Home's choice, the fusion
                                      // Pokédex, the graduated fusions and the opening told: progress, as the Pokédex is.
                                      "eggIsFusion", "pendingFusionPartner", "hatchMode", "fusionDex", "graduatedFusions",
-                                     "fusionsAnnounced", "fusionBossesCaught", "favoriteFusions"]
+                                     "fusionsAnnounced", "fusionBossesCaught", "favoriteFusions",
+                                     "showcasesSeen"]
         let deviceLedger: Set<String> = ["installBaselineSet", "claimedTodayTokensByProvider", "lastDate"]
         let accountLedger: Set<String> = ["candyGrantTier", "candyWindowEpoch", "candyWindowPlan", "candyFeatureSeeded",
                                           "candyGrantsAsYouGo", "wishingPiecesGiven", "wearerEggsGiven"]

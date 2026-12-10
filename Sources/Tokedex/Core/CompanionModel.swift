@@ -1838,6 +1838,8 @@ struct CompanionState: Codable, Sendable, Equatable {
     var fusionBossesCaught = 0
     /// The fusions liked, by `FusionCatalog.code`: the ♥ filters of the fusion Pokédex and of the dungeon teams.
     var favoriteFusions: Set<Int> = []
+    /// The big updates' showcases played, or skipped by an install (`UpdateShowcase`): each plays once.
+    var showcasesSeen: Set<String> = []
     /// The fusions graduated, the individuals that can join a dungeon team (`GraduatedFusion`).
     var graduatedFusions: [GraduatedFusion] = []
     var wearerEggsGiven = false
@@ -2028,6 +2030,7 @@ struct CompanionState: Codable, Sendable, Equatable {
             .compactMap(\.value)
         fusionBossesCaught = c.lenient(Int.self, forKey: .fusionBossesCaught, default: 0)
         favoriteFusions = c.lenient(Set<Int>.self, forKey: .favoriteFusions, default: [])
+        showcasesSeen = c.lenient(Set<String>.self, forKey: .showcasesSeen, default: [])
         wearerEggsGiven = c.lenient(Bool.self, forKey: .wearerEggsGiven, default: false)
         factorCostumeEggsGiven = c.lenient(Bool.self, forKey: .factorCostumeEggsGiven, default: false)
         fossilEggsHatched = c.lenient(Int.self, forKey: .fossilEggsHatched, default: 0)

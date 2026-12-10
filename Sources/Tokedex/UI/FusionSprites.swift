@@ -46,6 +46,10 @@ actor FusionSpriteStore {
         return png
     }
 
+    /// A head's whole sheet: every fusion with that head, a body per cell (`cell`, `columns`), as Tokedex 3's wall of
+    /// fusions draws them.
+    func sheetImage(head: Int) async -> CGImage? { await sheet(head) }
+
     private func sheet(_ head: Int) async -> CGImage? {
         if let sheet = sheets[head] { return sheet }
         if let running = loading[head] { return await running.value }
@@ -120,6 +124,33 @@ actor FusionSpriteStore {
 
 import SwiftUI
 
+/// The fusion sprites drawn lately, for a view to show its sprite at once instead of its egg for a frame (Tokedex 3's
+/// showcase changes its fusions many times a second). The latest `limit` only.
+@MainActor
+enum FusionImageCache {
+    static let limit = 300
+    private static var images: [String: NSImage] = [:]
+    private static var order: [String] = []
+
+    private static func id(_ key: FusionKey, shiny: Bool) -> String {
+        "\(key.head)\(key.headForm?.rawValue ?? "").\(key.body)\(key.bodyForm?.rawValue ?? "")\(shiny ? "s" : "")"
+    }
+
+    static func cached(_ key: FusionKey, shiny: Bool) -> NSImage? { images[id(key, shiny: shiny)] }
+
+    static func load(_ key: FusionKey, shiny: Bool) async -> NSImage? {
+        let id = id(key, shiny: shiny)
+        if let image = images[id] { return image }
+        guard let image = await FusionSpriteStore.shared.data(key, shiny: shiny).flatMap(NSImage.init(data:)) else { return nil }
+        if images[id] == nil {
+            images[id] = image
+            order.append(id)
+            if order.count > limit { images[order.removeFirst()] = nil }
+        }
+        return image
+    }
+}
+
 /// A fusion's sprite, pixel for pixel like the Pokémon's, with the same light bob on Home.
 @MainActor
 struct FusionSpriteView: View {
@@ -129,6 +160,14 @@ struct FusionSpriteView: View {
     var bob = false
     @State private var image: NSImage?
     @State private var up = false
+
+    init(key: FusionKey, size: CGFloat = 80, shiny: Bool = false, bob: Bool = false) {
+        self.key = key
+        self.size = size
+        self.shiny = shiny
+        self.bob = bob
+        _image = State(initialValue: FusionImageCache.cached(key, shiny: shiny))
+    }
 
     var body: some View {
         ZStack {
@@ -142,7 +181,7 @@ struct FusionSpriteView: View {
         }
         .frame(width: size, height: size)
         .task(id: [key.head, key.body, shiny ? 1 : 0]) {
-            image = await FusionSpriteStore.shared.data(key, shiny: shiny).flatMap(NSImage.init(data:))
+            image = await FusionImageCache.load(key, shiny: shiny)
         }
         .onAppear {
             guard bob else { return }

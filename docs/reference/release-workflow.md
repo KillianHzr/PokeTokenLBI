@@ -24,7 +24,8 @@ happens from the merge into `main` to the player's app, and what goes with each 
 3. `scripts/publish-release.sh`:
    - Nothing to do when the commit already carries a `vX.Y.Z` tag (a run again, by hand).
    - The version: `scripts/next-version.sh`, the latest plain `vX.Y.Z` tag plus one in the last place, never at or
-     below the version local builds have (`VERSION="${PTB_VERSION:-2.5.6}"` in `scripts/build-app.sh`). The first
+     below the version local builds have (`VERSION="${PTB_VERSION:-3.0.0}"` in `scripts/build-app.sh`; 2.5.6 until
+     Tokedex 3, the fusions, published as 3.0.1). The first
      release is therefore 2.5.7, or the next patch after the highest `v*` tag the repository holds (it may still hold
      the tags of the project Tokedex came from). Nobody bumps a number by hand. Only patches are automatic: for a
      minor or major step, raise that default in `build-app.sh` (to 2.6.0, say) in the merge, and the release is the

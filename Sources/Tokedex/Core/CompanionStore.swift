@@ -2502,6 +2502,13 @@ final class CompanionStore {
         }
     }
 
+    /// Tokedex 3's showcase played (or skipped by an install), kept in the save (`UpdateShowcase`).
+    func markShowcaseSeen() {
+        guard !state.showcasesSeen.contains(UpdateShowcase.current) else { return }
+        state.showcasesSeen.insert(UpdateShowcase.current)
+        save()
+    }
+
     /// A hatch's shiny odds, 1 in this many: Mew's DNA brings a fusion's to 24, or keeps better ones.
     nonisolated static func fusionShinyDenominator(_ usual: UInt64, mewDNA: Bool) -> UInt64 {
         mewDNA ? min(usual, CollectorBonus.mewDNAShinyDenominator) : usual
