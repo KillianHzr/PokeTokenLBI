@@ -97,10 +97,12 @@ extension View {
 @Observable
 final class PopoverNavigation {
     var showSettings = false { didSet { if showSettings { dexDetailCollectionID = nil } } }
-    var tab: PopoverTab = .home { didSet { if tab != .collection { dexDetailCollectionID = nil } } }
+    var tab: PopoverTab = .home {
+        didSet { if tab != .collection { dexDetailCollectionID = nil; openedFusion = nil } }
+    }
     /// 일반적인 컬렉션 재진입에는 마지막 세그먼트를 유지하되, 대표 포켓몬 선택 진입점은 도감으로 강제한다.
     var showingCollectionLog = false {
-        didSet { if showingCollectionLog != oldValue { dexDetailCollectionID = nil } }
+        didSet { if showingCollectionLog != oldValue { dexDetailCollectionID = nil; openedFusion = nil } }
     }
     /// The usage recap takes over the popover like Settings does; closing the popover drops it.
     var showingRecap = false { didSet { if showingRecap { dexDetailCollectionID = nil } } }
@@ -140,7 +142,11 @@ final class PopoverNavigation {
     var showingShowcase = false
     /// The Pokédex switched to the fusions: a switch in the Pokédex, not a screen of its own (Killian, 2026-12-09).
     /// Kept across openings, like the segment.
-    var dexShowsFusions = false { didSet { if dexShowsFusions != oldValue { dexDetailCollectionID = nil } } }
+    var dexShowsFusions = false {
+        didSet { if dexShowsFusions != oldValue { dexDetailCollectionID = nil; openedFusion = nil } }
+    }
+    /// A fusion's page open in the fusion Pokédex (`FusionDetailView`), from its grid, its catch log or Home.
+    var openedFusion: FusionKey?
     var battleFormsWonOnly = false
     /// Every expedition that ended (#133), and one of them opened on its journal (`endedAt` names it).
     var showingRunHistory = false
@@ -263,6 +269,19 @@ final class PopoverNavigation {
         showSettings = false
         tab = .collection
         dexDetailCollectionID = collectionID   // last: the didSets above clear it
+    }
+
+    /// A fusion's page in the fusion Pokédex, as `openDexEntry` opens a Pokémon's.
+    func openFusion(_ key: FusionKey) {
+        showSettings = false
+        tab = .collection
+        dexShowsFusions = true
+        openedFusion = key   // last: the didSets above clear it
+    }
+
+    /// What a Pokédex link opens: a fusion's page for a `FusionLink`, else a Pokémon's.
+    func openDexLink(_ target: String) {
+        if let key = FusionLink.key(target) { openFusion(key) } else { openDexEntry(collectionID: target) }
     }
 
     /// The achievement the Achievements tab opens on, scrolled to and lit, then cleared.
@@ -744,7 +763,7 @@ struct PopoverView: View {
                         if companion.growthPaused {
                             PausedCompanionStrip(store: companion)
                         } else {
-                            CompanionHeader(store: companion, onOpenDexEntry: { nav.openDexEntry(collectionID: $0) },
+                            CompanionHeader(store: companion, onOpenDexEntry: { nav.openDexLink($0) },
                                             onOpenBonuses: { nav.showingBonuses = true },
                                             onOpenAchievement: { nav.openAchievement($0) },
                                             onOpenFusionTour: {

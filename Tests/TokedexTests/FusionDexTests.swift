@@ -94,4 +94,44 @@ final class FusionDexTests: XCTestCase {
         XCTAssertEqual(shown(query: "6.3"), [shiny, plain], "by number, head.body")
         XCTAssertEqual(shown(query: "bulbi"), [starter], "by name")
     }
+
+    /// Home's sprite of a fusion raised links to the fusion's page, not to a Pokémon's (Killian, 2026-12-10).
+    func testAFusionLinkOpensTheFusionsPage() {
+        let target = try? XCTUnwrap(FusionLink.target(venusaurOnCharizard))
+        XCTAssertEqual(target.flatMap(FusionLink.key), venusaurOnCharizard)
+        XCTAssertNil(FusionLink.key("4"), "a Pokémon's collection id is not a fusion")
+        let nav = PopoverNavigation()
+        nav.openDexLink(target ?? "")
+        XCTAssertEqual(nav.tab, .collection)
+        XCTAssertTrue(nav.dexShowsFusions)
+        XCTAssertEqual(nav.openedFusion, venusaurOnCharizard)
+        XCTAssertNil(nav.dexDetailCollectionID)
+        nav.dexShowsFusions = false
+        XCTAssertNil(nav.openedFusion, "back to the Pokémon, the fusion's page closes")
+        nav.openDexLink("6")
+        XCTAssertEqual(nav.dexDetailCollectionID, "6")
+        XCTAssertNil(nav.openedFusion)
+    }
+
+    /// The fusions' catch log: the fusions graduated under the grid's tools, each one the individual's own rarity.
+    func testTheFusionsCatchLog() {
+        func graduated(_ key: FusionKey, _ id: String, shiny: Bool = false, rarity: Rarity, at seconds: Double) -> GraduatedFusion {
+            GraduatedFusion(id: GraduatedFusion.idPrefix + id, key: key, isShiny: shiny, rarity: rarity, nature: .modest,
+                            profile: PokemonProfile.generate(seed: 2), caughtAt: date.addingTimeInterval(seconds))
+        }
+        let a = graduated(charizardOnVenusaur, "a", rarity: .rare, at: 0)
+        let b = graduated(charizardOnVenusaur, "b", shiny: true, rarity: .rare, at: 10)
+        let c = graduated(mewtwoOnDragonite, "c", rarity: .legendary, at: 20)
+        let titles = [charizardOnVenusaur: "Dracauzarre", mewtwoOnDragonite: "Melosse"]
+        func shown(shinyOnly: Bool = false, rarity: Rarity? = nil, sort: CompanionStore.CatchLogSortOption = .recentFirst)
+            -> [String] {
+            FusionDexList.visibleLog([a, b, c], query: "", shinyOnly: shinyOnly, favorites: nil, rarity: rarity, sort: sort,
+                                     searchText: { titles[$0] ?? "" }, title: { titles[$0] ?? "" }).map(\.id)
+        }
+        XCTAssertEqual(shown(), [c.id, b.id, a.id], "newest first")
+        XCTAssertEqual(shown(sort: .oldestFirst), [a.id, b.id, c.id])
+        XCTAssertEqual(shown(shinyOnly: true), [b.id])
+        XCTAssertEqual(shown(rarity: .legendary), [c.id])
+        XCTAssertEqual(shown(sort: .nameAsc), [a.id, b.id, c.id], "Dracauzarre, plain first, then Melosse")
+    }
 }

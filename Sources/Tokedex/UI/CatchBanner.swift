@@ -27,7 +27,8 @@ struct CatchBanner: View {
     /// What the banner says, read once from the store.
     struct Info: Equatable {
         var name: String
-        var number: Int
+        /// "#6", or a fusion's "#6.94" (Infinite Fusion's head.body).
+        var number: String
         var isShiny: Bool
         var rarity: Rarity?
         var types: [String]
@@ -50,12 +51,18 @@ struct CatchBanner: View {
 
     @MainActor
     static func info(_ store: CompanionStore) -> Info? {
-        // A fusion's banner is for a later lot: it has no Pokédex number of its own.
-        guard store.hasActive, !store.isRaisingFusion, let id = store.currentSpeciesID,
-              let active = store.state.active else { return nil }
+        guard store.hasActive, let id = store.currentSpeciesID, let active = store.state.active else { return nil }
         let ivTotal = active.profile.map { p in CompanionStore.ivKeyPaths.reduce(0) { $0 + p.ivs[keyPath: $1] } }
+        // A fusion: its Infinite Fusion number, its own types, and the fusion Pokédex's count.
+        if let key = store.activeFusionKey {
+            return Info(name: store.displayName, number: "#\(key.headNumber ?? key.head).\(key.bodyNumber ?? key.body)",
+                        isShiny: store.currentIsShiny, rarity: store.rarity, types: key.types.map(\.rawValue),
+                        nature: store.currentNature, ivTotal: ivTotal,
+                        dexLine: store.l.fusionDexCount(store.fusionDexCount, total: FusionCatalog.total),
+                        hatchedAt: active.raising?.hatchedAt)
+        }
         let progress = store.graduatedCollectionProgress
-        return Info(name: store.displayName, number: id, isShiny: store.currentIsShiny, rarity: store.rarity,
+        return Info(name: store.displayName, number: "#\(id)", isShiny: store.currentIsShiny, rarity: store.rarity,
                     types: PokemonTypeData.typeNames(speciesID: id, form: store.currentForm,
                                                      fallback: store.pokemonDetails(speciesID: id, form: store.currentForm)?.types),
                     nature: store.currentNature, ivTotal: ivTotal,
@@ -93,7 +100,7 @@ struct CatchBanner: View {
                     HStack(alignment: .firstTextBaseline, spacing: 6) {
                         Text(info.name).font(.system(size: 17, weight: .bold, design: .rounded))
                             .lineLimit(2).fixedSize(horizontal: false, vertical: true)
-                        Text("#\(info.number)").font(.system(size: 11, weight: .semibold, design: .rounded))
+                        Text(info.number).font(.system(size: 11, weight: .semibold, design: .rounded))
                             .foregroundStyle(.secondary).monospacedDigit()
                         if info.isShiny { Text("✨").font(.system(size: 12)) }
                     }
@@ -139,7 +146,12 @@ enum CatchImage {
                            await SpriteLoader.image(speciesID: $0, shiny: $1, form: $2)
                        }) async -> CGImage? {
         guard let info = CatchBanner.info(store), let id = store.currentSpeciesID else { return nil }
-        let sprite = await load(id, store.currentIsShiny, store.currentSpriteForm)
+        let sprite: NSImage?
+        if let key = store.activeFusionKey {
+            sprite = await FusionImageCache.load(key, shiny: store.currentIsShiny)
+        } else {
+            sprite = await load(id, store.currentIsShiny, store.currentSpriteForm)
+        }
         let renderer = ImageRenderer(content: CatchBanner(store: store, info: info, sprite: sprite)
             .environment(\.colorScheme, colorScheme))
         renderer.scale = scale

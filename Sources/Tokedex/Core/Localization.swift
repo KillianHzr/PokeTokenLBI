@@ -4006,6 +4006,18 @@ struct L {
           "Noch keine Fusion. Wähle Fusionen auf der Startseite, dann schlüpft aus deinem nächsten Ei eine.",
           "Слияний пока нет. Выбери \"Слияния\" на главной, и из следующего яйца вылупится одно.")
     }
+    func fusionLogCount(_ n: Int) -> String {
+        let count = String(n)
+        return t("졸업한 퓨전 \(count)마리", "\(count) fusion\(n == 1 ? "" : "s") graduated", "卒業したフュージョン \(count)匹",
+                 "\(count) fusi\(n == 1 ? "ón graduada" : "ones graduadas")", "\(count) fusion\(n > 1 ? "s" : "") diplômée\(n > 1 ? "s" : "")",
+                 "\(count) fus\(n == 1 ? "ão formada" : "ões formadas")", "\(count) abgeschlossene Fusion\(n == 1 ? "" : "en")",
+                 "Выпущено слияний: \(count)")
+    }
+    var fusionLogEmpty: String {
+        t("아직 졸업한 퓨전이 없어요.", "No fusion graduated yet.", "まだ卒業したフュージョンはいません。",
+          "Aún no hay fusiones graduadas.", "Aucune fusion diplômée pour l'instant.", "Nenhuma fusão formada ainda.",
+          "Noch keine Fusion abgeschlossen.", "Выпущенных слияний пока нет.")
+    }
     var fusionDexNoMatch: String {
         t("조건에 맞는 퓨전이 없어요.", "No fusion matches.", "条件に合うフュージョンはありません。", "Ninguna fusión coincide.",
           "Aucune fusion ne correspond.", "Nenhuma fusão corresponde.", "Keine Fusion passt.", "Подходящих слияний нет.")

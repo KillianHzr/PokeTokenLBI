@@ -725,6 +725,10 @@ struct EvolutionTrackView: View {
     var names: [Int: String] = [:]
     var dexLinks: [Int: String] = [:]
     var onOpenDexEntry: ((String) -> Void)? = nil
+    /// A fusion raised: each stage drawn as its fusion with this partner, fixed (Killian, 2026-12-10), a stage had
+    /// (`fusionsHad`) opening its fusion's page.
+    var fusionPartner: FusionPartner? = nil
+    var fusionsHad: Set<FusionKey> = []
 
     static let stopSize: CGFloat = 36
     static let waysPerLine = 8
@@ -787,8 +791,25 @@ struct EvolutionTrackView: View {
     }
 
     private func link(_ id: Int, caught: Bool) -> DexEntryLink {
-        DexEntryLink(target: caught ? dexLinks[id] : nil, hint: l.dexOpenEntryHint,
-                     accessibilityName: names[id], cornerRadius: Self.stopSize / 2, open: onOpenDexEntry)
+        if let partner = fusionPartner {
+            let key = partner.key(raisedID: id, raisedForm: form)
+            return DexEntryLink(target: fusionsHad.contains(key) ? FusionLink.target(key) : nil, hint: l.dexOpenEntryHint,
+                                accessibilityName: names[id], cornerRadius: Self.stopSize / 2, open: onOpenDexEntry)
+        }
+        return DexEntryLink(target: caught ? dexLinks[id] : nil, hint: l.dexOpenEntryHint,
+                            accessibilityName: names[id], cornerRadius: Self.stopSize / 2, open: onOpenDexEntry)
+    }
+
+    /// A stage's sprite: the fusion with the partner when one is raised, a silhouette while it was never had.
+    @ViewBuilder
+    private func stageSprite(_ id: Int, size: CGFloat, shiny: Bool, form: PokemonForm?, silhouette: Bool) -> some View {
+        if let partner = fusionPartner {
+            let key = partner.key(raisedID: id, raisedForm: form)
+            let had = fusionsHad.contains(key)
+            FusionSpriteView(key: key, size: size, shiny: shiny && had).brightness(had ? 0 : -1)
+        } else {
+            SpriteView(speciesID: id, size: size, shiny: shiny, form: form, isSilhouette: silhouette, sameScale: true)
+        }
     }
 
     private func ring<Content: View>(dashed: Bool, highlight: Color? = nil,
@@ -806,17 +827,18 @@ struct EvolutionTrackView: View {
         switch stop {
         case .reached(let id, let isCurrent):
             ring(dashed: false, highlight: isCurrent ? tint : nil) {
-                SpriteView(speciesID: id, size: Self.spriteSize, shiny: shiny,
-                           form: id == PikachuCostume.speciesID ? pikachuCostume?.form ?? form : form, sameScale: true)
+                stageSprite(id, size: Self.spriteSize, shiny: shiny,
+                            form: id == PikachuCostume.speciesID ? pikachuCostume?.form ?? form : form, silhouette: false)
             }
             .modifier(link(id, caught: true))
         case .coming(let id, let isCaught):
+            let known = fusionPartner.map { fusionsHad.contains($0.key(raisedID: id, raisedForm: form)) } ?? isCaught
             ring(dashed: true) {
-                SpriteView(speciesID: id, size: Self.spriteSize, form: form, isSilhouette: !isCaught, sameScale: true)
-                    .opacity(isCaught ? 0.6 : 0.5)
+                stageSprite(id, size: Self.spriteSize, shiny: false, form: form, silhouette: !isCaught)
+                    .opacity(known ? 0.6 : 0.5)
             }
             .modifier(link(id, caught: isCaught))
-            .accessibilityLabel(isCaught ? (names[id] ?? "") : l.unknownNextEvolution)
+            .accessibilityLabel(known ? (names[id] ?? "") : l.unknownNextEvolution)
         case .graduation:
             ring(dashed: true) {
                 Image(systemName: "graduationcap.fill").font(.system(size: 14)).foregroundStyle(tint)
@@ -866,12 +888,11 @@ struct EvolutionTrackView: View {
     }
 
     private func candidate(_ item: BranchEvolutionItem, size: CGFloat) -> some View {
-        SpriteView(speciesID: item.speciesID, size: size, shiny: item.isCollected && shiny,
-                   form: item.form ?? form, isSilhouette: !item.isCollected)
+        stageSprite(item.speciesID, size: size, shiny: item.isCollected && shiny, form: item.form ?? form,
+                    silhouette: !item.isCollected)
             .opacity(item.isCollected ? 0.8 : 0.55)
             .frame(width: size, height: size)
-            .modifier(DexEntryLink(target: item.isCollected ? dexLinks[item.speciesID] : nil, hint: l.dexOpenEntryHint,
-                                   accessibilityName: names[item.speciesID], cornerRadius: 5, open: onOpenDexEntry))
+            .modifier(link(item.speciesID, caught: item.isCollected))
             .hoverTip(item.isCollected ? collectedName(item) : l.unknownNextEvolution)
     }
 
@@ -1072,7 +1093,7 @@ struct CompanionHeader: View {
     /// Its own property, out of `body`: the body is long enough for a newer compiler to give up on it.
     @ViewBuilder
     private var copyButton: some View {
-        if store.hasActive, !store.isRaisingFusion {
+        if store.hasActive {
             CatchCopyButton(store: store).padding(.top, 6).padding(.trailing, 6)
         }
     }
@@ -1133,8 +1154,9 @@ struct CompanionHeader: View {
                     }
                     // Outermost, so the celebration overlays and animations above stay intact.
                     // An egg has no species (nil) and therefore no link.
+                    // A fusion raised opens its own page, not the page of the Pokémon it grows from.
                     .modifier(DexEntryLink(
-                        target: store.currentSpeciesID.flatMap { dexLinks[$0] },
+                        target: store.activeFusionKey.flatMap(FusionLink.target) ?? store.currentSpeciesID.flatMap { dexLinks[$0] },
                         hint: store.l.dexOpenEntryHint, accessibilityName: store.displayName,
                         cornerRadius: 12, open: onOpenDexEntry))
                 VStack(alignment: .leading, spacing: 4) {
@@ -1229,8 +1251,10 @@ struct CompanionHeader: View {
                 Spacer()
             }
             let track = store.evolutionTrack
-            if store.hasActive, !store.isRaisingFusion, !track.isEmpty {
+            if store.hasActive, !track.isEmpty {
                 evolutionTrack(track, dexLinks: dexLinks)
+                    // A fusion's stages are named as fusions: their names, loaded.
+                    .task(id: store.activeFusionKey) { await store.loadActiveFusionStageNames() }
             }
             ActiveGoalsList(store: store, onOpen: onOpenAchievement)
             if store.fusionsOpen {
@@ -1351,8 +1375,13 @@ struct CompanionHeader: View {
         let amount = store.hidesGrowthAmounts ? nil : TokenFormatter.compact(store.tokensToNext)
         let used = store.state.active?.usedAtStage ?? 0
         let percent = store.threshold > 0 ? min(used, store.threshold) * 100 / store.threshold : 0
+        let partner = store.state.active?.fusion
         let names = store.currentLine.map { line in
-            Dictionary(uniqueKeysWithValues: line.names.keys.map { ($0, line.localizedName($0, store.language)) })
+            Dictionary(uniqueKeysWithValues: line.names.keys.map { id in
+                (id, partner.flatMap { store.fusionName($0.key(raisedID: id, raisedForm: store.evolutionTrackForm),
+                                                         language: store.language) }
+                    ?? line.localizedName(id, store.language))
+            })
         } ?? [:]
         let percentText = (Double(percent) / 100).formatted(.percent.locale(store.language.displayLocale))
         return EvolutionTrackView(stops: track, progress: store.progress, tint: rarityColor(store.rarity),
@@ -1364,7 +1393,8 @@ struct CompanionHeader: View {
                                                                eta: store.timeToNext.map { l.etaAbout(l.shortDuration($0)) }),
                                   amount: amount,
                                   detail: amount == nil ? percentText : Self.progressDetail(used: used, total: store.threshold), l: l,
-                                  names: names, dexLinks: dexLinks, onOpenDexEntry: onOpenDexEntry)
+                                  names: names, dexLinks: dexLinks, onOpenDexEntry: onOpenDexEntry,
+                                  fusionPartner: partner, fusionsHad: partner == nil ? [] : Set(store.state.fusionDex.map(\.key)))
     }
 
     /// What is left before the track's next stop: that stage by name once caught, an evolution while it is a silhouette
@@ -1558,7 +1588,7 @@ struct CollectionView: View {
                     .pickerStyle(.segmented).labelsHidden().controlSize(.small)
                 }
                 if hasFusions && nav.dexShowsFusions {
-                    FusionDexList(store: store)
+                    FusionDexList(store: store, nav: navigation)
                 } else {
                     HStack(spacing: 6) {
                         PillPicker(selection: $nav.showingCollectionLog,

@@ -45,10 +45,22 @@ final class CatchBannerTests: XCTestCase {
         return image
     }
 
+    /// A fusion raised has its banner too: its Infinite Fusion number, its own types, the fusion Pokédex's count
+    /// (Killian, 2026-12-10: the copy button was missing on a fusion's card).
+    func testAFusionsBannerSaysWhoItIs() throws {
+        var mon = MonState(baseID: 4, pathIDs: [4, 5, 6], stageIndex: 2, usedAtStage: 0, rarity: .rare, totalForms: 3)
+        mon.fusion = FusionPartner(speciesID: 25, form: nil, isHead: true)
+        let s = try store(active: mon)
+        let info = try XCTUnwrap(CatchBanner.info(s))
+        XCTAssertEqual(info.number, "#25.6")
+        XCTAssertEqual(info.types, FusionKey(head: 25, body: 6).types.map(\.rawValue))
+        XCTAssertTrue(info.dexLine.contains("251"), info.dexLine)
+    }
+
     func testTheBannerSaysWhoItIs() throws {
         let s = try store(active: uxie())
         let info = try XCTUnwrap(CatchBanner.info(s))
-        XCTAssertEqual(info.number, 480)
+        XCTAssertEqual(info.number, "#480")
         XCTAssertEqual(info.rarity, .legendary)
         XCTAssertEqual(info.types, ["psychic"])
         XCTAssertEqual(info.nature, .naive)
