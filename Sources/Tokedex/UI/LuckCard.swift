@@ -1,5 +1,24 @@
 import SwiftUI
 
+/// A hatch's sprite on the Luck screen: a fusion's (`DexEntry.fusion`), a Ditto's, or its Pokémon's.
+@MainActor
+struct LuckHatchSprite: View {
+    let hatch: HatchLuck.Hatch
+    let size: CGFloat
+
+    var body: some View {
+        Group {
+            if let key = hatch.entry.fusion {
+                FusionSpriteView(key: key, size: size, shiny: hatch.entry.isShiny)
+            } else {
+                SpriteView(speciesID: hatch.isDitto ? PokemonOdds.dittoSpeciesID : hatch.entry.baseID, size: size,
+                           shiny: hatch.entry.isShiny, form: hatch.isDitto ? nil : hatch.entry.form, sameScale: true)
+            }
+        }
+        .frame(width: size, height: size)
+    }
+}
+
 /// One of the luckiest draws (`HatchLuck.Highlight`): a hatch's with its sprite and name, the journal's with its kind,
 /// each with its odds and day.
 @MainActor
@@ -26,9 +45,8 @@ struct HighlightRow: View {
     @ViewBuilder
     private var icon: some View {
         if let hatch {
-            SpriteView(speciesID: hatch.isDitto ? PokemonOdds.dittoSpeciesID : hatch.entry.baseID, size: 30,
-                       shiny: hatch.entry.isShiny, form: hatch.isDitto ? nil : hatch.entry.form, sameScale: true)
-                .frame(width: 30, height: 30)
+            LuckHatchSprite(hatch: hatch, size: 30)
+                .task(id: hatch.entry.fusion) { if let key = hatch.entry.fusion { await store.loadFusionNames(key) } }
         } else {
             Image(systemName: Self.symbol(highlight.criterion))
                 .font(.system(size: 15, weight: .semibold))

@@ -67,6 +67,24 @@ enum Changelog {
 
     static let days: [ChangelogDay] = [
         ChangelogDay(date: "2026-12-10", entries: [
+            .improved("2026-12-10-fusion-page-tabs", { $0.t(
+                "퓨전 페이지에도 포켓몬처럼 탭이 생겼어요. 개체별 IV·특성·육성 기록, 던전 기술, 가능한 특성, 두 포켓몬의 모든 기술을 볼 수 있고, 던전에서도 그 기술을 고를 수 있어요.",
+                "A fusion's page now has a Pokémon's tabs: each individual with its IVs, ability and raising record, its dungeon moves, its possible abilities and every move of its two Pokémon, which it can now pick in dungeons too.",
+                "フュージョンのページにもポケモンと同じタブができました。個体ごとの個体値・特性・育成記録、ダンジョンの技、なりうる特性、2匹のポケモンのすべての技が見られ、ダンジョンでもその技を選べます。",
+                "La página de una fusión ya tiene las pestañas de un Pokémon: cada ejemplar con sus IV, su habilidad y su registro de crianza, sus movimientos de mazmorra, sus habilidades posibles y todos los movimientos de sus dos Pokémon, que ahora también puede elegir en las mazmorras.",
+                "La fiche d'une fusion a maintenant les onglets d'un Pokémon : chaque individu avec ses IVs, son talent et son élevage, ses attaques de donjon, ses talents possibles et toutes les attaques de ses deux Pokémon, qu'elle peut aussi choisir en donjon.",
+                "A página de uma fusão agora tem as abas de um Pokémon: cada indivíduo com seus IVs, habilidade e registro de criação, seus golpes de masmorra, suas habilidades possíveis e todos os golpes dos seus dois Pokémon, que ela agora também pode escolher nas masmorras.",
+                "Die Seite einer Fusion hat jetzt die Tabs eines Pokémon: jedes Individuum mit seinen DVs, seiner Fähigkeit und seiner Aufzucht, seine Dungeon-Attacken, seine möglichen Fähigkeiten und alle Attacken seiner beiden Pokémon, die es jetzt auch in Dungeons wählen kann.",
+                "Страница слияния теперь с вкладками покемона: каждая особь со своими IV, способностью и записью выращивания, приёмы для подземелий, возможные способности и все приёмы двух покемонов, которые теперь можно выбрать и в подземельях.") }),
+            .improved("2026-12-10-fusion-goals-luck", { $0.t(
+                "키우는 퓨전도 홈 카드 아래에 졸업하면 진행되는 퓨전 업적을 보여 줘요. 행운 화면도 퓨전 부화를 셉니다(이로치·IV·숨겨진 특성).",
+                "Under Home's card, a fusion raised shows the fusion achievements its graduation will advance, and the Luck screen counts fusion hatches too (shiny, IVs, hidden ability).",
+                "育てているフュージョンも、ホームのカードの下に卒業で進むフュージョンの実績を表示します。運の画面もフュージョンの孵化を数えます（色違い・個体値・隠れ特性）。",
+                "Bajo la tarjeta de Inicio, una fusión en crianza muestra los logros de fusión que su graduación hará avanzar, y la pantalla de Suerte también cuenta las eclosiones de fusión (variocolor, IV, habilidad oculta).",
+                "Sous la carte de l'Accueil, une fusion en cours montre les succès de fusion que son diplôme fera avancer, et l'écran Chance compte aussi les éclosions de fusion (chromatique, IVs, talent caché).",
+                "Abaixo do cartão do Início, uma fusão em criação mostra as conquistas de fusão que sua formatura fará avançar, e a tela de Sorte também conta as eclosões de fusão (brilhante, IVs, habilidade oculta).",
+                "Unter der Karte der Startseite zeigt eine aufgezogene Fusion die Fusions-Erfolge, die ihr Abschluss voranbringt, und der Glücksbildschirm zählt auch Fusions-Schlüpfe (schillernd, DVs, versteckte Fähigkeit).",
+                "Под карточкой на главной выращиваемое слияние показывает достижения слияний, которые продвинет его выпуск, а экран удачи теперь учитывает и вылупления слияний (шайни, IV, скрытая способность).") }),
             .fixed("2026-12-10-fusion-mints-capsules", { $0.t(
                 "민트와 은빛·금빛 캡슐을 졸업한 퓨전에도 쓸 수 있어요. 홈에서 퓨전이 새것인지 중복인지도 보여 줘요.",
                 "Mints and Silver and Gold Capsules now work on graduated fusions too, and Home tells whether the fusion raised is new or a duplicate.",

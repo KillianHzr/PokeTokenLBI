@@ -181,4 +181,29 @@ final class FusionDexTests: XCTestCase {
         XCTAssertEqual(try store(firstAt: date.addingTimeInterval(1)).activeFusionIsNew, true)
         XCTAssertEqual(try store(firstAt: date.addingTimeInterval(-86_400)).activeFusionIsNew, false)
     }
+
+    /// A fusion's page and its dungeon picker list both halves' moves, the body's first, each with where it comes from.
+    func testAFusionLearnsBothHalvesMoves() {
+        func details(_ id: Int, _ moves: [String]) -> PokemonDetails {
+            PokemonDetails(speciesID: id, name: "\(id)", height: 1, weight: 1, baseExperience: nil, genderRate: 4,
+                           types: [], baseStats: [:], abilities: [],
+                           moves: moves.map { PokemonMoveOption(name: $0, learnMethods: []) })
+        }
+        let moves = FusionDetailView.learnableMoves(head: details(25, ["thunderbolt", "quick-attack"]),
+                                                    body: details(6, ["quick-attack", "flamethrower"]))
+        XCTAssertEqual(moves.map(\.name), ["quick-attack", "flamethrower", "thunderbolt"])
+        XCTAssertEqual(moves.map(\.fromHead), [true, false, true])
+        XCTAssertEqual(moves.map(\.fromBody), [true, true, false])
+    }
+
+    /// A save written before the raising record was kept reads its fusions without one.
+    func testAFusionSavedWithoutItsRaisingRecordStillReads() throws {
+        let fusion = GraduatedFusion(id: GraduatedFusion.idPrefix + "old", key: venusaurOnCharizard, isShiny: false,
+                                     rarity: .rare, nature: .modest, profile: nil, caughtAt: date)
+        var json = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(fusion)) as? [String: Any])
+        json["raising"] = nil
+        let read = try JSONDecoder().decode(GraduatedFusion.self, from: JSONSerialization.data(withJSONObject: json))
+        XCTAssertNil(read.raising)
+        XCTAssertEqual(read.key, fusion.key)
+    }
 }

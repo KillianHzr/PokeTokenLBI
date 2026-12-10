@@ -19,7 +19,7 @@ struct HatchLuck: Sendable {
 
     struct Hatch: Sendable {
         /// From 1, in hatch order.
-        let number: Int
+        var number: Int
         let entry: DexEntry
         let isActive: Bool
         let isDitto: Bool
@@ -148,9 +148,13 @@ struct HatchLuck: Sendable {
     /// not date, the Plates' achievements, taken as they are. `itemsSince`: when the player got each draw item, for
     /// hatches without a record (`CompanionStore.drawItemSince`). `draws`: the luck journal. `hiddenAbilities`: whether
     /// each line has a hidden ability to draw, by its first species, as far as known.
+    /// `fusions`: the fusions graduated and the one raised (`DexEntry.fusion`), each judged at its hatch on what a
+    /// fusion's hatch draws as a Pokémon's does: its shiny, at its odds then (Mew's DNA held from `mewDNASince`), its
+    /// IVs and its hidden ability. Its fusion is drawn otherwise: neither its rarity nor whether it is new is judged.
     init(entries: [DexEntry], includesActive: Bool, today: CompanionState, index: [BaseSpecies],
          itemsSince: [ItemKind: Date] = [:], draws: [LuckDraw] = [], expeditions: Int = 0,
-         hiddenAbilities: [Int: Bool] = [:], now: Date, players: Int = LuckScore.players) {
+         hiddenAbilities: [Int: Bool] = [:], fusions: [DexEntry] = [], mewDNASince: Date? = nil, now: Date,
+         players: Int = LuckScore.players) {
         let rarities = Dictionary(index.map { ($0.id, $0.rarity) }, uniquingKeysWith: { a, _ in a })
         let moments = Self.moments(entries: entries, today: today, itemsSince: itemsSince)
         let measured = moments.map { moment in
@@ -164,14 +168,29 @@ struct HatchLuck: Sendable {
         self.expeditions = expeditions
         stock = EggStock(today: today, entries: entries)
         let settled = stock.settle(slots)
-        var hatches: [Hatch] = []
+        // Each hatch at its date: the Pokémon in their order, the fusions among them.
+        var dated: [(date: Date, hatch: Hatch)] = []
+        var clock = Date.distantPast
         for (i, moment) in moments.enumerated() {
-            hatches.append(Self.hatch(number: i + 1, entry: moment.entry, isActive: includesActive && i == entries.count - 1,
-                                      slot: settled[i], source: moment.entry.hatch?.source,
-                                      possible: measured[i].filter { settled[i].possible.contains($0.egg) },
-                                      roll: moment.roll, hatch: moment.hatch, index: index, rarities: rarities,
-                                      hiddenAbilities: hiddenAbilities))
+            let date = max(Self.hatchedAt(of: moment.entry, after: moment.previous) ?? clock, clock)
+            clock = date
+            dated.append((date, Self.hatch(number: i + 1, entry: moment.entry,
+                                           isActive: includesActive && i == entries.count - 1,
+                                           slot: settled[i], source: moment.entry.hatch?.source,
+                                           possible: measured[i].filter { settled[i].possible.contains($0.egg) },
+                                           roll: moment.roll, hatch: moment.hatch, index: index, rarities: rarities,
+                                           hiddenAbilities: hiddenAbilities)))
         }
+        let firstHatch = entries.first.flatMap { $0.raising?.hatchedAt ?? $0.caughtAt }
+        for fusion in fusions {
+            guard let date = fusion.raising?.hatchedAt ?? fusion.caughtAt else { continue }
+            dated.append((date, Self.fusionHatch(fusion, at: date, today: today, itemsSince: itemsSince,
+                                                 mewDNASince: mewDNASince, firstHatch: firstHatch,
+                                                 hiddenAbilities: hiddenAbilities)))
+        }
+        let order = dated.indices.sorted { (dated[$0].date, $0) < (dated[$1].date, $1) }
+        var hatches = order.map { dated[$0].hatch }
+        for i in hatches.indices { hatches[i].number = i + 1 }
 
         // The timeline: each hatch at its moment, each day of the journal after the hatches before its last draw.
         var steps: [Step] = [], events: [[LuckEvent]] = []
@@ -185,10 +204,8 @@ struct HatchLuck: Sendable {
                 nextDay += 1
             }
         }
-        var clock = Date.distantPast
-        for (i, moment) in moments.enumerated() {
-            let date = max(Self.hatchedAt(of: moment.entry, after: moment.previous) ?? clock, clock)
-            clock = date
+        for (i, at) in order.enumerated() {
+            let date = dated[at].date
             addDays(before: date)
             steps.append(Step(kind: .hatch(i), date: date == .distantPast ? nil : date))
             events.append(hatches[i].events)
@@ -230,9 +247,9 @@ struct HatchLuck: Sendable {
         }
         highlights = Self.luckiest(hatches: hatches, draws: draws)
 
-        let dated = entries.compactMap(\.caughtAt).sorted()
-        if dated.count >= 2, let first = dated.first, dated.last!.timeIntervalSince(first) >= 86_400 {
-            hatchesPerWeek = Double(dated.count) / (now.timeIntervalSince(first) / (7 * 86_400))
+        let caught = (entries + fusions).compactMap(\.caughtAt).sorted()
+        if caught.count >= 2, let first = caught.first, caught.last!.timeIntervalSince(first) >= 86_400 {
+            hatchesPerWeek = Double(caught.count) / (now.timeIntervalSince(first) / (7 * 86_400))
         } else {
             hatchesPerWeek = nil
         }
@@ -521,23 +538,9 @@ struct HatchLuck: Sendable {
             events.append(LuckEvent(shape: .draws(.shiny, odds: shiny.odds, trials: 1, hits: shiny.hit ? 1 : 0),
                                     seed: seed("shiny")))
         }
-        // The IVs as the hatch drew them (`PokemonProfile.generate`): a Capsule since changes nothing.
-        let ivTotal = entry.profile.map { profile -> Int in
-            let ivs = PokemonProfile.generate(seed: profile.seed).ivs
-            return ivs.hp + ivs.attack + ivs.defense + ivs.specialAttack + ivs.specialDefense + ivs.speed
-        }
-        if let ivTotal {
-            events.append(LuckEvent(shape: .scale(.ivs, LuckScale.ivTotal, observed: ivTotal), seed: seed("ivs")))
-        }
-        // The hidden ability, once drawn, for a line that has one (as far as its details are known).
-        let hiddenAbility: Bool? = entry.profile.flatMap { profile in
-            guard profile.abilitySlot != nil, hiddenAbilities[entry.baseID] ?? true else { return nil }
-            return profile.abilityIsHidden
-        }
-        if let hiddenAbility {
-            events.append(LuckEvent(shape: .draws(.hiddenAbility, odds: 1 / Double(PokemonProfile.hiddenAbilityOneIn),
-                                                  trials: 1, hits: hiddenAbility ? 1 : 0), seed: seed("ability")))
-        }
+        let drawn = Self.individualDraws(entry, hasHiddenAbility: hiddenAbilities[entry.baseID] ?? true, seed: seed)
+        events += drawn.events
+        let ivTotal = drawn.ivTotal, hiddenAbility = drawn.hiddenAbility
         return Hatch(number: number, entry: entry, isActive: isActive, isDitto: isDitto, rarity: rarity, egg: known,
                      eggChosenByPlayer: source == .player && known != nil && !slot.isSure,
                      eggDeduced: source == .deduced && known != nil && !slot.isSure,
@@ -550,6 +553,62 @@ struct HatchLuck: Sendable {
                      isFormMystery: isFormMystery,
                      lineOdds: known == nil ? nil : all.first.map { isDitto ? $0.ditto : $0.line }, judged: judged,
                      tiers: tiers, ivTotal: ivTotal, hiddenAbility: hiddenAbility, events: events)
+    }
+
+    /// What every hatch draws for its individual: its IVs as drawn (`PokemonProfile.generate`), a Capsule since
+    /// changing nothing, and its hidden ability, once drawn, for a line that has one (as far as its details are known).
+    private static func individualDraws(_ entry: DexEntry, hasHiddenAbility: Bool, seed: (String) -> UInt64)
+        -> (ivTotal: Int?, hiddenAbility: Bool?, events: [LuckEvent]) {
+        var events: [LuckEvent] = []
+        let ivTotal = entry.profile.map { profile -> Int in
+            let ivs = PokemonProfile.generate(seed: profile.seed).ivs
+            return ivs.hp + ivs.attack + ivs.defense + ivs.specialAttack + ivs.specialDefense + ivs.speed
+        }
+        if let ivTotal {
+            events.append(LuckEvent(shape: .scale(.ivs, LuckScale.ivTotal, observed: ivTotal), seed: seed("ivs")))
+        }
+        let hiddenAbility: Bool? = entry.profile.flatMap { profile in
+            guard profile.abilitySlot != nil, hasHiddenAbility else { return nil }
+            return profile.abilityIsHidden
+        }
+        if let hiddenAbility {
+            events.append(LuckEvent(shape: .draws(.hiddenAbility, odds: 1 / Double(PokemonProfile.hiddenAbilityOneIn),
+                                                  trials: 1, hits: hiddenAbility ? 1 : 0), seed: seed("ability")))
+        }
+        return (ivTotal, hiddenAbility, events)
+    }
+
+    /// A fusion's hatch (`DexEntry.fusion`): its shiny at the odds of its hatch, with the items then held (Mew's DNA
+    /// from `mewDNASince`), its IVs and hidden ability. Its rarity and novelty come from the fusion's own draw, which
+    /// the replay does not make: not judged.
+    static func fusionHatch(_ entry: DexEntry, at date: Date, today: CompanionState, itemsSince: [ItemKind: Date],
+                            mewDNASince: Date?, firstHatch: Date?, hiddenAbilities: [Int: Bool]) -> Hatch {
+        var collection = today
+        collection.active = nil
+        collection.dex = []
+        collection.collectedFinals = []
+        let owned = Set(itemsSince.filter { $0.value < date }.keys)
+        let draw = HatchDraw(collection: collection, items: owned, rules: HatchRules(rolledAt: date, firstHatch: firstHatch))
+        let mewDNA = mewDNASince.map { $0 < date } ?? false
+        let odds = draw.alwaysShiny ? 1 : 1 / Double(CompanionStore.fusionShinyDenominator(draw.shinyDenominator, mewDNA: mewDNA))
+        func seed(_ part: String) -> UInt64 {
+            var hash: UInt64 = 0xcbf2_9ce4_8422_2325
+            for byte in "luck:\(entry.id):\(part)".utf8 { hash = (hash ^ UInt64(byte)) &* 0x100_0000_01b3 }
+            return hash
+        }
+        var judged: [Criterion: Judgement] = [:], events: [LuckEvent] = []
+        if odds < 1 {
+            judged[.shiny] = Judgement(odds: odds, hit: entry.isShiny)
+            events.append(LuckEvent(shape: .draws(.shiny, odds: odds, trials: 1, hits: entry.isShiny ? 1 : 0),
+                                    seed: seed("shiny")))
+        }
+        let halves = entry.fusion.map { [$0.head, $0.body].map(SpeciesInfo.baseID(of:)) } ?? [entry.baseID]
+        let drawn = individualDraws(entry, hasHiddenAbility: halves.contains { hiddenAbilities[$0] ?? true }, seed: seed)
+        return Hatch(number: 0, entry: entry, isActive: entry.caughtAt == nil, isDitto: false, rarity: entry.rarity,
+                     egg: nil, eggChosenByPlayer: false, eggDeduced: false, asksEgg: false, possibleEggs: [],
+                     lineOddsByEgg: [:], rarityOdds: OddsRange(low: 1, high: 1), bringsNew: false, newOdds: nil,
+                     isFormMystery: false, lineOdds: nil, judged: judged, tiers: [:], ivTotal: drawn.ivTotal,
+                     hiddenAbility: drawn.hiddenAbility, events: events + drawn.events)
     }
 
     /// An egg's outcomes for the score, each worth its points (`LuckScore.points`): the rarity's of doing at least as

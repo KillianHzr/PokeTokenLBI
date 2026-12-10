@@ -1566,6 +1566,14 @@ read_when:
 
 ## 표시·UI
 
+- **A view or count that assumes the one raised is a Pokémon.** With a fusion raised, the Luck screen marked the last
+  Pokémon of the Pokédex "raising": it passed `includesActive: state.active != nil`, while `dexEntries` leaves a fusion
+  out (`activeDexEntry` is nil for one). Around it, every screen made for a Pokémon missed the fusions: Mints and
+  Capsules, Home's goals and New badge, the graduation line, the page's tabs, the Luck replay (owner, 2026-12-10: "il y a
+  plein d'oublis"). **Why missed:** each fusion feature was tested on its own path; nothing walked a Pokémon's features
+  one by one with a fusion. Ask `activeDexEntry`/`fusionKey` rather than `state.active`, and when a screen doubles a
+  Pokémon's for fusions, list every feature of the Pokémon's and port each (`HatchLuckLoadingTests.
+  testTheFusionsHatchAmongThePokemon`, `FusionDexTests`).
 - **A row of a fixed count of cards is as wide as its widest content allows.** A six-place dungeon's team screen ran
   past both edges of the popover with six members of two types each (issue #205): `TeamMemberRow` laid its cards in an
   `HStack` that cannot shrink below its children, and each card's two type badges were `.fixedSize()` side by side,

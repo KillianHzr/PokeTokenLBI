@@ -1060,7 +1060,7 @@ final class CompanionStore {
         return suspense.outcomes.flatMap { ways(of: a, form: $0.form) }.filter { seen.insert($0).inserted }
     }
 
-    private func ways(of a: MonState, form: PokemonForm?) -> [[Int]] {
+    func ways(of a: MonState, form: PokemonForm?) -> [[Int]] {
         var ways: [[Int]] = []
         func walk(_ id: Int, _ path: [Int]) {
             let children = PokemonEvolutionData.children(of: id, form: form).filter { !path.contains($0) }
@@ -1076,7 +1076,8 @@ final class CompanionStore {
     /// still locked, a species' forms. Empty when it brings nothing new. Helps to choose whether to keep it. While its
     /// form is hidden, the goals every form it can carry advances, with the least any of them adds.
     var activeGoals: [ActiveGoal] {
-        guard let a = state.active, a.fusion == nil else { return [] }
+        guard let a = state.active else { return [] }
+        if a.fusion != nil { return activeFusionGoals }
         guard let suspense = formSuspense else {
             return goals(of: a, form: a.form, news: news(of: a, form: a.form, held: graduatedSpeciesForms,
                                                          shinyHeld: graduatedShinySpeciesForms))
@@ -2472,7 +2473,7 @@ final class CompanionStore {
         if let key = a.fusionKey {
             state.graduatedFusions.append(GraduatedFusion(
                 id: GraduatedFusion.idPrefix + (profile?.instanceID ?? UUID().uuidString), key: key, isShiny: a.isShiny,
-                rarity: a.rarity, nature: a.nature, profile: profile, caughtAt: clock()))
+                rarity: a.rarity, nature: a.nature, profile: profile, caughtAt: clock(), raising: a.raising))
         }
         let name = activeFusionName ?? ""
         justGraduated = name
@@ -5261,11 +5262,36 @@ final class CompanionStore {
         /// The luck journal (`LuckDraw`) and the expeditions ended.
         let draws: [LuckDraw]
         let expeditions: Int
+        /// The fusions graduated and the one raised, and since when Mew's DNA is held.
+        var fusions: [DexEntry] = []
+        var mewDNASince: Date?
     }
 
     var luckInputs: LuckInputs {
         LuckInputs(entries: dexEntries, drawItems: (ItemKind.drawItems + ItemKind.formerDrawItems).filter { itemCount($0) > 0 },
-                   eggsUsed: EggStock.used(in: state), draws: luckJournal, expeditions: state.dungeons.history.count)
+                   eggsUsed: EggStock.used(in: state), draws: luckJournal, expeditions: state.dungeons.history.count,
+                   fusions: fusionLuckEntries, mewDNASince: mewDNASince)
+    }
+
+    /// The fusions for the Luck screen (`HatchLuck`): each graduated, then the one raised, which has no catch date.
+    var fusionLuckEntries: [DexEntry] {
+        var entries = state.graduatedFusions.map(\.teamEntry)
+        if let a = state.active, let key = a.fusionKey {
+            var entry = DexEntry(id: "active-fusion", baseID: SpeciesInfo.baseID(of: key.body), finalID: key.body,
+                                 chainOrder: [key.body], rarity: a.rarity, caughtAt: nil, isShiny: a.isShiny,
+                                 nature: a.nature, profile: a.profile, form: key.bodyForm)
+            entry.fusion = key
+            entry.raising = a.raising
+            entries.append(entry)
+        }
+        return entries
+    }
+
+    /// When Mew's DNA came, held: the hundredth fusion graduated (`FusionGoal.hundredFusions`).
+    var mewDNASince: Date? {
+        guard itemCount(.mewDNA) > 0 else { return nil }
+        let dates = state.graduatedFusions.map(\.caughtAt).sorted()
+        return dates.count >= 100 ? dates[99] : .distantPast
     }
 
     /// Replays every hatch off the main thread once the species index is loaded, again only when its inputs changed.
@@ -5273,16 +5299,19 @@ final class CompanionStore {
         let inputs = luckInputs
         await loadHatchIndex()
         guard let index = hatchIndex, inputs != replayedLuckInputs else { return }
-        let today = state, includesActive = state.active != nil, now = clock()
+        // A fusion raised is among the fusions, not last of the Pokédex.
+        let today = state, includesActive = activeDexEntry != nil, now = clock()
         let itemsSince = Dictionary(uniqueKeysWithValues: inputs.drawItems.compactMap { item in
             drawItemSince(item).map { (item, $0) }
         })
         let luck = await Task.detached(priority: .userInitiated) {
             // Whether each line has a hidden ability to draw, from the details already on disk.
-            let hiddenAbilities = PokeAPIClient.cachedHiddenAbilities(Set(inputs.entries.map(\.baseID)))
+            let halves = inputs.fusions.compactMap(\.fusion).flatMap { [$0.head, $0.body].map(SpeciesInfo.baseID(of:)) }
+            let hiddenAbilities = PokeAPIClient.cachedHiddenAbilities(Set(inputs.entries.map(\.baseID) + halves))
             return HatchLuck(entries: inputs.entries, includesActive: includesActive, today: today, index: index,
                              itemsSince: itemsSince, draws: inputs.draws, expeditions: inputs.expeditions,
-                             hiddenAbilities: hiddenAbilities, now: now)
+                             hiddenAbilities: hiddenAbilities, fusions: inputs.fusions, mewDNASince: inputs.mewDNASince,
+                             now: now)
         }.value
         guard luckInputs == inputs else { return }
         hatchLuck = luck

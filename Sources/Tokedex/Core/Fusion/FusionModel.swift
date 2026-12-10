@@ -34,6 +34,8 @@ struct GraduatedFusion: Codable, Equatable, Sendable, Identifiable {
     var nature: PokemonNature?
     var profile: PokemonProfile?
     var caughtAt: Date
+    /// How it was raised (`RaisingRecord`), shown on its page as a Pokémon's.
+    var raising: RaisingRecord? = nil
 
     static let idPrefix = "fusion-"
     static func isFusionID(_ id: String) -> Bool { id.hasPrefix(idPrefix) }
@@ -45,6 +47,7 @@ struct GraduatedFusion: Codable, Equatable, Sendable, Identifiable {
                              rarity: rarity, caughtAt: caughtAt, isShiny: isShiny, nature: nature, profile: profile,
                              form: key.bodyForm)
         entry.fusion = key
+        entry.raising = raising
         return entry
     }
 }
