@@ -117,6 +117,7 @@ final class ReadmeShotsTests: XCTestCase {
             if only == nil || "dex".hasPrefix(only!) { try await filmDex(named, language, "dex\(suffix)") }
             if only == nil || "battle".hasPrefix(only!) { try await filmBattle(named, language, "battle\(suffix)") }
             if only == nil || "egg".hasPrefix(only!) { try await filmEgg(named, language, "egg\(suffix)") }
+            if only == nil || "fusion".hasPrefix(only!) { try await filmFusion(named, language, "fusion\(suffix)") }
         }
     }
 
@@ -325,6 +326,33 @@ final class ReadmeShotsTests: XCTestCase {
         scene.close()
     }
 
+    /// Tokedex 3's showcase as it begins: two Pokémon come apart into their pixels, wind into a double helix and
+    /// rebuild as their fusion; the camera pulls back onto a wall of fusions and "Fusions." lands on it.
+    private func filmFusion(_ named: CompanionState, _ language: AppLanguage, _ name: String) async throws {
+        let scene = try await Scene(state: named, language: language)
+        UpdateShowcaseView.chosen = FusionKey(head: 6, body: 94)
+        defer { UpdateShowcaseView.chosen = nil }
+        func view(_ t: Double) -> AnyView {
+            AnyView(UpdateShowcaseView(store: scene.companion, onDone: {}, frozenTime: t)
+                .environment(\.colorScheme, .dark)
+                .frame(width: PopoverMetrics.width, height: UpdateShowcaseView.minHeight)
+                .background(Color(nsColor: NSColor(calibratedWhite: 0.13, alpha: 1))))
+        }
+        let host = NSHostingView(rootView: view(0))
+        let window = Self.window(for: host, size: NSSize(width: PopoverMetrics.width, height: UpdateShowcaseView.minHeight))
+        // The pair's sprites, the fusion's and the wall's sheets.
+        try await Task.sleep(for: .milliseconds(max(wait, 10_000)))
+        let film = try Film(out.appendingPathComponent(name), host: host, window: window)
+        var t = 0.0
+        while t <= 7.3 {
+            host.rootView = view(t)
+            try await film.take()
+            t += 1.0 / 13
+        }
+        try film.finish()
+        scene.close()
+    }
+
     private typealias Page = (name: String, state: (inout CompanionState) -> Void,
                               setup: @MainActor (CompanionStore, PopoverNavigation) async throws -> Void,
                               scrolled: Double?)
@@ -361,6 +389,18 @@ final class ReadmeShotsTests: XCTestCase {
             ("shop", same, nav { $0.tab = .shop }, nil),
             ("achievements", same, nav { $0.tab = .achievements }, nil),
             ("dungeons", same, nav { $0.tab = .dungeons }, nil),
+            // The fusion Pokédex, the Pokédex switched to Fusions: a dozen had, some shiny, two liked.
+            ("fusiondex", { state in
+                let had: [(Int, Int, Bool)] = [(6, 94, false), (149, 248, false), (25, 6, true), (150, 149, false),
+                                               (94, 143, true), (130, 6, false), (144, 25, false), (133, 94, true),
+                                               (1, 7, false), (6, 3, false), (6, 3, true), (25, 133, false)]
+                state.fusionDex = had.enumerated().map { i, fusion in
+                    FusionDexEntry(key: FusionKey(head: fusion.0, body: fusion.1), isShiny: fusion.2,
+                                   firstAt: Date(timeIntervalSince1970: 1_796_000_000 + Double(i) * 3600))
+                }
+                state.favoriteFusions = Set([FusionKey(head: 6, body: 94), FusionKey(head: 150, body: 149)]
+                    .compactMap(FusionCatalog.code))
+            }, nav { $0.tab = .collection; $0.dexShowsFusions = true }, nil),
             ("expedition", same, expedition, nil),
             ("replay", same, { store, nav in
                 try await expedition(store, nav)
