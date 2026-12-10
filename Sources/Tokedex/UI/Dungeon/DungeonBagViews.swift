@@ -194,7 +194,8 @@ struct CapsuleScreen: View {
             }
             Text(l.itemDescription(kind)).font(.caption).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
-            if let id = selected, let entry = store.state.dex.first(where: { $0.id == id }) {
+            if let id = selected,
+               let entry = store.state.dex.first(where: { $0.id == id }) ?? store.graduatedFusionEntries.first(where: { $0.id == id }) {
                 if kind == .mint { mintDetail(entry, l) } else { detail(entry, l) }
             } else {
                 Text(l.dungeonCapsulePick).font(.caption.weight(.semibold))
@@ -305,8 +306,7 @@ struct CapsuleScreen: View {
     @ViewBuilder
     private func cell(_ entry: DexEntry, maxed: Bool = false) -> some View {
         let content = VStack(spacing: 2) {
-            SpriteView(speciesID: entry.finalID, size: 40, shiny: entry.isShiny, form: entry.form, isSilhouette: false,
-                       sameScale: true)
+            BattlerSprite(speciesID: entry.finalID, form: entry.form, fusion: entry.fusion, size: 40, shiny: entry.isShiny)
                 .opacity(maxed ? 0.35 : 1)
                 .overlay(alignment: .topTrailing) {
                     if store.isFavorite(entry) {
@@ -329,6 +329,9 @@ struct CapsuleScreen: View {
         .opacity(maxed ? 0.6 : 1)
         if maxed {
             content.contentShape(Rectangle()).hoverTip(store.l.dungeonCapsuleAllMaxed)
+        } else if let key = entry.fusion {
+            content.contentShape(Rectangle()).hoverTip(store.fusionName(key, language: store.language) ?? "")
+                .task(id: key) { await store.loadFusionNames(key) }
         } else {
             content.speciesNameTooltip(entry.finalID, form: entry.form, language: store.language)
         }
@@ -338,9 +341,9 @@ struct CapsuleScreen: View {
     private func detail(_ entry: DexEntry, _ l: L) -> some View {
         let ivs = entry.profile?.ivs
         HStack(spacing: 10) {
-            SpriteView(speciesID: entry.finalID, size: 56, shiny: entry.isShiny, form: entry.form, sameScale: true)
+            BattlerSprite(speciesID: entry.finalID, form: entry.form, fusion: entry.fusion, size: 56, shiny: entry.isShiny)
             VStack(alignment: .leading, spacing: 2) {
-                PokemonNameLabel(.pokemonSpecies, String(entry.finalID), language: store.language).font(.headline)
+                BattlerName(store: store, speciesID: entry.finalID, fusion: entry.fusion).font(.headline)
                 Text("IV \(total(entry))/186").font(.caption).foregroundStyle(.secondary).monospacedDigit()
                 if let nature = entry.nature {
                     Text("\(nature.name(store.language)) · \(Self.effect(of: nature, l))")
@@ -395,9 +398,9 @@ struct CapsuleScreen: View {
     @ViewBuilder
     private func mintDetail(_ entry: DexEntry, _ l: L) -> some View {
         HStack(spacing: 10) {
-            SpriteView(speciesID: entry.finalID, size: 56, shiny: entry.isShiny, form: entry.form, sameScale: true)
+            BattlerSprite(speciesID: entry.finalID, form: entry.form, fusion: entry.fusion, size: 56, shiny: entry.isShiny)
             VStack(alignment: .leading, spacing: 3) {
-                PokemonNameLabel(.pokemonSpecies, String(entry.finalID), language: store.language).font(.headline)
+                BattlerName(store: store, speciesID: entry.finalID, fusion: entry.fusion).font(.headline)
                 if let nature = entry.nature {
                     HStack(spacing: 6) {
                         NatureBadge(nature: nature, language: store.language)

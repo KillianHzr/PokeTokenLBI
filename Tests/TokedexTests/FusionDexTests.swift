@@ -134,4 +134,51 @@ final class FusionDexTests: XCTestCase {
         XCTAssertEqual(shown(rarity: .legendary), [c.id])
         XCTAssertEqual(shown(sort: .nameAsc), [a.id, b.id, c.id], "Dracauzarre, plain first, then Melosse")
     }
+
+    /// Mints and Capsules reach the fusions graduated, each with its own nature and IVs (Killian, 2026-12-10).
+    func testMintsAndCapsulesReachAGraduatedFusion() throws {
+        var profile = PokemonProfile.generate(seed: 5)
+        profile.ivs.attack = 3
+        let fusion = GraduatedFusion(id: GraduatedFusion.idPrefix + "m", key: venusaurOnCharizard, isShiny: false, rarity: .rare,
+                                     nature: .modest, profile: profile, caughtAt: date)
+        var st = CompanionState()
+        st.installBaselineSet = true
+        st.lastDate = "2026-12-10"
+        st.graduatedFusions = [fusion]
+        st.inventory = [ItemKind.mint.rawValue: 1, ItemKind.silverCapsule.rawValue: 1]
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("fusionmint-\(UUID().uuidString).json")
+        try JSONEncoder().encode(st).write(to: url)
+        addTeardownBlock { try? FileManager.default.removeItem(at: url) }
+        let s = CompanionStore(fileURL: url)
+        XCTAssertTrue(s.mintCandidates.contains { $0.id == fusion.id })
+        XCTAssertTrue(s.capsuleCandidates.contains { $0.id == fusion.id })
+        let change = try XCTUnwrap(s.useMint(on: fusion.id))
+        XCTAssertEqual(change.from, .modest)
+        XCTAssertEqual(s.state.graduatedFusions[0].nature, change.to)
+        XCTAssertNotEqual(change.to, .modest)
+        XCTAssertTrue(s.useCapsule(.silverCapsule, on: fusion.id, stat: 1))
+        XCTAssertEqual(s.state.graduatedFusions[0].profile?.ivs.attack, 31)
+        XCTAssertEqual(s.itemCount(.mint), 0)
+        XCTAssertEqual(s.itemCount(.silverCapsule), 0)
+    }
+
+    /// Home's badge of a fusion raised: new when first had during this raise, a duplicate when had before.
+    func testHomeTellsANewFusionFromADuplicate() throws {
+        func store(firstAt: Date) throws -> CompanionStore {
+            var mon = MonState(baseID: 4, pathIDs: [4], stageIndex: 0, usedAtStage: 0, rarity: .rare, totalForms: 3)
+            mon.fusion = FusionPartner(speciesID: 25, form: nil, isHead: true)
+            mon.raising = RaisingRecord(hatchedAt: date)
+            var st = CompanionState()
+            st.installBaselineSet = true
+            st.lastDate = "2026-12-10"
+            st.active = mon
+            st.fusionDex = [FusionDexEntry(key: FusionKey(head: 25, body: 4), isShiny: false, firstAt: firstAt)]
+            let url = FileManager.default.temporaryDirectory.appendingPathComponent("fusionnew-\(UUID().uuidString).json")
+            try JSONEncoder().encode(st).write(to: url)
+            addTeardownBlock { try? FileManager.default.removeItem(at: url) }
+            return CompanionStore(fileURL: url)
+        }
+        XCTAssertEqual(try store(firstAt: date.addingTimeInterval(1)).activeFusionIsNew, true)
+        XCTAssertEqual(try store(firstAt: date.addingTimeInterval(-86_400)).activeFusionIsNew, false)
+    }
 }
