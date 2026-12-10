@@ -256,6 +256,17 @@ T3 던전을 하나 이기면 **오늘의 던전**(8층, 토큰 200M, 하루 한
 
 </details>
 
+<h2><img src="assets/readme/h-fusions-ko.png" height="44" alt="퓨전"></h2>
+
+<p align="center"><img src="assets/readme/fusions-ko.webp" width="72%" alt="리자몽과 팬텀이 자기 픽셀로 흩어져 이중 나선을 그리다 둘의 퓨전으로 다시 맞춰지고, 카메라가 물러나며 그 퓨전이 퓨전 벽의 한 칸이 됩니다. 옆에는 퓨전 도감."></p>
+
+Tokedex 3에는 **퓨전**이 있습니다. 포켓몬 두 마리가 하나가 된 모습으로, Pokémon Infinite Fusion의 아티스트들이 그린
+251,001가지입니다. 도감의 절반(513종)을 졸업하면 홈에서 알이 퓨전을 낳게 고를 수 있습니다. 키우는 쪽은 평소처럼
+진화하고 파트너는 그대로입니다. 퓨전은 3배 빨리 부화하고 졸업하며, 고유한 타입과 능력치로 던전에서 싸우고, 따로
+퓨전 도감을 채웁니다. 슈퍼 유전자쐐기로 원하는 퓨전을 만들고, 유전자 반전기로 두 포켓몬을 맞바꾸고, 퓨전 사탕으로
+키웁니다. 홍련섬 연구소는 퓨전 포켓몬과 전설 퓨전 보스가 있는 던전입니다. 퓨전 업적 6개가 뮤의 DNA, 뮤츠의 유전자
+같은 아티팩트를 줍니다. 업데이트하면 짧은 소개가 열리고, 스위치 옆 i로 다시 볼 수 있습니다.
+
 <h2><img src="assets/readme/h-world-ko.png" height="44" alt="악당, 이벤트, 운"></h2>
 
 <p align="center"><img src="assets/readme/world-ko.webp" width="87%" alt="홈에서 이상한 사탕을 훔치는 마그마단, 오늘의 상자가 기다리는 어드벤트 캘린더, 91점의 운 화면."></p>
@@ -426,3 +437,6 @@ Tokedex는 **비공식·비상업 팬 프로젝트**입니다. **Nintendo, Game 
 <h2><img src="assets/readme/h-thanks-ko.png" height="44" alt="감사의 말"></h2>
 
 Tokedex는 [chattymin](https://github.com/chattymin)님의 [PokeTokenBar](https://github.com/chattymin/PokeTokenBar)에서 출발했습니다. 그 뒤로 앱은 완전히 새로 만들어졌지만, 시작은 거기였습니다. 고맙습니다.
+
+퓨전 스프라이트는 Pokémon Infinite Fusion 커뮤니티의 아티스트들이 그린 것입니다. 스프라이트마다 작가 표기는
+[tokedex-fusion-sprites](https://github.com/KillianHzr/tokedex-fusion-sprites)에 함께 보관되어 있습니다. 고맙습니다.

@@ -3,7 +3,8 @@
 
 The pages are the app's production views drawn with a sample save, sample usage and sample limits, never the
 player's (Tests/TokedexTests/ReadmeShotsTests.swift): still pictures, and films taken picture by picture while what a
-view shows moves (today's tokens climbing, the limits filling, the Pokédex filling, a battle replayed, an egg hatching).
+view shows moves (today's tokens climbing, the limits filling, the Pokédex filling, a battle replayed, an egg hatching,
+two Pokémon fusing).
 This script draws everything around them in pixel art after the app icon: the banner, the red handheld that holds the
 pages, the section titles, the blue panels.
 
@@ -39,6 +40,7 @@ TITLES = {
     "pokedex": ("dex", {"en": "A Pokédex to fill", "ko": "채워 가는 도감", "ja": "埋めていく図鑑"}),
     "shop": ("candy", {"en": "Your tokens are currency", "ko": "쓴 토큰이 곧 재화", "ja": "使ったトークンが通貨に"}),
     "dungeons": ("sword", {"en": "Dungeons", "ko": "던전", "ja": "ダンジョン"}),
+    "fusions": ("helix", {"en": "Fusions", "ko": "퓨전", "ja": "フュージョン"}),
     "world": ("star", {"en": "Villains, events and luck", "ko": "악당, 이벤트, 운", "ja": "悪の組織、イベント、運"}),
     "mac": ("mac", {"en": "On your Mac", "ko": "Mac 위에서", "ja": "Mac の上で"}),
     "install": ("box", {"en": "Install", "ko": "설치", "ja": "インストール"}),
@@ -341,6 +343,12 @@ def main():
             encode(f"dungeons{suffix}.webp",
                    strip([(lambda f: battle[f], 380), (shot(shots, "expedition" + suffix), 300)], frames=46, lift=[0, 40]),
                    quality=78)
+        if want("fusions"):
+            # The showcase's helix and wall, beside the fusion Pokédex; it opens on "Fusions." over the wall.
+            show = Reel(film(films, "fusion" + suffix), 360)
+            encode(f"fusions{suffix}.webp",
+                   strip([(lambda f: show[f], 360), (shot(shots, "fusiondex" + suffix), 320)], frames=len(show),
+                         lift=[0, 60]), quality=62, first=len(show) - 4)
         if want("shop"):
             still(f"shop{suffix}.webp", strip([(shot(shots, "shop" + suffix), 320), (shot(shots, "bag" + suffix), 320),
                                                (shot(shots, "achievements" + suffix), 320)], lift=[0, 70, 0])[0])

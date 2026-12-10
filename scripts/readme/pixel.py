@@ -132,6 +132,9 @@ ICONS = {
     # A heart, for the thanks.
     "heart": ("............", ".kkk...kkk..", "krrrk.krrrk.", "krwrrkrrrrk.", "krwrrrrrrrk.", "krrrrrrrrrk.",
               ".krrrrrrrk..", "..krrrrrk...", "...krrrk....", "....krk.....", ".....k......", "............"),
+    # A double helix, for the fusions.
+    "helix": ("..kk....kk..", ".kpk....kbk.", ".kpkyyyykbk.", "..kpk..kbk..", "...kpkkbk...", "....kpbk....",
+              "....kbpk....", "...kbkkpk...", "..kbk..kpk..", ".kbkyyyykpk.", ".kbk....kpk.", "..kk....kk.."),
     # A scroll, for the license.
     "scroll": ("............", ".kkkkkkkkk..", "kwwwwwwwwwk.", "kwkkkkkkwwk.", ".kwwwwwwwk..", ".kwkkkkkwk..",
                ".kwwwwwwwk..", ".kwkkkkwwk..", ".kwwwwwwwkk.", "kwwwwwwwwwwk", ".kkkkkkkkkk.", "............"),
