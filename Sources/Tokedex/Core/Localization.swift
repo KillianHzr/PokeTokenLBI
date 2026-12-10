@@ -1177,6 +1177,18 @@ struct L {
           "Chromatique : 1 sur \(denominator)", "Shiny: 1 em \(denominator)", "Schillernd: 1 zu \(denominator)",
           "Шайни: 1 из \(denominator)")
     }
+    /// A fusion's graduation: it goes to the fusion Pokédex.
+    func graduatedFusion(_ name: String) -> String {
+        t("\(name) 졸업 → 퓨전 도감에 보존. 새 알이 도착했어요!",
+          "\(name) graduated → saved to the fusion Pokédex. A new egg has arrived!",
+          "\(name) 卒業 → フュージョン図鑑に保存。新しいタマゴが届きました！",
+          "\(name) se graduó → guardado en la Pokédex de fusiones. ¡Ha llegado un nuevo huevo!",
+          "\(name) a été diplômé → conservé dans le Pokédex des fusions. Un nouvel œuf est arrivé !",
+          "\(name) se formou → guardado na Pokédex de fusões. Chegou um novo ovo!",
+          "\(name) abgeschlossen → im Fusions-Pokédex gespeichert. Ein neues Ei ist da!",
+          "\(name) выпущен → сохранён в покедексе слияний. Прибыло новое яйцо!")
+    }
+
     func graduated(_ name: String) -> String {
         t("\(name) 졸업 → 도감에 보존. 새 알이 도착했어요!",
           "\(name) graduated → saved to the dex. A new egg has arrived!",

@@ -1276,7 +1276,7 @@ struct CompanionHeader: View {
                 }
             }
             if let g = store.justGraduated {
-                Text(store.l.graduated(g))
+                Text(store.justGraduatedFusion ? store.l.graduatedFusion(g) : store.l.graduated(g))
                     .font(.caption2).foregroundStyle(Color.readableOrange)
             }
         }
@@ -3759,6 +3759,12 @@ struct ActiveNewsBadges: View {
         let l = store.l
         let isMystery = store.activeNews?.mystery != nil
         let isNewForm = store.state.active?.hasNewForm == true
+        // A fusion raised: new to the fusion Pokédex, or one had before.
+        if let isNew = store.activeFusionIsNew {
+            Badge((isNew ? l.activeNewBadge : l.activeDuplicateBadge).uppercased(), tint: isNew ? .green : .secondary,
+                  style: .tinted)
+                .lineLimit(1).fixedSize()
+        }
         if isMystery {
             Badge(l.formMysteryBadge.uppercased(), tint: .blue, style: .tinted)
                 .lineLimit(1).fixedSize()

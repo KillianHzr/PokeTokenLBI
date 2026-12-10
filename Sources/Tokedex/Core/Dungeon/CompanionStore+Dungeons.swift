@@ -855,7 +855,7 @@ extension CompanionStore {
 
     /// The graduated Pokémon a Capsule can raise: those with an IV under 31.
     var capsuleCandidates: [DexEntry] {
-        state.dex.filter { entry in
+        (state.dex + graduatedFusionEntries).filter { entry in
             !entry.isReleased && entry.profile.map { p in Self.ivKeyPaths.contains { p.ivs[keyPath: $0] < 31 } } == true
         }
     }
@@ -881,7 +881,8 @@ extension CompanionStore {
 
     /// Its species' base stats added up, in its form.
     static func baseStatTotal(_ entry: DexEntry) -> Int {
-        SpeciesBattleTable.data(speciesID: entry.finalID, form: entry.form)?.baseStats.reduce(0, +) ?? 0
+        if let key = entry.fusion { return FusionMoves.battleData(key)?.baseStats.reduce(0, +) ?? 0 }
+        return SpeciesBattleTable.data(speciesID: entry.finalID, form: entry.form)?.baseStats.reduce(0, +) ?? 0
     }
 
     /// The Capsule screen's Pokémon: `query` read as the Pokédex reads it, the shiny ones alone when asked, in `sort`'s
@@ -913,10 +914,19 @@ extension CompanionStore {
 
     private func sortedItemTargets(_ kind: ItemKind, query: String, shinyOnly: Bool, favoritesOnly: Bool,
                                    sort: CapsuleSortOption) -> [DexEntry] {
-        var result = kind == .mint ? mintCandidates : state.dex.filter { !$0.isReleased && $0.profile != nil }
+        var result = kind == .mint ? mintCandidates
+            : (state.dex + graduatedFusionEntries).filter { !$0.isReleased && $0.profile != nil }
         if shinyOnly { result = result.filter(\.isShiny) }
         if favoritesOnly { result = result.filter { isFavorite($0) } }
-        if let matcher = DexSearchMatcher(query) { result = result.filter { matcher.matches($0) } }
+        if let matcher = DexSearchMatcher(query) {
+            // A fusion by its own name or Infinite Fusion's number, a Pokémon as the Pokédex finds it.
+            let typed = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased().trimmingCharacters(in: CharacterSet(charactersIn: "#"))
+            result = result.filter { entry in
+                guard let key = entry.fusion else { return matcher.matches(entry) }
+                let name = fusionName(key, language: language)?.lowercased() ?? ""
+                return name.contains(typed) || "\(key.headNumber ?? 0).\(key.bodyNumber ?? 0)".hasPrefix(typed)
+            }
+        }
         switch sort {
         case .strongest, .mostToGain:
             let keyed = result.map { (entry: $0, base: Self.baseStatTotal($0), gain: 186 - Self.ivTotal($0)) }

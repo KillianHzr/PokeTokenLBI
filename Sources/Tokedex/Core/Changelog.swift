@@ -67,6 +67,15 @@ enum Changelog {
 
     static let days: [ChangelogDay] = [
         ChangelogDay(date: "2026-12-10", entries: [
+            .fixed("2026-12-10-fusion-mints-capsules", { $0.t(
+                "민트와 은빛·금빛 캡슐을 졸업한 퓨전에도 쓸 수 있어요. 홈에서 퓨전이 새것인지 중복인지도 보여 줘요.",
+                "Mints and Silver and Gold Capsules now work on graduated fusions too, and Home tells whether the fusion raised is new or a duplicate.",
+                "ミントと銀・金のカプセルが卒業したフュージョンにも使えるようになり、ホームで育てているフュージョンが新しいか重複かも表示されます。",
+                "Las Mentas y las Cápsulas de Plata y de Oro ya funcionan también con las fusiones graduadas, e Inicio indica si la fusión que crías es nueva o repetida.",
+                "Les Menthes et les Capsules d'Argent et d'Or marchent aussi sur les fusions diplômées, et l'Accueil dit si la fusion en cours est nouvelle ou un doublon.",
+                "As Mentas e as Cápsulas de Prata e de Ouro agora funcionam também nas fusões formadas, e o Início diz se a fusão criada é nova ou repetida.",
+                "Minzen sowie Silber- und Goldkapseln wirken jetzt auch bei abgeschlossenen Fusionen, und die Startseite zeigt, ob die aufgezogene Fusion neu oder doppelt ist.",
+                "Мяты и серебряные и золотые капсулы теперь работают и на выпущенных слияниях, а главная показывает, новое ли выращиваемое слияние или повтор.") }),
             .improved("2026-12-10-fusion-card-and-log", { $0.t(
                 "키우는 퓨전도 포켓몬처럼 진화 트랙, 진행도, 복사할 이미지가 있어요. 홈에서 퓨전을 누르면 퓨전 페이지가 열리고, 퓨전 도감에 포획 로그가 생겼어요.",
                 "A fusion raised now has its evolution track, its progress and its image to copy, as a Pokémon does. Clicking it on Home opens its fusion page, and the fusion Pokédex has its catch log.",

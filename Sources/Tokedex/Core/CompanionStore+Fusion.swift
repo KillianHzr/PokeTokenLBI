@@ -56,6 +56,14 @@ extension CompanionStore {
         return PokemonNameDisplayStore.shared.names[resource].flatMap(language.resolveName)
     }
 
+    /// Whether the fusion raised, at its stage and shine, was first had during this raise (Home's "New"), or had
+    /// before (a duplicate); nil without a fusion raised, or for a raise that kept no hatch date.
+    var activeFusionIsNew: Bool? {
+        guard let a = state.active, let key = a.fusionKey, let hatchedAt = a.raising?.hatchedAt,
+              let first = state.fusionDex.first(where: { $0.key == key && $0.isShiny == a.isShiny })?.firstAt else { return nil }
+        return first >= hatchedAt
+    }
+
     /// The names of the fusions the raised one's line can become, for its evolution track.
     func loadActiveFusionStageNames() async {
         guard let partner = state.active?.fusion, let line = currentLine else { return }
