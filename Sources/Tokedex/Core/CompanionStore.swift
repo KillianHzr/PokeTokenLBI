@@ -65,6 +65,8 @@ final class CompanionStore {
     private(set) var justEvolvedTo: String?     // 이름(연출/문구)
     private var justRevealedForm: String?
     private(set) var justGraduated: String?
+    /// Whether `justGraduated` was a fusion: it went to the fusion Pokédex.
+    private(set) var justGraduatedFusion = false
     private var eventUntil: Date?
 
     /// 부화/진화 연출 트리거 — seq 증가로 UI 가 감지, 팝오버가 닫혀 있었어도 다음 오픈에 1회 재생.
@@ -2446,6 +2448,7 @@ final class CompanionStore {
         let name = formDisplayName(currentLine?.localizedName(finalID, state.language) ?? "",
                                    speciesID: finalID, form: a.form)
         justGraduated = name
+        justGraduatedFusion = false
         notifyCompanionEvent(l.notifGraduateTitle, l.notifGraduateBody(name))
         eventUntil = clock().addingTimeInterval(6)
         state.active = nil
@@ -2473,6 +2476,7 @@ final class CompanionStore {
         }
         let name = activeFusionName ?? ""
         justGraduated = name
+        justGraduatedFusion = true
         notifyCompanionEvent(l.notifGraduateTitle, l.notifGraduateBody(name))
         eventUntil = clock().addingTimeInterval(6)
         AppLog.write("graduate: fusion \(a.fusionKey.map { "\($0.head)/\($0.body)" } ?? "?") shiny=\(a.isShiny)")
@@ -2819,16 +2823,30 @@ final class CompanionStore {
 
     /// The graduated Pokémon a Mint can change: every one kept, never the Pokémon raised (the owner, 2026-11-09: "sur
     /// tous les pokémon comme les capsules, pas sur celui qui se diplôme").
-    var mintCandidates: [DexEntry] { state.dex.filter { !$0.isReleased } }
+    var mintCandidates: [DexEntry] { state.dex.filter { !$0.isReleased } + graduatedFusionEntries }
+
+    /// The fusions graduated as the Capsule and Mint screens list them: each its own nature and IVs, as a Pokémon's
+    /// (Killian, 2026-12-10: Mints and Capsules missed them).
+    var graduatedFusionEntries: [DexEntry] { state.graduatedFusions.map(\.teamEntry) }
 
     /// One Mint on a graduated Pokémon: its nature becomes another one, at random (the owner, 2026-11-09: "au
     /// hasard"). Nil, and nothing spent, without a Mint or for a Pokémon no Mint reaches. The nature it had (nil for
     /// a save older than natures) and the new one.
     @discardableResult
     func useMint(on entryID: String) -> (from: PokemonNature?, to: PokemonNature)? {
-        guard itemCount(.mint) > 0, let i = state.dex.firstIndex(where: { $0.id == entryID && !$0.isReleased }) else {
-            return nil
+        guard itemCount(.mint) > 0 else { return nil }
+        // A fusion graduated: its own nature.
+        if let f = state.graduatedFusions.firstIndex(where: { $0.id == entryID }) {
+            let current = state.graduatedFusions[f].nature
+            let pool = PokemonNature.allCases.filter { $0 != current }
+            let new = pool[Int(rng.next() % UInt64(pool.count))]
+            state.graduatedFusions[f].nature = new
+            changeBag(.mint, by: -1)
+            AppLog.write("mint: \(entryID) \(current?.rawValue ?? "-") -> \(new.rawValue)")
+            save()
+            return (current, new)
         }
+        guard let i = state.dex.firstIndex(where: { $0.id == entryID && !$0.isReleased }) else { return nil }
         let current = state.dex[i].nature
         let pool = PokemonNature.allCases.filter { $0 != current }
         let new = pool[Int(rng.next() % UInt64(pool.count))]
@@ -3109,6 +3127,13 @@ final class CompanionStore {
     /// A graduated Pokémon's profile, changed in place (a Capsule raises its IVs). Returns whether it has one.
     @discardableResult
     func changeProfile(of entryID: String, _ change: (inout PokemonProfile) -> Void) -> Bool {
+        // A fusion graduated keeps its own profile.
+        if let f = state.graduatedFusions.firstIndex(where: { $0.id == entryID }) {
+            guard var profile = state.graduatedFusions[f].profile else { return false }
+            change(&profile)
+            state.graduatedFusions[f].profile = profile
+            return true
+        }
         guard let i = state.dex.firstIndex(where: { $0.id == entryID }), var profile = state.dex[i].profile else { return false }
         change(&profile)
         state.dex[i].profile = profile

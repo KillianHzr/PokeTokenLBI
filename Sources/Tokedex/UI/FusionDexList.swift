@@ -2,10 +2,12 @@ import SwiftUI
 
 /// The fusion Pokédex, the Pokédex switched to Fusions: only the fusions had, never the missing ones (Killian,
 /// 2026-12-09), with the count out of every fusion there is, the Pokédex's own tools (search, shiny and ♥ filters,
-/// rarities, sort) and a page for each fusion, where it is liked.
+/// rarities, sort), its catch log of the fusions graduated, as the Pokémon's (Killian, 2026-12-10), and a page for each
+/// fusion, where it is liked, opened from the grid, the log or Home (`PopoverNavigation.openedFusion`).
 @MainActor
 struct FusionDexList: View {
     let store: CompanionStore
+    let nav: PopoverNavigation
 
     private static let cell: CGFloat = 56
     /// The catch log's orders that mean something for a fusion had: no "most caught", a fusion is had once.
@@ -16,13 +18,22 @@ struct FusionDexList: View {
     @State private var favoritesOnly = false
     @State private var rarity: Rarity?
     @State private var sort: CompanionStore.CatchLogSortOption = .recentFirst
-    @State private var opened: FusionDexEntry?
 
     var body: some View {
-        if let opened {
-            FusionDetailView(store: store, entry: opened) { self.opened = nil }
+        @Bindable var nav = nav
+        if let key = nav.openedFusion {
+            // Its page shows it as had: plain first, else shiny; one never had (Home's, a fusion's first stage) as is.
+            let had = store.state.fusionDex.filter { $0.key == key }
+            FusionDetailView(store: store, entry: had.first { !$0.isShiny } ?? had.first
+                                 ?? FusionDexEntry(key: key, isShiny: false, firstAt: store.currentDate)) {
+                nav.openedFusion = nil
+            }
         } else {
-            list
+            VStack(alignment: .leading, spacing: 8) {
+                PillPicker(selection: $nav.showingCollectionLog,
+                           options: [(false, store.l.dexTitle), (true, store.l.catchLogTitle)])
+                if nav.showingCollectionLog { log } else { list }
+            }
         }
     }
 
@@ -63,7 +74,7 @@ struct FusionDexList: View {
     }
 
     private func cell(_ entry: FusionDexEntry) -> some View {
-        Button { opened = entry } label: {
+        Button { nav.openedFusion = entry.key } label: {
             VStack(spacing: 2) {
                 FusionSpriteView(key: entry.key, size: Self.cell, shiny: entry.isShiny)
                     // A glyph says it, not the colours alone.
@@ -85,6 +96,69 @@ struct FusionDexList: View {
         .buttonStyle(.plain)
         .hoverTip(names(entry.key))
         .task(id: entry.key) { await store.loadFusionNames(entry.key) }
+    }
+
+    // MARK: The catch log
+
+    /// The fusions graduated, each an individual with its date, nature, level and IVs, under the same tools as the
+    /// grid; one opens its fusion's page.
+    private var log: some View {
+        let l = store.l
+        let all = store.state.graduatedFusions
+        let unrated = Self.visibleLog(all, query: searchText, shinyOnly: shinyOnly,
+                                      favorites: favoritesOnly ? store.state.favoriteFusions : nil, rarity: nil, sort: sort,
+                                      searchText: names, title: title)
+        let shown = rarity.map { r in unrated.filter { $0.rarity == r } } ?? unrated
+        return VStack(alignment: .leading, spacing: 8) {
+            toolbar
+            Text(l.fusionLogCount(all.count)).font(.caption).monospacedDigit()
+            if !all.isEmpty { logRarityChips(unrated) }
+            if all.isEmpty {
+                Text(l.fusionLogEmpty).font(.caption).foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top).padding(.top, 20)
+            } else if shown.isEmpty {
+                Text(l.fusionDexNoMatch).font(.caption).foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top).padding(.top, 20)
+            } else {
+                ScrollView {
+                    LazyVStack(alignment: .leading, spacing: 8) {
+                        ForEach(shown) { fusion in
+                            FusionLogRow(store: store, fusion: fusion) { nav.openedFusion = fusion.key }
+                        }
+                    }
+                    .reservesScrollerLane()
+                }
+            }
+        }
+    }
+
+    private func logRarityChips(_ fusions: [GraduatedFusion]) -> some View {
+        WrappingHStack(spacing: 4, lineSpacing: 4) {
+            ForEach(rarityDisplayOrder, id: \.self) { r in
+                let count = fusions.filter { $0.rarity == r }.count
+                Button {
+                    withAnimation(.easeInOut(duration: 0.15)) { rarity = rarity == r ? nil : r }
+                } label: {
+                    RarityTally(label: store.l.rarityLabel(r), count: count, color: rarityColor(r), isSelected: rarity == r)
+                }
+                .buttonStyle(.plain)
+                .disabled(count == 0 && rarity != r)
+                .hoverTip(store.l.dexFilterHint)
+            }
+        }
+    }
+
+    /// The fusions graduated the log shows, under the grid's search, filters and orders (`visible`); a rarity, the
+    /// individual's own.
+    static func visibleLog(_ all: [GraduatedFusion], query: String, shinyOnly: Bool, favorites: Set<Int>?, rarity: Rarity?,
+                           sort: CompanionStore.CatchLogSortOption, searchText: (FusionKey) -> String,
+                           title: (FusionKey) -> String) -> [GraduatedFusion] {
+        let rated = rarity.map { r in all.filter { $0.rarity == r } } ?? all
+        let entries = rated.map { FusionDexEntry(key: $0.key, isShiny: $0.isShiny, firstAt: $0.caughtAt) }
+        var left = Dictionary(grouping: rated.indices, by: { entries[$0] })
+        return visible(entries, query: query, shinyOnly: shinyOnly, favorites: favorites, rarity: nil, sort: sort,
+                       searchText: searchText, title: title)
+            .compactMap { entry in left[entry]?.popLast().map { rated[$0] } }
     }
 
     // MARK: Tools, as the Pokédex's
@@ -388,5 +462,68 @@ struct FusionDetailView: View {
         Text(text.uppercased())
             .font(.system(size: 10, weight: .bold, design: .rounded)).tracking(0.6)
             .foregroundStyle(.secondary)
+    }
+}
+
+/// A fusion graduated in the fusions' catch log, as a Pokémon's row: its rarity, shiny and ♥, nature, the fusion and its
+/// two Pokémon, when it graduated, its level and IVs. A click opens its fusion's page.
+@MainActor
+struct FusionLogRow: View {
+    let store: CompanionStore
+    let fusion: GraduatedFusion
+    let onOpen: () -> Void
+
+    var body: some View {
+        let l = store.l
+        let locale = store.language.displayLocale
+        let total = fusion.profile.map { p in
+            p.ivs.hp + p.ivs.attack + p.ivs.defense + p.ivs.specialAttack + p.ivs.specialDefense + p.ivs.speed
+        }
+        Button(action: onOpen) {
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(alignment: .top, spacing: 6) {
+                    WrappingHStack(spacing: 6, lineSpacing: 4) {
+                        Badge(l.rarityLabel(fusion.rarity).uppercased(), tint: .rarity(fusion.rarity), size: 10)
+                        if fusion.isShiny {
+                            Text("✨").font(.system(size: 10)).accessibilityLabel(l.dexShinyLabel)
+                        }
+                        if store.isFavorite(fusion: fusion.key) {
+                            Image(systemName: "heart.fill").font(.system(size: 10)).foregroundStyle(Color.pink)
+                                .accessibilityLabel(l.favoriteLabel)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    if let nature = fusion.nature {
+                        Text(nature.name(store.language)).font(.system(size: 11)).foregroundStyle(.secondary).fixedSize()
+                    }
+                }
+                HStack(spacing: 10) {
+                    FusionSpriteView(key: fusion.key, size: 60, shiny: fusion.isShiny)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(store.fusionName(fusion.key, language: store.language) ?? "…")
+                            .font(.system(size: 13, weight: .semibold)).lineLimit(1)
+                        HStack(spacing: 4) {
+                            SpriteView(speciesID: fusion.key.head, size: 24, form: fusion.key.headForm, sameScale: true)
+                            Image(systemName: "plus").font(.system(size: 8, weight: .bold)).foregroundStyle(.secondary)
+                            SpriteView(speciesID: fusion.key.body, size: 24, form: fusion.key.bodyForm, sameScale: true)
+                        }
+                        if let profile = fusion.profile, let total {
+                            Text("Lv. \(profile.level) · IV \(total)/186").font(.system(size: 11)).monospacedDigit()
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                    Spacer(minLength: 0)
+                }
+                Text(l.logGraduatedOn(fusion.caughtAt.formatted(.dateTime.day().month().hour().minute().locale(locale)) + " · "
+                                      + fusion.caughtAt.formatted(.relative(presentation: .named).locale(locale))))
+                    .font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(2)
+            }
+            .padding(8)
+            .background(Color.secondary.opacity(0.06))
+            .clipShape(RoundedRectangle(cornerRadius: 10))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .task(id: fusion.key) { await store.loadFusionNames(fusion.key) }
     }
 }

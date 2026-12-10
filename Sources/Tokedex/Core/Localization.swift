@@ -1177,6 +1177,18 @@ struct L {
           "Chromatique : 1 sur \(denominator)", "Shiny: 1 em \(denominator)", "Schillernd: 1 zu \(denominator)",
           "Шайни: 1 из \(denominator)")
     }
+    /// A fusion's graduation: it goes to the fusion Pokédex.
+    func graduatedFusion(_ name: String) -> String {
+        t("\(name) 졸업 → 퓨전 도감에 보존. 새 알이 도착했어요!",
+          "\(name) graduated → saved to the fusion Pokédex. A new egg has arrived!",
+          "\(name) 卒業 → フュージョン図鑑に保存。新しいタマゴが届きました！",
+          "\(name) se graduó → guardado en la Pokédex de fusiones. ¡Ha llegado un nuevo huevo!",
+          "\(name) a été diplômé → conservé dans le Pokédex des fusions. Un nouvel œuf est arrivé !",
+          "\(name) se formou → guardado na Pokédex de fusões. Chegou um novo ovo!",
+          "\(name) abgeschlossen → im Fusions-Pokédex gespeichert. Ein neues Ei ist da!",
+          "\(name) выпущен → сохранён в покедексе слияний. Прибыло новое яйцо!")
+    }
+
     func graduated(_ name: String) -> String {
         t("\(name) 졸업 → 도감에 보존. 새 알이 도착했어요!",
           "\(name) graduated → saved to the dex. A new egg has arrived!",
@@ -4005,6 +4017,18 @@ struct L {
           "Ainda não há fusões. Escolha Fusões no Início e seu próximo ovo vai chocar uma.",
           "Noch keine Fusion. Wähle Fusionen auf der Startseite, dann schlüpft aus deinem nächsten Ei eine.",
           "Слияний пока нет. Выбери \"Слияния\" на главной, и из следующего яйца вылупится одно.")
+    }
+    func fusionLogCount(_ n: Int) -> String {
+        let count = String(n)
+        return t("졸업한 퓨전 \(count)마리", "\(count) fusion\(n == 1 ? "" : "s") graduated", "卒業したフュージョン \(count)匹",
+                 "\(count) fusi\(n == 1 ? "ón graduada" : "ones graduadas")", "\(count) fusion\(n > 1 ? "s" : "") diplômée\(n > 1 ? "s" : "")",
+                 "\(count) fus\(n == 1 ? "ão formada" : "ões formadas")", "\(count) abgeschlossene Fusion\(n == 1 ? "" : "en")",
+                 "Выпущено слияний: \(count)")
+    }
+    var fusionLogEmpty: String {
+        t("아직 졸업한 퓨전이 없어요.", "No fusion graduated yet.", "まだ卒業したフュージョンはいません。",
+          "Aún no hay fusiones graduadas.", "Aucune fusion diplômée pour l'instant.", "Nenhuma fusão formada ainda.",
+          "Noch keine Fusion abgeschlossen.", "Выпущенных слияний пока нет.")
     }
     var fusionDexNoMatch: String {
         t("조건에 맞는 퓨전이 없어요.", "No fusion matches.", "条件に合うフュージョンはありません。", "Ninguna fusión coincide.",
