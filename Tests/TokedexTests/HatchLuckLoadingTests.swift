@@ -27,7 +27,8 @@ final class HatchLuckLoadingTests: XCTestCase {
     }
 
     private func store(provider: any PokeProviding = RosterProvider(), clock: Clock,
-                       items: [ItemKind] = [], dex: [DexEntry]? = nil, active: MonState? = nil) throws -> CompanionStore {
+                       items: [ItemKind] = [], dex: [DexEntry]? = nil, active: MonState? = nil,
+                       fusions: [GraduatedFusion] = []) throws -> CompanionStore {
         var st = CompanionState()
         st.installBaselineSet = true
         st.lastDate = "2026-10-20"
@@ -39,6 +40,7 @@ final class HatchLuckLoadingTests: XCTestCase {
         st.active = active ?? MonState(baseID: 37, pathIDs: [37], plannedPathIDs: [37, 38], stageIndex: 0, usedAtStage: 0,
                                        rarity: .uncommon, totalForms: 1, nature: .hardy)
         st.inventory[ItemKind.pokemonEgg.rawValue] = 1
+        st.graduatedFusions = fusions
         for item in items { st.inventory[item.rawValue] = 1 }
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("hatch-luck-\(UUID().uuidString).json")
         try JSONEncoder().encode(st).write(to: url)
@@ -256,5 +258,33 @@ final class HatchLuckLoadingTests: XCTestCase {
         XCTAssertEqual(s.hatchLuck?.hatches.count, 3)
         XCTAssertEqual(s.hatchLuck?.hatches.last?.isActive, false, "the Pokédex changed: worked out again")
         XCTAssertNotEqual(s.hatchLuck?.hatchesPerWeek, pace)
+    }
+
+    /// The fusions hatch among the Pokémon at their dates, judged on their shiny (here at Mew's DNA's 1 in 24), IVs and
+    /// ability; with a fusion raised, the last Pokémon is no longer taken for the one raised (the owner, 2026-12-10).
+    func testTheFusionsHatchAmongThePokemon() async throws {
+        let clock = Clock()
+        var raised = MonState(baseID: 4, pathIDs: [4], stageIndex: 0, usedAtStage: 0, rarity: .rare, totalForms: 1)
+        raised.fusion = FusionPartner(speciesID: 25, form: nil, isHead: true)
+        raised.raising = RaisingRecord(hatchedAt: clock.now.addingTimeInterval(-3_600))
+        var graduated = GraduatedFusion(id: GraduatedFusion.idPrefix + "a", key: FusionKey(head: 1, body: 7), isShiny: true,
+                                        rarity: .rare, nature: .hardy, profile: PokemonProfile.generate(seed: 3),
+                                        caughtAt: clock.now.addingTimeInterval(-5 * 86_400))
+        graduated.raising = RaisingRecord(hatchedAt: clock.now.addingTimeInterval(-6 * 86_400))
+        let s = try store(clock: clock, items: [.mewDNA], active: raised, fusions: [graduated])
+        await s.loadHatchLuck()
+        let hatches = try XCTUnwrap(s.hatchLuck?.hatches)
+        XCTAssertEqual(hatches.map(\.number), [1, 2, 3, 4])
+        XCTAssertEqual(hatches.map { $0.entry.fusion }, [nil, nil, graduated.key, FusionKey(head: 25, body: 4)],
+                       "each at its hatch: the two Pokémon, then the fusions")
+        XCTAssertEqual(hatches.map(\.isActive), [false, false, false, true], "the fusion is the one raised")
+        let shiny = try XCTUnwrap(hatches[2].judged[.shiny])
+        XCTAssertEqual(shiny.odds, 1.0 / 24, accuracy: 1e-12)
+        XCTAssertTrue(shiny.hit)
+        XCTAssertTrue(hatches[2].tiers.isEmpty, "its rarity comes from the fusion's own draw: not judged")
+        XCTAssertNil(hatches[2].newOdds)
+        XCTAssertNotNil(hatches[2].ivTotal)
+        let shinyResult = try XCTUnwrap(s.hatchLuck?.criteria.first { $0.criterion == .shiny })
+        XCTAssertEqual(shinyResult.hits, 1, "the shiny fusion counts")
     }
 }

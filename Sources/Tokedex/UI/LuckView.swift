@@ -68,7 +68,8 @@ struct LuckScreen: View {
     }
 
     private func highlightSprites(_ luck: HatchLuck) -> [(speciesID: Int, shiny: Bool, form: PokemonForm?)] {
-        luck.highlights.compactMap { $0.hatch.map { luck.hatches[$0] } }.map { hatch in
+        // A fusion's sprite is not the sprite cache's: drawn from its own (`FusionImageCache`).
+        luck.highlights.compactMap { $0.hatch.map { luck.hatches[$0] } }.filter { $0.entry.fusion == nil }.map { hatch in
             (hatch.isDitto ? PokemonOdds.dittoSpeciesID : hatch.entry.baseID, hatch.entry.isShiny, hatch.isDitto ? nil : hatch.entry.form)
         }
     }
@@ -77,7 +78,7 @@ struct LuckScreen: View {
         let period = shownPeriod(luck)
         let showsRecent = recent && luck.recent != nil
         let score = Int(period.score.rounded())
-        let unknownEggs = luck.hatches.filter { $0.egg == nil }.count
+        let unknownEggs = luck.hatches.filter { $0.egg == nil && $0.entry.fusion == nil }.count
         return VStack(alignment: .leading, spacing: 12) {
             if unknownEggs > 0 {
                 unknownEggsBanner(unknownEggs, l)
@@ -218,7 +219,7 @@ struct LuckScreen: View {
         let newestFirst = Array(luck.hatches.reversed())
         let shown = showingAllHatches ? newestFirst : Array(newestFirst.prefix(Self.firstHatches))
         let drawItems = ItemKind.drawItems.filter { store.itemCount($0) > 0 }
-        let toPick = newestFirst.filter { $0.egg == nil }
+        let toPick = newestFirst.filter { $0.egg == nil && $0.entry.fusion == nil }
         return VStack(alignment: .leading, spacing: 12) {
             if !toPick.isEmpty {
                 eggsToPickCard(toPick, l)
@@ -291,7 +292,7 @@ struct LuckScreen: View {
                 HStack(spacing: 4) {
                     Text(name(entry, hatch.isDitto ? PokemonOdds.dittoSpeciesID : entry.baseID))
                         .font(.callout.weight(.semibold)).lineLimit(1)
-                    if !hatch.isDitto, entry.finalID != entry.baseID {
+                    if !hatch.isDitto, entry.fusion == nil, entry.finalID != entry.baseID {
                         Text("→ " + name(entry, entry.finalID)).font(.caption).foregroundStyle(.secondary).lineLimit(1)
                     }
                     if entry.isShiny {
@@ -303,7 +304,14 @@ struct LuckScreen: View {
                 }
                 .loadsFormNames(entry.form == nil ? 0 : entry.baseID)
                 .loadsFormNames(entry.form == nil ? 0 : entry.finalID)
-                if hatch.isFormMystery {
+                .task(id: entry.fusion) { if let key = entry.fusion { await store.loadFusionNames(key) } }
+                if entry.fusion != nil {
+                    // Its fusion comes from a draw of its own: judged on its shiny, IVs and ability alone.
+                    HStack(spacing: 6) {
+                        rarity
+                        Text(l.fusionEggName).font(.caption).foregroundStyle(.secondary)
+                    }
+                } else if hatch.isFormMystery {
                     HStack(spacing: 8) {
                         odds(rarity, hatch.rarityOdds)
                         Badge(tint: .blue, style: .tinted) { Text(l.formMysteryBadge) }
@@ -443,12 +451,11 @@ struct LuckScreen: View {
     }
 
     private func sprite(_ hatch: HatchLuck.Hatch, size: CGFloat) -> some View {
-        SpriteView(speciesID: hatch.isDitto ? PokemonOdds.dittoSpeciesID : hatch.entry.baseID, size: size,
-                   shiny: hatch.entry.isShiny, form: hatch.isDitto ? nil : hatch.entry.form, sameScale: true)
-            .frame(width: size, height: size)
+        LuckHatchSprite(hatch: hatch, size: size)
     }
 
     private func name(_ entry: DexEntry, _ speciesID: Int) -> String {
+        if let key = entry.fusion { return store.fusionName(key, language: store.language) ?? "…" }
         guard let raw = store.language.resolveName(entry.names?[speciesID] ?? [:]) else { return "#\(speciesID)" }
         return PokemonForm.displayName(raw, speciesID: speciesID, form: entry.form, language: store.language)
     }
