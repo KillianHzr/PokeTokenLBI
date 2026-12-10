@@ -707,7 +707,7 @@ struct PopoverView: View {
     private var mainContent: some View {
         let showcase = companion.showcasePending()
         return VStack(alignment: .leading, spacing: 12) {
-            if showcase || UpdateShowcase.debug {
+            if showcase {
                 UpdateShowcaseBanner(store: companion) { withAnimation(.easeInOut(duration: 0.35)) { nav.showingShowcase = true } }
             }
             mainBody

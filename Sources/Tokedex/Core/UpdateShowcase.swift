@@ -7,11 +7,6 @@ import Foundation
 enum UpdateShowcase {
     static let current = "2026-12-09-tokedex-3-fusions"
 
-    /// TEMPORARY, to try it on Killian's Mac (2026-12-09), removed before it ships: with `defaults write
-    /// io.github.killianhzr.tokedex showcaseDebug -bool YES`, the banner stays for good, the app usable beside it, and
-    /// "See" plays the showcase again each time.
-    @MainActor static var debug = UserDefaults.standard.bool(forKey: "showcaseDebug")
-
     /// The app's version, set by tests.
     @MainActor static var appVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
 
